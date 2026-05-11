@@ -98,12 +98,16 @@ def check_known_hallucinations(filepath: str) -> List[Dict]:
     for pattern, severity, message, fix in KNOWN_HALLUCINATIONS:
         for match in re.finditer(pattern, content, re.MULTILINE):
             lineno = content[:match.start()].count("\n") + 1
+            matched_line = lines[lineno - 1].strip() if lineno <= len(lines) else ""
+            # 跳过模式定义行本身（自匹配防护）
+            if re.match(r'^\s*\(r["\']', matched_line):
+                continue
             findings.append({
                 "type": "hallucination",
                 "severity": severity,
                 "line": lineno,
                 "message": message,
-                "code": lines[lineno - 1].strip()[:80] if lineno <= len(lines) else "",
+                "code": matched_line[:80],
                 "fix": fix,
             })
     return findings
@@ -129,10 +133,41 @@ def check_hardcoded_paths(filepath: str) -> List[Dict]:
     return findings
 
 
+def _is_training_script(content: str) -> bool:
+    """判断是否为训练脚本，避免对非训练文件误报"""
+    indicators = [
+        r"torch\.utils\.data\.DataLoader",
+        r"transformers\.(Trainer|TrainingArguments)",
+        r"for\s+\w+\s+in\s+(range\(.*epoch|tqdm\(.*train|train_loader)",
+        r"def\s+train\b",
+        r"@dataclass\nclass\s+\w+Config",
+    ]
+    code_lines = [
+        l for l in content.split("\n")
+        if not re.match(r'^\s*\(r["\']', l.strip())
+        and not re.match(r'^\s*"has_', l.strip())
+        and not re.match(r'^\s*\(r', l.strip())
+        and not re.match(r'^\s*#', l.strip())
+        and not re.match(r'^\s*r["\']', l.strip())
+    ]
+    filtered = "\n".join(code_lines)
+    score = sum(1 for p in indicators if re.search(p, filtered))
+    for p in [r"model\.train\(\)", r"model\.eval\(\)", r"optimizer\.zero_grad\(\)",
+              r"GradScaler\b", r"torch\.cuda\.amp\b", r"autocast\b"]:
+        for line in code_lines:
+            if re.search(p, line) and not re.match(r'^\s*["\'\(\)]', line.strip()):
+                score += 1
+                break
+    return score >= 2
+
+
 def check_training_loop(filepath: str) -> List[Dict]:
     """检查训练循环逻辑"""
     with open(filepath, 'r', encoding='utf-8', errors='replace') as f:
         content = f.read()
+
+    if not _is_training_script(content):
+        return []
 
     findings = []
     for check_name, (pattern, desc) in TRAINING_LOOP_CHECKS.items():
