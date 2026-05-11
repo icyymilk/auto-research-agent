@@ -47,7 +47,8 @@
 | **发现** | arXiv + Semantic Scholar 搜索新论文 | `paper-discover` | 论文入库 `status: discovered` |
 | **分析** | 深度阅读，图文笔记，质量评分 | `paper-analyze` | 论文笔记 `status: analyzed` |
 | **创意** | 提取研究空白→生成改进思路→写引言→查重 | `idea-generate` | 创意笔记 `status: draft` |
-| **实验** | GPU 训练，结果追踪（规划中） | `experiment-runner` (TODO) | 实验报告 |
+| **实验** | GPU 检测 → 实验设计 → 代码审阅 → 训练执行 | `experiment-runner` + `code-review` | 实验报告 + 训练日志 |
+| **看板** | 可视化研究进度、论文分布、创意管道 | `research-dashboard` | 交互式 HTML 看板 |
 
 ## Skill 清单
 
@@ -58,6 +59,9 @@
 | `research-orchestrator` | `skills/research-orchestrator/` | 总调度：意图解析、子技能编排、进度追踪、记忆管理 |
 | `paper-discover` | `skills/paper-discover/` | 论文发现：arXiv + Semantic Scholar 搜索、去重、入库 |
 | `idea-generate` | `skills/idea-generate/` | 创意生成：论文局限分析、改进思路、引言草稿、新奇性查重 |
+| `experiment-runner` | `skills/experiment-runner/` | 实验执行：GPU 检测、实验设计、训练脚本生成、结果追踪 |
+| `code-review` | `skills/code-review/` | 代码审阅：API 幻觉检测、导入验证、训练循环逻辑检查 |
+| `research-dashboard` | `skills/research-dashboard/` | 科研看板：ECharts 可视化论文/创意/实验全貌 |
 
 ### 既有 Skill（系统预装或市场安装）
 
@@ -116,11 +120,23 @@ pip install pyyaml requests
     │   ├── SKILL.md                  # 发现工作流编排
     │   └── scripts/
     │       └── write_discovered.py   # 去重 + Obsidian 写入引擎
-    └── idea-generate/
-        ├── SKILL.md                  # 创意生成工作流
+    ├── idea-generate/
+    │   ├── SKILL.md                  # 创意生成工作流
+    │   └── scripts/
+    │       ├── scan_papers.py        # 扫描 vault 中可分析论文
+    │       └── write_idea.py         # 创意笔记写入 + 索引更新
+    ├── experiment-runner/
+    │   ├── SKILL.md                  # 实验执行工作流
+    │   └── scripts/
+    │       └── gpu_check.py          # GPU 资源检测（NVIDIA/MPS）
+    ├── code-review/
+    │   ├── SKILL.md                  # 代码审阅工作流
+    │   └── scripts/
+    │       └── check_imports.py      # API 幻觉 + 导入 + 训练循环检查
+    └── research-dashboard/
+        ├── SKILL.md                  # 研究看板工作流
         └── scripts/
-            ├── scan_papers.py        # 扫描 vault 中可分析论文
-            └── write_idea.py         # 创意笔记写入 + 索引更新
+            └── generate_dashboard.py # 从 vault 生成交互式 HTML 看板
 ```
 
 ### Obsidian Vault 结构（知识库）
@@ -137,6 +153,13 @@ $OBSIDIAN_VAULT_PATH/
 ├── 30_Ideas/                              # 创意库
 │   ├── 创意索引.md
 │   └── {Idea_Title}.md                    # status: draft|validated|in-experiment
+├── experiments/                           # 实验目录
+│   └── {experiment_name}/
+│       ├── config.yaml                    # 超参数
+│       ├── train.py                       # 训练脚本
+│       ├── eval.py                        # 评估脚本
+│       ├── results.json                   # 实验结果
+│       └── experiment_note.md             # 实验报告
 └── 99_System/Config/
     ├── research_interests.yaml            # 全领域研究兴趣配置
     └── research_interests_llm_post_training.yaml  # LLM后训练专属配置
@@ -204,6 +227,54 @@ tags: [创意库, 大模型后训练]
 ---
 ```
 
+## AutoDL 云 GPU 部署
+
+### 服务器初始化
+
+```bash
+# 1. SSH 登录 AutoDL 实例后，克隆仓库
+git clone <repo-url> ~/自动论文助手
+cd ~/自动论文助手
+
+# 2. 安装 Skill
+cp -r skills/* ~/.claude/skills/
+
+# 3. 配置环境变量
+echo 'export OBSIDIAN_VAULT_PATH="$HOME/论文阅读"' >> ~/.zshrc
+source ~/.zshrc
+
+# 4. 初始化 vault（或从本地 rsync）
+mkdir -p "$OBSIDIAN_VAULT_PATH"/{10_Daily,20_Research/Papers,30_Ideas,99_System/Config}
+
+# 5. 安装 Python 依赖
+pip install pyyaml requests torch transformers peft wandb
+```
+
+### 实验执行流程
+
+```
+本地 macOS (M4)                    AutoDL 云服务器 (A100/H800)
+─────────────────                  ──────────────────────────
+1. 发现论文 + 生成创意               
+2. 实验设计 + 生成脚本              
+3. 代码审阅（check_imports.py）     
+   ╲
+    └─ git push → 4. git pull 拉取实验脚本
+                    5. 云端运行训练
+                    6. 结果写回 vault
+                    7. git push 结果回传
+8. git pull 同步结果 ←───────────────┘
+9. 看板更新 + 进度追踪
+```
+
+### GPU 选择参考
+
+| 实验规模 | 推荐 GPU | 参考价格 | 适用场景 |
+|---------|---------|---------|---------|
+| 小规模验证 | 本地 M4 MPS | 免费 | LoRA 微调 1B 以下模型 |
+| 中等实验 | RTX 4090 / A4000 | ¥3-8/时 | LoRA 微调 7B，全量微调 1B |
+| 大规模实验 | A100 / H800 | ¥5-15/时 | 全量微调 7B+，预训练 |
+
 ## 设计原则
 
 1. **Skill 优先**：所有功能以 Skill 形式实现，Claude Code 原生调用，无需独立服务
@@ -218,8 +289,11 @@ tags: [创意库, 大模型后训练]
 - [x] `paper-discover` — arXiv + Semantic Scholar 论文发现
 - [x] `idea-generate` — 研究创意生成 + arXiv 查重
 - [x] `research-orchestrator` — 统一调度 + 进度追踪
-- [ ] `experiment-runner` — GPU 实验执行 + 结果追踪
+- [x] `experiment-runner` — GPU 检测 + 实验设计 + 训练执行
+- [x] `code-review` — 实验代码审阅（API 幻觉检测 + 逻辑检查）
+- [x] `research-dashboard` — 交互式研究看板（ECharts 可视化）
 - [ ] `paper-write` — 论文协作写作 + LaTeX 管理
+- [ ] AutoDL 一键部署 — 云 GPU 环境自动配置脚本
 - [ ] 定时自动化（CronCreate 每日发现 + 分析 + 创意全流程）
 
 ## 许可证
