@@ -1,15 +1,16 @@
-# Zotero 文献整理收纳系统:目标 Spec
+# Zotero → Obsidian 科研知识系统：目标 Spec
 
-日期:2026-07-23
+日期:2026-08-02
 
 ## 1. 项目目标
 
-构建一个本地优先的 Zotero 文献整理收纳系统。系统接收文献基础元数据和 PDF 原文,输出两类结果:
+构建一个本地优先的 Zotero 与 Obsidian 科研知识系统。系统接收文献基础元数据和 PDF 原文，输出三类结果：
 
 1. 一个结构清晰、可导入或可同步到 Zotero 的文献仓库。
 2. 一个 HTML 展示页,用于浏览主题、文献、缺失字段和整理证据。
+3. 一个 Obsidian Vault 投影，包含文献笔记、主题 MOC、双链和 JSON Canvas 思维导图。
 
-项目同时承担第三讲教学案例职责,必须内建 Debug、Test、Diff 与人工判断的展示点。
+Debug、Test、Diff 与人工判断继续作为产品质量原则，但不再限制产品范围。
 
 ## 2. 最小输入
 
@@ -209,6 +210,8 @@ raw input
   → classify topics and collections
   → attach PDF evidence
   → export Zotero format
+  → project Obsidian notes and knowledge graph
+  → render topic MOCs and JSON Canvas
   → render HTML
   → run tests and generate evidence summary
 ```
@@ -229,6 +232,7 @@ raw input
 | classifier | 将主题映射到 Zotero collection |
 | zotero exporter | 生成 Zotero 可导入格式 |
 | zotero sync | 从 `records.normalized.json` 生成 Zotero Web API 写入计划;显式确认后才真实写入 |
+| obsidian exporter | 从可信事实和已确认主题生成 Markdown、MOC 与 JSON Canvas |
 | html renderer | 生成展示页 |
 | evidence logger | 记录每个决策的来源和 warning |
 | test harness | 提供单测、集成测试、示例失败用例 |
@@ -314,9 +318,55 @@ raw input
 - 已用小规模联网测试验证 Crossref 成功路径和 Crossref 404 失败路径;失败响应也记录 status/header/body preview。
 - Zotero sync 已支持 dry-run 写入计划和显式确认后的 Web API create item 请求。
 - summary 已输出 `decision_counts` 和 `ai_suggestion_counts`。
-- 当前测试覆盖增强层、LLM stub、creator 映射、CSV bad cases、HTML evidence dashboard、external resolver 日志契约和 Zotero sync, 最新已知结果为 `35 passed`。
+- 当前测试覆盖增强层、LLM stub、creator 映射、CSV bad cases、HTML evidence dashboard、external resolver、Zotero sync、Obsidian exporter 和增量同步，最新已知结果为 `49 passed`。
 
-## 8. MVP 验收标准
+## 8. Obsidian 阶段 1 输出契约
+
+每次 build 在输出目录下生成 `obsidian/`：
+
+```text
+obsidian/
+  00 首页/文献知识库.md
+  10 文献/<zotero-key-or-record-id>.md
+  20 主题/<topic>.md
+  90 地图/文献知识总览.canvas
+  90 地图/<topic>.canvas
+```
+
+约束：
+
+- 文件名优先使用 Zotero item key，否则使用稳定 `record.id`。
+- frontmatter 只写入事实字段和已确认管理字段。
+- AI topic suggestion 不得自动创建主题页或 Canvas。
+- 自动内容位于 `zotero-lit:generated` 标记之间。
+- 人工内容位于 `zotero-lit:human` 标记之间；同步时原样保留。
+- `.canvas` 遵循 JSON Canvas 的 `nodes` / `edges` 开放格式。
+- 同一输入重复导出必须得到字节一致的产物。
+
+### 8.1 阶段 2 增量同步契约
+
+真实 Vault 同步入口：
+
+```bash
+python -m zotero_lit.obsidian_sync records.normalized.json --vault <vault>
+python -m zotero_lit.obsidian_sync records.normalized.json --vault <vault> --apply
+```
+
+规则：
+
+- 默认 dry-run，不创建目录、不写文件。
+- manifest 位于 `.zotero-lit/manifest.json`，当前版本为 1。
+- manifest 以 Vault 相对路径为主键，记录程序管理内容的 SHA-256。
+- 人工区不参与 managed hash，可以自由编辑。
+- frontmatter、标题和 generated 区属于程序管理内容；若与 manifest 不符，产生 conflict。
+- 未跟踪文件只有在内容完全相同，或带合法旧版 ownership marker 时才可接管。
+- 未跟踪且内容不同的 Canvas、普通文件、目录和符号链接产生 conflict。
+- 任意 conflict 会阻止整轮 apply，避免部分同步。
+- 数据源中消失的已管理文件标记为 stale，阶段 2 不自动删除。
+- add/update 使用同目录临时文件和原子替换；manifest 最后写入。
+- CLI 遇到 conflict 返回非零退出码。
+
+## 9. 当前验收标准
 
 第一版完成即通过的标准:
 
@@ -326,11 +376,14 @@ raw input
 - 能根据规则生成 collection。
 - 能输出 Zotero 可导入格式。
 - 能生成一个 HTML 展示页。
+- 能生成 Obsidian 文献笔记、主题 MOC、总览 Canvas 和主题 Canvas。
+- Canvas 中的文件节点必须引用真实存在的 Vault 文件。
+- summary 包含 `obsidian.notes/topics/canvases/root`。
 - 能运行一条命令完成验证。
 - 有至少 5 个单元测试和 1 个集成测试。
 - 有可复现的 bad case 输入,用于说明项目如何把失败转成 evidence 和回归测试。
 
-## 9. 推荐技术路径
+## 10. 推荐技术路径
 
 默认建议使用 Python:
 
@@ -338,14 +391,18 @@ raw input
 - 输入:`yaml` / `json`
 - 测试:`pytest`
 - HTML:`jinja2`
-- Zotero API:封装为 adapter,真实请求与 mock 分离
+- Zotero API:阶段 2 起优先采用 Pyzotero adapter,真实请求与 mock 分离
+- Canvas:遵循 `obsidianmd/jsoncanvas` 开放规范
 - CI:GitHub Actions 或本地等价脚本
 
 如果课堂更偏前端展示,可以在 MVP 后增加轻量 TypeScript 页面,但第一阶段不要让前端复杂度抢走 Debug/Test/Diff 主线。
 
-## 10. 参考接口与资料
+## 11. 参考接口与资料
 
 - Zotero Web API 文档:https://www.zotero.org/support/dev/web_api/v3/start
 - Zotero item fields/types:https://api.zotero.org/itemTypes
 - Zotero translators 与导入导出:https://www.zotero.org/support/dev/translators
 - Better BibTeX 文档:https://retorque.re/zotero-better-bibtex/
+- Pyzotero:https://github.com/urschrei/pyzotero
+- JSON Canvas:https://github.com/obsidianmd/jsoncanvas
+- ZotLit:https://github.com/PKM-er/obsidian-zotlit

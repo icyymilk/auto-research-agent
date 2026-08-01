@@ -13,6 +13,7 @@ from .llm_advisor import attach_stub_suggestions
 from .loader import load_records
 from .model import NormalizedRecord
 from .normalizer import normalize_record
+from .obsidian import sync_obsidian_vault
 from .render_html import render_html
 from .resolver import ResolverResult, resolve_external_candidates
 from .validator import has_errors
@@ -31,6 +32,13 @@ def build(input_path: str | Path, out_dir: str | Path, *, resolve_external: bool
 
     input_report = make_input_report(raw_records)
     summary = make_summary(records, input_report, resolver_result)
+    obsidian_plan = sync_obsidian_vault(records, output / "obsidian", apply=True)
+    summary["obsidian"] = {
+        **obsidian_plan.artifact_counts,
+        "root": "obsidian",
+        "sync": obsidian_plan.counts,
+        "applied": obsidian_plan.applied,
+    }
     _write_json(output / "records.normalized.json", [record.to_dict() for record in records])
     _write_json(output / "zotero.csl.json", export_csl_json(records))
     _write_json(output / "evidence.json", make_evidence(records, input_report, resolver_result))
@@ -154,7 +162,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     summary = build(args.input, args.out, resolve_external=args.resolve_external)
     print(json.dumps(summary, ensure_ascii=False, indent=2))
-    return 1 if summary["errors"] else 0
+    obsidian_conflicts = summary.get("obsidian", {}).get("sync", {}).get("conflict", 0)
+    return 1 if summary["errors"] or obsidian_conflicts else 0
 
 
 def _write_json(path: Path, data: Any) -> None:

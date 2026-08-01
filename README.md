@@ -1,15 +1,15 @@
-# 第三周示例项目
+# Zotero Lit：本地科研知识系统
 
-这是一个用于第 3 周 Debug / Test / Diff 与人工判断课程的示例项目。
+这是一个本地优先的 Zotero → Obsidian 科研文献整理与知识编排系统。项目最初来自 Debug / Test / Diff 教学案例，目前已经转为长期维护的产品项目；教学材料保留为工程实践资产，不再决定产品范围。
 
 当前项目方向:
 
 ```text
-本地优先的 Zotero 文献整理收纳 CLI pipeline
-  + 可审查 evidence
-  + 可导入 Zotero 的输出
-  + HTML review page
-  + Debug/Test/Diff 教学演示点
+Zotero CSV / YAML
+  → 规范化与 evidence
+  → Zotero-ready 输出
+  → HTML 审查页
+  → Obsidian 文献笔记、主题 MOC 与 JSON Canvas
 ```
 
 请从这里开始阅读:
@@ -20,8 +20,39 @@
 - [spec.md](spec.md): 目标 spec。
 - [docs/mac-dev-environment.md](docs/mac-dev-environment.md): Mac / Conda 本地开发环境。
 
-当前 CLI pipeline 已可运行, 支持真实 Zotero CSV 构建、evidence dashboard、external resolver 日志、Zotero dry-run/write plan 和本地测试验证。
+当前 CLI pipeline 已可运行，支持真实 Zotero CSV 构建、evidence dashboard、external resolver 日志、Zotero dry-run/write plan，以及确定性的 Obsidian Vault 导出。
 
-项目汇报入口:
+运行：
 
-- [项目汇报.md](项目汇报.md)
+```bash
+conda run -n zotero-lit python -m zotero_lit.build examples/good/minimal.yaml --out dist
+```
+
+Obsidian 产物位于：
+
+```text
+dist/obsidian/
+  00 首页/
+  10 文献/
+  20 主题/
+  90 地图/
+```
+
+安全同步到已有 Vault 时默认只生成计划：
+
+```bash
+conda run -n zotero-lit python -m zotero_lit.obsidian_sync \
+  dist/records.normalized.json \
+  --vault "/path/to/Research Vault"
+```
+
+审查 `add/update/skip/conflict/stale` 后再显式执行：
+
+```bash
+conda run -n zotero-lit python -m zotero_lit.obsidian_sync \
+  dist/records.normalized.json \
+  --vault "/path/to/Research Vault" \
+  --apply
+```
+
+同步器使用 `.zotero-lit/manifest.json` 识别程序管理内容。遇到任何 conflict 时，本轮 apply 零写入；stale 文件只报告、不删除。

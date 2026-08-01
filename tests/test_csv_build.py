@@ -24,6 +24,7 @@ def test_csv_build_generates_artifacts_and_mapping_report():
             "evidence.json",
             "index.html",
             "summary.json",
+            "obsidian",
         ]:
             assert (out / name).exists(), name
 
@@ -41,3 +42,4 @@ def test_csv_build_generates_artifacts_and_mapping_report():
         assert csl[0]["container-author"][0]["family"] == "BookAuthor"
         assert evidence["records"][1]["decisions"][-1]["source"] == "deterministic_enhancement"
         assert evidence["records"][1]["ai_suggestions"][0]["source"] == "local_stub"
+        assert summary["obsidian"]["notes"] == 2

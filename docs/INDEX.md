@@ -1,6 +1,6 @@
 # 文档索引
 
-日期: 2026-07-23
+日期: 2026-08-02
 
 ## 推荐阅读顺序
 
@@ -11,9 +11,12 @@
 5. [决策 JSONL 日志](decisions.jsonl)
 6. [Mac 本地开发环境说明](mac-dev-environment.md)
 7. [历史 MVP 实现计划](plans/2026-07-23-zotero-literature-system.md)
-8. [第 3 周讲义问题诊断与改造范式](../第3周_讲义问题诊断与改造范式.md)
-9. [第 3 周讲义 v4 详细版](../第3周_讲义_Debug_Test_Diff与人工判断.v4-detailed.md)
-10. [第 3 周讲义 v3](../第3周_讲义_Debug_Test_Diff与人工判断.v3-before-test-harness.md)
+8. [Obsidian 阶段 1 实施计划](plans/2026-08-01-obsidian-vault-phase-1.md)
+9. [Obsidian 阶段 2 实施计划](plans/2026-08-02-obsidian-incremental-sync-phase-2.md)
+10. [开源生态调研](research/2026-08-01-open-source-literature-landscape.md)
+11. [第 3 周讲义问题诊断与改造范式](../第3周_讲义问题诊断与改造范式.md)
+12. [第 3 周讲义 v4 详细版](../第3周_讲义_Debug_Test_Diff与人工判断.v4-detailed.md)
+13. [第 3 周讲义 v3](../第3周_讲义_Debug_Test_Diff与人工判断.v3-before-test-harness.md)
 
 ## 项目定义类文档
 
@@ -25,6 +28,8 @@
 | [memory.md](../memory.md) | 历史记忆和决策索引, 不重复完整交接状态 | 已重构 |
 | [docs/decisions.jsonl](decisions.jsonl) | 逐条记录决策状态、历史、是否被推翻 | 最新 |
 | [项目汇报.md](../项目汇报.md) | 面向汇报的项目目标、系统流程、实现进展、验证结果和路线图 | 已新增 |
+| [CHANGELOG.md](../CHANGELOG.md) | 稳定版本和未发布变更记录 | 已新增 |
+| [CONTRIBUTING.md](../CONTRIBUTING.md) | main、feat/*、验证和发布规范 | 已新增 |
 
 ## 技术路线与实施文档
 
@@ -32,6 +37,9 @@
 |---|---|---|
 | [docs/mac-dev-environment.md](mac-dev-environment.md) | Mac / Conda / Python / 依赖 / LLM 与 Zotero 配置说明 | 已新增 |
 | [docs/plans/2026-07-23-zotero-literature-system.md](plans/2026-07-23-zotero-literature-system.md) | 历史 MVP 实现计划, 已被真实 CSV / enhancement 主线替代 | 历史归档 |
+| [docs/plans/2026-08-01-obsidian-vault-phase-1.md](plans/2026-08-01-obsidian-vault-phase-1.md) | Obsidian Markdown、MOC、JSON Canvas 阶段 1 | 已实施 |
+| [docs/plans/2026-08-02-obsidian-incremental-sync-phase-2.md](plans/2026-08-02-obsidian-incremental-sync-phase-2.md) | Obsidian manifest、dry-run、合并与冲突阶段 2 | 已实施 |
+| [docs/research/2026-08-01-open-source-literature-landscape.md](research/2026-08-01-open-source-literature-landscape.md) | GitHub 开源生态、复用和许可证策略 | 已完成 |
 
 ## 讲义与教学材料
 
@@ -61,6 +69,9 @@
 | [src/zotero_lit/resolver.py](../src/zotero_lit/resolver.py) | External resolver, 支持显式 Crossref DOI 查询和 request/response 日志 | 已新增 |
 | [src/zotero_lit/exporters/zotero_api.py](../src/zotero_lit/exporters/zotero_api.py) | Zotero Web API item payload 映射 | 已新增 |
 | [src/zotero_lit/zotero_sync.py](../src/zotero_lit/zotero_sync.py) | Zotero sync dry-run/write CLI | 已新增 |
+| [src/zotero_lit/obsidian/exporter.py](../src/zotero_lit/obsidian/exporter.py) | Obsidian Markdown、主题 MOC 与 JSON Canvas 导出 | 已新增 |
+| [src/zotero_lit/obsidian/sync.py](../src/zotero_lit/obsidian/sync.py) | manifest、同步规划、人工区合并、冲突与原子写入 | 已新增 |
+| [src/zotero_lit/obsidian_sync.py](../src/zotero_lit/obsidian_sync.py) | 默认 dry-run 的 Obsidian 同步 CLI | 已新增 |
 | [examples/good/minimal.yaml](../examples/good/minimal.yaml) | 成功样例输入 | 已创建 |
 | [examples/bad/invalid-doi.yaml](../examples/bad/invalid-doi.yaml) | 失败样例输入, 用于复现 invalid DOI / missing PDF | 已创建 |
 | [examples/good/crossref-known.yaml](../examples/good/crossref-known.yaml) | 已知 Crossref DOI 样例, 用于小规模 external resolver 测试 | 已创建 |
@@ -101,6 +112,11 @@ dist_real/
   evidence.json
   index.html
   summary.json
+  obsidian/
+    00 首页/
+    10 文献/
+    20 主题/
+    90 地图/
 ```
 
 并且满足:
@@ -118,6 +134,9 @@ dist_real/
 - External resolver 默认关闭;显式开启时 request/response 日志进入 evidence,候选结果进入 `external_candidates`。
 - 小规模联网测试已验证 Crossref 成功候选和 Crossref 404 响应日志;arXiv DOI 需要后续 fallback resolver。
 - Zotero sync 默认 dry-run 生成写入计划;真实写入必须 `--sync-zotero --confirm-write`。
+- Obsidian exporter 只使用可信事实和已确认主题，生成内容具有确定性。
+- Canvas 文件节点全部引用真实存在的 Vault 文件。
+- 真实 Vault 默认 dry-run；manifest 管理增量更新，conflict 零写入，stale 不删除。
 
 ## 后续重点
 

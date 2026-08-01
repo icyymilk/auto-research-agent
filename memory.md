@@ -1,6 +1,6 @@
 # 项目记忆:Zotero 文献整理收纳系统
 
-日期:2026-07-23
+日期:2026-08-02
 
 ## 1. 文档职责
 
@@ -30,7 +30,7 @@
 | D001 | active | 第一阶段采用本地 CLI pipeline, 不做 Web App |
 | D002 | active | 当前不接真实 LLM / PDF 解析 / Zotero API;Crossref 仅允许显式 resolver 开关 |
 | D003 | active | `我的文库.csv` 是真实 Zotero baseline / gold-ish sample |
-| D004 | active | build 固定输出五类产物 |
+| D004 | superseded | 五产物限制已被 Obsidian 目录产品替代 |
 | D005 | active | spec 同时保留概念层和实现层数据结构映射 |
 | D006 | active | HTML 筛选视图后置 |
 | D007 | completed-active | deterministic enhancement layer 已实现 |
@@ -44,6 +44,12 @@
 | D015 | completed-active | External resolver 骨架已加入,联网日志进入 evidence |
 | D016 | completed-active | 小规模 Crossref 联网测试已完成 |
 | D017 | completed-active | Zotero sync dry-run/write CLI 已实现 |
+| D018 | active | 项目升级为长期维护的 Zotero → Obsidian 科研知识系统 |
+| D019 | completed-active | Obsidian Markdown/MOC/JSON Canvas 阶段 1 已实现 |
+| D020 | completed-active | generated/human 内容所有权与合并保护已实现 |
+| D021 | active | 组合式开源采用策略 |
+| D022 | completed-active | manifest v1 与安全增量同步已实现 |
+| D023 | active | main 稳定发布、feat/* 新阶段开发 |
 
 ## 4. 已稳定的项目原则
 
@@ -53,6 +59,8 @@
 - LLM 输出只能进入 `ai_suggestions` 或 evidence。
 - Zotero 写入、覆盖、删除、合并必须人工确认。
 - 第三讲材料要从真实命令、测试、Diff、summary/evidence 中取例子。
+- 教学材料不再决定产品范围。
+- Obsidian 自动内容与人工内容必须有明确所有权边界。
 
 ## 5. 重要历史节点
 
@@ -70,6 +78,11 @@
 | 2026-07-23 | 实现默认关闭的 Crossref external resolver 骨架和 request/response 日志 | completed-active |
 | 2026-07-23 | 小规模联网测试:已知 Crossref DOI 成功, arXiv DOI 在 Crossref 返回 404 | completed-active |
 | 2026-07-23 | 实现 Zotero Web API item payload 映射和 dry-run/write sync CLI | completed-active |
+| 2026-08-01 | 产品升级为 Zotero → Obsidian 科研知识系统 | active |
+| 2026-08-01 | 完成开源生态调研，确定 Pyzotero / JSON Canvas / ZotLit 路线 | active |
+| 2026-08-01 | 实现 Obsidian 文献笔记、主题 MOC 和 Canvas 阶段 1 | completed-active |
+| 2026-08-02 | 实现 manifest、dry-run、人工区保护、冲突和 stale 检测 | completed-active |
+| 2026-08-02 | 建立 v1.0.0、CHANGELOG 和 main/feat 分支治理 | active |
 
 ## 6. 当前可验证状态
 
@@ -80,10 +93,10 @@ conda run -n zotero-lit python -m pytest
 conda run -n zotero-lit python -m zotero_lit.build 我的文库.csv --out dist_real
 ```
 
-最新测试结果:
+最新测试结果：
 
 ```text
-35 passed
+49 passed
 ```
 
 真实 CSV build 摘要:
@@ -114,6 +127,10 @@ conda run -n zotero-lit python -m zotero_lit.build 我的文库.csv --out dist_r
 
 ## 7. 后续开放问题
 
+- 何时采用 Pyzotero 读取本地 Zotero 7 API。
+- 如何兼容 ZotLit 常用 frontmatter 和 annotations 数据。
+- stale 文件的删除/归档是否需要独立确认计划和回收站。
+- manifest 损坏时如何提供备份恢复与重建审计。
 - 是否扩展更多 Zotero 条目类型专用字段,如会议、专利、法律、媒体类字段。
 - HTML evidence dashboard 是否进入下一阶段, 加入组合筛选、record detail、field_sources / ai_suggestions 展示。
 - 是否优先扩展 arXiv fallback resolver,再做 Semantic Scholar、OpenAlex resolver,以及 candidate promote / manual confirmation 流程。

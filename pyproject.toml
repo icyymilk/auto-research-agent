@@ -4,13 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zotero-lit"
-version = "0.1.0"
-description = "Local-first Zotero literature organization CLI pipeline."
+version = "1.0.0"
+description = "Evidence-first Zotero to Obsidian research knowledge pipeline."
 requires-python = ">=3.12"
 dependencies = [
   "pyyaml",
   "jinja2",
 ]
+
+[project.scripts]
+zotero-lit-obsidian = "zotero_lit.obsidian_sync:main"
 
 [project.optional-dependencies]
 dev = [
@@ -19,4 +22,3 @@ dev = [
 
 [tool.setuptools.packages.find]
 where = ["src"]
-

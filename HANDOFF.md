@@ -1,6 +1,40 @@
 # 主会话交接文档
 
-日期: 2026-07-23
+日期: 2026-08-02
+
+## 2026-08-01 产品升级（优先阅读）
+
+用户已明确项目不再以教程为目标，而是长期维护的 Zotero → Obsidian 科研知识系统。旧教学描述仅作为历史背景。
+
+阶段 1 和阶段 2 已完成：
+
+- `build` 新增 `obsidian/` Vault 输出。
+- 每篇记录生成稳定 Markdown 文献笔记。
+- 已确认 topic 生成主题 MOC。
+- 生成 JSON Canvas 总览和主题地图。
+- 笔记包含 `zotero-lit:generated` 与 `zotero-lit:human` 所有权标记。
+- AI topic suggestion 不进入主题图。
+- `.zotero-lit/manifest.json` 记录程序管理内容哈希。
+- `obsidian_sync` 默认 dry-run，`--apply` 才写入真实 Vault。
+- 人工区域在更新时原样保留。
+- 自动区、frontmatter 或 ownership marker 被修改时产生 conflict。
+- 任意 conflict 会阻止整轮 apply。
+- stale 只报告、不删除；add/update 使用原子替换。
+
+开源路线：
+
+- JSON Canvas 直接遵循官方开放格式。
+- 阶段 2/3 优先采用 Pyzotero，不继续扩张自写 Zotero HTTP 层。
+- 保持 ZotLit frontmatter 兼容，未来插件化优先上游贡献或 MIT fork。
+- 不复制 GPL/AGPL 项目代码进入核心。
+
+当前下一步建议是阶段 3：采用 Pyzotero 读取 Zotero 7 本地 API，并兼容 ZotLit frontmatter/annotations。真实 Vault 首次使用前仍应先备份并审查 dry-run。
+
+Git 治理：
+
+- `main` 对应稳定 `v1.0.0` 基线。
+- 新阶段在 `feat/phase-3-pyzotero` 开发。
+- 发布和合并门槛见 `CONTRIBUTING.md`，版本历史见 `CHANGELOG.md`。
 
 ## 0. 给新 Agent 的 TL;DR
 
@@ -55,12 +89,13 @@
 - YAML 输入和 Zotero CSV 输入。
 - Zotero CSV column mapping report。
 - 只读构建真实 Zotero CSV, 不修改原始 CSV。
-- 输出五类产物:
+- 输出五个核心文件和一个 Obsidian 目录产品:
   - `records.normalized.json`
   - `zotero.csl.json`
   - `evidence.json`
   - `index.html`
   - `summary.json`
+  - `obsidian/`
 - DOI / URL / ISSN / date-year / duplicate DOI 等 deterministic enhancement。
 - 本地 LLM advisor stub, 只写入 `ai_suggestions`, 不覆盖事实字段。
 - 脱敏 CSV 样例和真实 CSV contract test。
@@ -120,7 +155,7 @@ conda run -n zotero-lit python -m pytest
 最新已知测试结果:
 
 ```text
-35 passed
+49 passed
 ```
 
 真实 CSV 构建已通过:
@@ -266,12 +301,12 @@ fact / management / warnings / field_sources / decisions / ai_suggestions
 - 当前 external resolver 只有显式开关才联网,不在默认验证中启用。
 - 当前不会检查 DOI 与标题是否匹配。
 - 当前不会解析 PDF 首页或正文。
-- 当前不会读取 Zotero 本地数据库, 只读 CSV。
+- 当前默认只读 CSV/YAML；后续计划通过 Pyzotero 读取 Zotero 7 本地 API。
 - 当前不会写入真实 Zotero library。
 - 当前 `Manual Tags` 被映射为 `topics`;真实文库里许多条目没有 manual tags, 所以 `missing_topics=184` 是最大 warning 来源。
 - 当前 HTML evidence dashboard 已能展示 warning 筛选、creator 类型、CSV column mapping、row format warnings, 但还不是完整人工审查工作台。
 - 当前 creator 已处理 `Author` / `Editor` / `Series Editor` / `Translator` / `Contributor` / `Book Author`, 其他特殊角色列暂未映射。
-- 项目当前不是 git repository。如需真实 commit / diff 教学, 必须先问用户是否初始化 git。
+- 项目已经是 git repository；提交操作仍需遵守用户指令和工作区保护规则。
 
 禁区:
 
@@ -324,7 +359,7 @@ id, date, status, decision, context, rationale, supersedes, overturned_by, histo
 ```text
 请先阅读 HANDOFF.md、docs/INDEX.md、spec.md、memory.md 和 docs/decisions.jsonl。
 
-当前项目是 Zotero 文献整理收纳系统, 用作第三讲 Debug/Test/Diff/人工判断的本地案例。真实 Zotero CSV `我的文库.csv` 已能只读构建到 `dist_real/`, 测试当前 35 passed。
+当前项目是 Zotero → Obsidian 科研知识系统。真实 Zotero CSV `我的文库.csv` 已能只读构建到 `dist_real/`，测试当前 49 passed。第三讲材料仅作为历史和工程实践资产。
 
 不要修改 `我的文库.csv`。不要接入真实 LLM 或 PDF 解析。不要真实写入 Zotero,除非用户明确要求并使用 `--sync-zotero --confirm-write`。Crossref 只能通过显式 `--resolve-external` 开关调用,且请求/响应日志必须进入 evidence。不要让 suggestion 或 external resolver 覆盖 fact 字段。
 
