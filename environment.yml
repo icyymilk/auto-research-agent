@@ -1,0 +1,11 @@
+name: zotero-lit
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      - pyyaml
+      - pytest
+      - jinja2
+

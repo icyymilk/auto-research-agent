@@ -1,0 +1,345 @@
+# 主会话交接文档
+
+日期: 2026-07-23
+
+## 0. 给新 Agent 的 TL;DR
+
+这是一个为“第三讲 Debug / Test / Diff 与人工判断”准备的本地案例项目。项目目标是:
+
+```text
+读取 Zotero 文献库导出的 CSV
+  → 保真规范化 Zotero 元数据
+  → 做本地字段校验与 deterministic enhancement
+  → 生成 Zotero-ready CSL JSON、evidence、HTML、summary
+  → 用真实测试和 Diff 作为讲义素材
+```
+
+当前不是 Web App, 不接真实 LLM, 默认不联网查询 Crossref, 不解析 PDF 正文, 不写 Zotero API。核心原则是:
+
+> CSV / Zotero 中已有事实字段优先。缺失就是缺失。AI 或程序不得编造事实字段。
+
+注意:当前已加入 external resolver 骨架,但默认关闭。只有显式传 `--resolve-external` 才会联网查询 Crossref。联网请求和响应预览必须进入 evidence,且查询结果只进入 `external_candidates`,不得自动覆盖 `fact`。
+
+讲义主题仍然是 Debug / Test / Diff / Verification 知识本身。Zotero 项目只是贯穿小例子,用于把知识点落到真实输入、测试、Diff、summary 和 evidence 上,不要把教案改成 Zotero 项目课。
+
+2026-07-23 已根据用户贴出的《Vibe coding Debug》实践文章内容,将“静态分析 / 动态分析 / 测试保障”三分法整合进第 3 周讲义。要点包括:限定 AI 上下文、全仓文本化给长上下文模型、`git bisect`、结构化日志、断点调试、AI 生成测试但由人审断言与边界。
+
+2026-07-23 已补充“AI 对抗性审计 → Git issue → PR → CI → evidence review”闭环。资料来源包括 NIST AI RMF / OpenAI red teaming / Microsoft red teaming lessons / OWASP GenAI Red Teaming Guide / GitHub Copilot coding agent issue-PR 工作流。教案中强调:对抗性审计的终点不是发现问题,而是把发现转成可复现 issue、可审查 PR、可回归测试和可采信 evidence。
+
+当前主输入是用户导出的真实 Zotero CSV:
+
+```text
+我的文库.csv
+```
+
+不要修改这个文件。它是 baseline / gold-ish sample, 用来证明 pipeline 不会把 Zotero 导出的正确数据读坏。
+
+## 1. 先读哪些文档
+
+请按顺序读:
+
+1. [docs/INDEX.md](docs/INDEX.md): 文档地图和当前验收目标。
+2. [spec.md](spec.md): 目标、数据结构、概念层与实现层 key 映射。
+3. [problem.md](problem.md): 为什么做这个项目, 以及它和第三讲的关系。
+4. [memory.md](memory.md): 历史记忆和决策索引。
+5. [docs/decisions.jsonl](docs/decisions.jsonl): 每个关键决策的状态、历史、是否被推翻。
+6. [docs/mac-dev-environment.md](docs/mac-dev-environment.md): Conda 环境和运行命令。
+
+`docs/plans/2026-07-23-zotero-literature-system.md` 是历史 MVP 计划, 已标记为 `superseded-history`, 不要把它当当前执行计划。
+
+## 2. 当前已完成
+
+已完成的能力:
+
+- 本地 CLI pipeline MVP。
+- YAML 输入和 Zotero CSV 输入。
+- Zotero CSV column mapping report。
+- 只读构建真实 Zotero CSV, 不修改原始 CSV。
+- 输出五类产物:
+  - `records.normalized.json`
+  - `zotero.csl.json`
+  - `evidence.json`
+  - `index.html`
+  - `summary.json`
+- DOI / URL / ISSN / date-year / duplicate DOI 等 deterministic enhancement。
+- 本地 LLM advisor stub, 只写入 `ai_suggestions`, 不覆盖事实字段。
+- 脱敏 CSV 样例和真实 CSV contract test。
+- Zotero creator 列映射: `Author` / `Editor` / `Series Editor` / `Translator` / `Contributor` / `Book Author`。
+- CSV perturbation bad cases:无标题、非法 DOI、重复 DOI、错位 CSV、缺核心列。
+- HTML evidence dashboard 已支持 warning code 筛选、creator 类型展示、CSV column mapping 和 row format warnings 展示。
+- External resolver 骨架:Crossref DOI 查询,显式 `--resolve-external` 开启,request/response 日志进入 `evidence.json`,候选结果进入 `external_candidates`。
+- Zotero sync CLI:从 `records.normalized.json` 生成 `zotero.write_plan.json`;默认 dry-run,真实写入必须 `--sync-zotero --confirm-write`。
+- 第三讲 bad diff 练习。
+
+已创建的关键代码:
+
+- [src/zotero_lit/model.py](src/zotero_lit/model.py): 数据模型。
+- [src/zotero_lit/loader.py](src/zotero_lit/loader.py): YAML / CSV loader 和 Zotero CSV column mapping。
+- [src/zotero_lit/validator.py](src/zotero_lit/validator.py): 本地校验。
+- [src/zotero_lit/normalizer.py](src/zotero_lit/normalizer.py): 字段规范化和来源标注。
+- [src/zotero_lit/enhancer.py](src/zotero_lit/enhancer.py): deterministic enhancement。
+- [src/zotero_lit/llm_advisor.py](src/zotero_lit/llm_advisor.py): 本地 LLM advisor stub。
+- [src/zotero_lit/classifier.py](src/zotero_lit/classifier.py): topic → collection 规则分类。
+- [src/zotero_lit/exporters/csl_json.py](src/zotero_lit/exporters/csl_json.py): CSL JSON 导出。
+- [src/zotero_lit/exporters/zotero_api.py](src/zotero_lit/exporters/zotero_api.py): normalized records → Zotero Web API item payload。
+- [src/zotero_lit/render_html.py](src/zotero_lit/render_html.py): 基础 HTML evidence dashboard。
+- [src/zotero_lit/resolver.py](src/zotero_lit/resolver.py): external metadata resolver, 当前支持 Crossref DOI 查询骨架和网络日志。
+- [src/zotero_lit/zotero_sync.py](src/zotero_lit/zotero_sync.py): Zotero Web API dry-run/write CLI。
+- [src/zotero_lit/build.py](src/zotero_lit/build.py): CLI pipeline 入口。
+
+样例和教学材料:
+
+- [examples/good/minimal.yaml](examples/good/minimal.yaml): YAML smoke test 样例。
+- [examples/good/zotero-export-sample.csv](examples/good/zotero-export-sample.csv): Zotero CSV 脱敏样例。
+- [examples/good/crossref-known.yaml](examples/good/crossref-known.yaml): 已知 Crossref DOI 样例, 用于小规模 external resolver 测试。
+- [examples/bad/invalid-doi.yaml](examples/bad/invalid-doi.yaml): 错误 DOI 样例。
+- [examples/bad/missing-title.csv](examples/bad/missing-title.csv): CSV 标题缺失样例。
+- [examples/bad/invalid-doi.csv](examples/bad/invalid-doi.csv): CSV 非法 DOI 样例。
+- [examples/bad/duplicate-doi.csv](examples/bad/duplicate-doi.csv): CSV 重复 DOI 样例。
+- [examples/bad/misaligned-row.csv](examples/bad/misaligned-row.csv): CSV 错位行样例。
+- [examples/bad/missing-core-columns.csv](examples/bad/missing-core-columns.csv): CSV 缺核心列样例。
+- [exercises/bad-diff/README.md](exercises/bad-diff/README.md): Diff Review 练习说明。
+- [exercises/bad-diff/patch.diff](exercises/bad-diff/patch.diff): 含硬编码、吞 warning、削弱测试的坏 Diff。
+
+## 3. 当前验证证据
+
+环境:
+
+```bash
+conda env create -f environment.yml
+conda activate zotero-lit
+python -m pip install -e .
+```
+
+当前测试已通过:
+
+```bash
+conda run -n zotero-lit python -m pytest
+```
+
+最新已知测试结果:
+
+```text
+35 passed
+```
+
+真实 CSV 构建已通过:
+
+```bash
+conda run -n zotero-lit python -m zotero_lit.build 我的文库.csv --out dist_real
+```
+
+真实 CSV 摘要:
+
+```json
+{
+  "records": 184,
+  "errors": 0,
+  "warnings": 368,
+  "warning_counts": {
+    "duplicate_doi": 16,
+    "missing_abstract": 52,
+    "missing_authors": 16,
+    "missing_doi": 87,
+    "missing_pdf": 13,
+    "missing_topics": 184
+  },
+  "decision_counts": {
+    "deterministic_enhancement:suggested_field": 2
+  },
+  "ai_suggestion_counts": {
+    "missing_field_explanation": 184,
+    "summary_suggestion": 184,
+    "topic_suggestion": 184
+  }
+}
+```
+
+真实 CSV 输出目录:
+
+```text
+dist_real/
+  records.normalized.json
+  zotero.csl.json
+  evidence.json
+  index.html
+  summary.json
+```
+
+也已通过:
+
+```bash
+conda run -n zotero-lit python -m zotero_lit.build examples/good/minimal.yaml --out dist
+conda run -n zotero-lit python -m zotero_lit.build examples/good/zotero-export-sample.csv --out dist_csv
+conda run -n zotero-lit bash scripts/verify.sh
+```
+
+默认 build 不联网,summary 中应出现:
+
+```json
+{"external_resolution": {"enabled": false, "requests": 0, "candidates": 0, "errors": 0}}
+```
+
+小规模联网测试结果:
+
+```bash
+conda run -n zotero-lit python -m zotero_lit.build examples/good/crossref-known.yaml --out dist_external_crossref_known --resolve-external
+conda run -n zotero-lit python -m zotero_lit.build examples/good/zotero-export-sample.csv --out dist_external_sample --resolve-external
+```
+
+- `crossref-known.yaml`: 1 request, 1 candidate, 0 errors。Crossref 返回 title、authors、publication_title、year、ISSN、DOI, 写入 `external_candidates`, 未覆盖 `fact`。
+- `zotero-export-sample.csv`: 2 requests, 0 candidates, 2 errors。两个 `10.48550/arxiv...` DOI 对 Crossref `/works/{doi}` 返回 404, `network_logs` 已记录 response status/header/body preview。下一步应加入 arXiv resolver fallback。
+
+## 4. 数据结构说明
+
+文档概念层使用:
+
+```text
+zotero_item / local_management / evidence
+```
+
+当前代码实现层使用:
+
+```text
+fact / management / warnings / field_sources / decisions / ai_suggestions
+```
+
+对应关系见 [spec.md](spec.md)。不要误以为这是两个互相冲突的 schema。当前 JSON 契约以实现层为准。
+
+重要边界:
+
+- `fact`: Zotero 事实字段, 例如 title、creators、doi、publication_title、volume、issue、pages。
+- `management`: 本地管理字段, 例如 topics、collections、tags、pdf、attachments。
+- `warnings`: 缺失和一致性问题。
+- `field_sources`: 字段来源, 例如 `csv:DOI:verified_format`、`derived_from_url`、`missing`。
+- `decisions`: 规则分类和 deterministic enhancement 决策。
+- `ai_suggestions`: 本地 LLM advisor stub 或未来真实 LLM 的建议, 不覆盖 `fact`。
+- `external_candidates`: 外部元数据源返回的候选事实, 只作为 evidence, 不覆盖 `fact`。
+
+## 5. CSV 字段映射现状
+
+已映射重点列:
+
+- `Key` → `zotero_key`
+- `Item Type` → `item_type`
+- `Publication Year` → `year`
+- `Author` → `authors`
+- `Editor` → `editors`
+- `Series Editor` → `series_editors`
+- `Translator` → `translators`
+- `Contributor` → `contributors`
+- `Book Author` → `book_authors`
+- `Title` → `title`
+- `Publication Title` → `publication_title`
+- `ISBN` / `ISSN`
+- `DOI`
+- `Url`
+- `Abstract Note`
+- `Date` / `Date Added` / `Date Modified` / `Access Date`
+- `Pages` / `Issue` / `Volume`
+- `Journal Abbreviation`
+- `Publisher` / `Place` / `Language`
+- `Rights` → `license`
+- `Archive` / `Archive Location`
+- `Library Catalog`
+- `Call Number`
+- `Extra` / `Notes`
+- `File Attachments` → `pdf_path`
+- `Manual Tags` → `topics`
+- `Automatic Tags` → `automatic_tags`
+
+真实 CSV 中未映射但值得后续处理的列:
+
+- `Link Attachments`
+- `Num Pages`
+- `Number Of Volumes`
+- `Type`
+- 以及专利、法律、会议、媒体类条目的专用字段。
+
+当前 `missing_core_columns` 为 `[]`, 说明真实 CSV 核心列都存在。
+
+## 6. 已知边界和禁区
+
+当前边界:
+
+- 当前不联网确认 DOI 是否真实存在。
+- 当前 external resolver 只有显式开关才联网,不在默认验证中启用。
+- 当前不会检查 DOI 与标题是否匹配。
+- 当前不会解析 PDF 首页或正文。
+- 当前不会读取 Zotero 本地数据库, 只读 CSV。
+- 当前不会写入真实 Zotero library。
+- 当前 `Manual Tags` 被映射为 `topics`;真实文库里许多条目没有 manual tags, 所以 `missing_topics=184` 是最大 warning 来源。
+- 当前 HTML evidence dashboard 已能展示 warning 筛选、creator 类型、CSV column mapping、row format warnings, 但还不是完整人工审查工作台。
+- 当前 creator 已处理 `Author` / `Editor` / `Series Editor` / `Translator` / `Contributor` / `Book Author`, 其他特殊角色列暂未映射。
+- 项目当前不是 git repository。如需真实 commit / diff 教学, 必须先问用户是否初始化 git。
+
+禁区:
+
+- 不要修改 `我的文库.csv` 原始文件。
+- 不要接入真实 LLM, 除非用户明确要求。
+- 不要接入真实 Zotero API, 除非用户明确要求。
+- 不要让 AI 或程序编造 DOI、摘要、作者、PDF 等事实字段。
+- 不要让 suggestion 覆盖 `fact`。
+- 不要让 external resolver 覆盖 `fact`;只能写 `external_candidates`、network logs、warning / summary。
+- 不要默认写入、覆盖、删除或合并 Zotero 条目。Zotero sync 默认 dry-run;真实写入必须显式 `--sync-zotero --confirm-write`。
+
+## 7. 下一步建议
+
+建议下一位 agent 优先做:
+
+1. 增加更多 Zotero 条目类型专用字段映射:
+   - `Num Pages`
+   - `Number Of Volumes`
+   - `Type`
+   - 会议、专利、法律、媒体类字段。
+2. 继续改进 HTML evidence dashboard:
+   - 按 warning / error / collection 做组合筛选。
+   - 增加 record detail 展开区。
+   - 显示 field_sources / ai_suggestions 的更完整审查视图。
+3. 后续再考虑:
+   - 扩展 external resolver:优先 arXiv fallback, 再考虑 Semantic Scholar、OpenAlex。
+   - 设计 candidate promote / manual confirmation 流程。
+   - Zotero PDF attachment 上传和 collection key 映射。
+   - PDF 解析。
+   - 真实 LLM topic/tag suggestion。
+
+## 8. 文档维护规则
+
+如果你改变项目方向或完成关键阶段:
+
+- 更新 [HANDOFF.md](HANDOFF.md): 当前事实、下一步、验收命令。
+- 更新 [docs/INDEX.md](docs/INDEX.md): 文档地图和当前验收目标。
+- 更新 [memory.md](memory.md): 决策索引和历史记忆。
+- 更新 [docs/decisions.jsonl](docs/decisions.jsonl): 新增、完成、替代或推翻的关键决策。
+- 更新 [spec.md](spec.md): 数据结构、模块边界、验收标准变化。
+
+`docs/decisions.jsonl` 每行一个 JSON 对象, 必须包含:
+
+```text
+id, date, status, decision, context, rationale, supersedes, overturned_by, history, current_implication
+```
+
+## 9. 可直接复制给下一位 Agent 的提示词
+
+```text
+请先阅读 HANDOFF.md、docs/INDEX.md、spec.md、memory.md 和 docs/decisions.jsonl。
+
+当前项目是 Zotero 文献整理收纳系统, 用作第三讲 Debug/Test/Diff/人工判断的本地案例。真实 Zotero CSV `我的文库.csv` 已能只读构建到 `dist_real/`, 测试当前 35 passed。
+
+不要修改 `我的文库.csv`。不要接入真实 LLM 或 PDF 解析。不要真实写入 Zotero,除非用户明确要求并使用 `--sync-zotero --confirm-write`。Crossref 只能通过显式 `--resolve-external` 开关调用,且请求/响应日志必须进入 evidence。不要让 suggestion 或 external resolver 覆盖 fact 字段。
+
+当前已完成 YAML/CSV loader、column mapping report、creator 类型映射、CSV bad cases、deterministic enhancement layer、本地 LLM advisor stub、CSL JSON/evidence/HTML/summary 输出。HTML evidence dashboard 已支持 warning code 筛选、creator 类型展示、CSV mapping 和 row format warnings 展示。External resolver 已有 Crossref DOI 查询骨架,默认关闭,显式 `--resolve-external` 时联网,请求/响应日志进入 evidence。Zotero sync 已支持 dry-run 写入计划和显式确认后的 Web API create item 请求。
+
+下一步优先:
+1. 增加更多 Zotero 条目类型专用字段映射, 如会议、专利、法律、媒体类字段。
+2. 继续改进 HTML evidence dashboard, 支持组合筛选、record detail、field_sources / ai_suggestions 展示。
+3. 扩展 external resolver:arXiv、Semantic Scholar、OpenAlex;设计 candidate promote / manual confirmation。
+4. 后续再评估 PDF attachment 上传、PDF 解析、真实 LLM。
+
+验收标准:
+conda run -n zotero-lit python -m pytest
+conda run -n zotero-lit python -m zotero_lit.build examples/good/zotero-export-sample.csv --out dist_csv
+conda run -n zotero-lit python -m zotero_lit.build 我的文库.csv --out dist_real
+
+完成后同步更新 HANDOFF.md、docs/INDEX.md、memory.md、docs/decisions.jsonl 和必要的 spec.md。
+```

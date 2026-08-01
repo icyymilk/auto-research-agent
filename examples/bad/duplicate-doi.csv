@@ -1,0 +1,3 @@
+Key,Item Type,Author,Title,DOI,Date,Publication Title,File Attachments,Manual Tags
+DUP1,journalArticle,"Doe, Jane",Duplicate DOI One,10.1145/example.duplicate,2024,Example Journal,,debug
+DUP2,journalArticle,"Roe, Richard",Duplicate DOI Two,10.1145/EXAMPLE.DUPLICATE,2024,Example Journal,,debug

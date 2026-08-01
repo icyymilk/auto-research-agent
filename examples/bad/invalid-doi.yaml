@@ -1,0 +1,8 @@
+title: "Paper With Invalid DOI"
+doi: "not-a-doi"
+authors:
+  - "Jane Doe"
+topics:
+  - "debugging"
+pdf_path: null
+notes: "故意留下错误 DOI 和缺 PDF，用于课堂复现。"

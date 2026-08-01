@@ -1,0 +1,36 @@
+# Python 缓存与字节码
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+*.egg
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# 编辑器/系统
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*~
+.conda-worktree
+
+# 本地敏感数据和生成产物（不纳入 git）
+# - 我的文库.csv：私人 Zotero 导出，baseline 输入
+# - dist*/、outputs/：build/讲义 deck 等本地生成产物
+# - .env*、运行日志：避免凭据与本地状态泄漏
+我的文库.csv
+dist/
+dist_csv/
+dist_real/
+dist_external_crossref_known/
+dist_external_sample/
+dist_*/
+outputs/
+.env
+.env.*
+*.log

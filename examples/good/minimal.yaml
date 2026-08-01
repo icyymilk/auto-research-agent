@@ -1,0 +1,10 @@
+title: "A Survey of Vibe Coding with LLMs"
+doi: "10.1145/example.vibe"
+authors:
+  - "Author A"
+  - "Author B"
+topics:
+  - "agent debugging"
+  - "software testing"
+pdf_path: "./papers/example.pdf"
+notes: "这篇可用于第三周讲义的背景部分"

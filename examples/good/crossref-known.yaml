@@ -1,0 +1,9 @@
+title: "A Sparse Sampling Algorithm for Near-Optimal Planning in Large Markov Decision Processes"
+doi: "10.1023/A:1017932429737"
+authors:
+  - "Kearns, Michael"
+  - "Mansour, Yishay"
+  - "Ng, Andrew Y."
+topics:
+  - "reinforcement learning"
+pdf_path: "./papers/kearns-sparse-sampling.pdf"

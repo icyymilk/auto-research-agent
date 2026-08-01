@@ -1,0 +1,2 @@
+Key,Item Type,Author,Title,DOI,Date,Publication Title,File Attachments,Manual Tags
+MISALIGN,journalArticle,"Doe, Jane",Misaligned CSV Row,10.1145/example.misaligned,2024,Example Journal,,debug,unexpected-extra-value

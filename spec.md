@@ -1,0 +1,351 @@
+# Zotero 文献整理收纳系统:目标 Spec
+
+日期:2026-07-23
+
+## 1. 项目目标
+
+构建一个本地优先的 Zotero 文献整理收纳系统。系统接收文献基础元数据和 PDF 原文,输出两类结果:
+
+1. 一个结构清晰、可导入或可同步到 Zotero 的文献仓库。
+2. 一个 HTML 展示页,用于浏览主题、文献、缺失字段和整理证据。
+
+项目同时承担第三讲教学案例职责,必须内建 Debug、Test、Diff 与人工判断的展示点。
+
+## 2. 最小输入
+
+单篇文献的最小输入:
+
+```yaml
+title: "paper title"
+doi: "10.1145/3544548.3581171"
+authors:
+  - "Author A"
+  - "Author B"
+topics:
+  - "agent debugging"
+  - "software testing"
+pdf_path: "./papers/example.pdf"
+notes: "optional user note"
+```
+
+允许 DOI、PDF、主题其中部分缺失,但缺失字段必须被显式标记,不能由 AI 悄悄补成“看起来合理”的内容。
+
+## 3. 输出
+
+### 3.1 标准化文献记录
+
+本项目文档中使用三层概念模型描述目标结构:
+
+```yaml
+id: "stable-local-id"
+zotero_item:
+  item_type: "journalArticle"
+  title: "normalized title"
+  creators:
+    - creator_type: "author"
+      family: "Surname"
+      given: "Given"
+  publication_title: "Machine Learning"
+  publisher: null
+  place: null
+  date: "11/2002"
+  year: 2002
+  volume: "49"
+  issue: "2-3"
+  pages: "193-208"
+  journal_abbreviation: "Machine Learning"
+  doi: "verified-or-missing"
+  url: "https://link.springer.com/10.1023/A:1017932429737"
+  access_date: "2026-03-03T18:34:20"
+  language: "en"
+  library_catalog: "DOI.org (Crossref)"
+  issn: "0885-6125, 1573-0565"
+  abstract_note: null
+  archive: null
+  archive_location: null
+  short_title: null
+  extra: null
+local_management:
+  topics:
+    - name: "agent debugging"
+      source: "user"
+  collections:
+    - "AI Coding/Debugging"
+  tags:
+    - name: "debug"
+      source: "manual"
+  pdf:
+    path: "./papers/example.pdf"
+    status: "present"
+  attachments:
+    - kind: "pdf"
+      path: "./papers/example.pdf"
+      status: "present"
+evidence:
+  metadata_source: "user|doi|pdf|manual"
+  classification_source: "rule|ai_suggestion|manual"
+  warnings:
+    - "missing abstract"
+```
+
+当前代码实现为了保持轻量, 输出 JSON 使用以下实现层 key。两套命名不是冲突关系, 而是概念层与实现层的对应关系:
+
+| 概念层 | 当前实现层 | 说明 |
+|---|---|---|
+| `zotero_item` | `fact` | Zotero 事实字段, 如标题、作者、DOI、期刊、卷期页码 |
+| `local_management` | `management` | 本地管理字段, 如 topics、collections、tags、PDF/attachments |
+| `evidence.warnings` | `warnings` | 结构化 warning 列表 |
+| `evidence.metadata_source` | `field_sources` | 每个事实字段的来源, 如 `csv:DOI:verified_format`、`derived_from_url`、`missing` |
+| `evidence.classification_source` | `decisions` | 规则分类、deterministic enhancement、suggested field 等决策 |
+| `ai_suggestions` | `ai_suggestions` | 本地 LLM advisor stub 或未来真实 LLM 的建议输出, 不覆盖事实字段 |
+
+当前 `records.normalized.json` 的单条记录实现层结构如下:
+
+```json
+{
+  "id": "paper-...",
+  "fact": {
+    "item_type": "journalArticle",
+    "zotero_key": "...",
+    "title": "...",
+    "creators": [],
+    "publication_title": "...",
+    "doi": "...",
+    "url": "...",
+    "date": "...",
+    "year": 2026,
+    "volume": "49",
+    "issue": "2-3",
+    "pages": "193-208",
+    "issn": "0885-6125, 1573-0565"
+  },
+  "management": {
+    "topics": [],
+    "collections": [],
+    "tags": [],
+    "pdf": {},
+    "attachments": []
+  },
+  "warnings": [],
+  "field_sources": {},
+  "decisions": [],
+  "ai_suggestions": []
+}
+```
+
+后续如需统一命名, 应先更新测试和 `spec.md`, 再改代码;不要在未同步文档的情况下单独改输出结构。
+
+### 3.2 Zotero 真实字段映射
+
+根据当前 Zotero 条目侧栏截图,期刊文章条目至少要对齐以下字段。我们的系统内部可以用英文 key,但导入 / 同步时必须能映射回 Zotero 字段。
+
+| Zotero 中文字段 | 内部字段 | 说明 |
+|---|---|---|
+| 条目类型 | `item_type` | 期刊文章对应 `journalArticle` |
+| 标题 | `title` | 不允许 AI 擅自改写标题 |
+| 作者 / 编辑 / 译者等 creator | `creators[]` | 保留顺序,区分 `creator_type` / `given` / `family` |
+| 出版物 | `publication_title` | 期刊名,如 `Machine Learning` |
+| 出版社 | `publisher` | 可空,空值必须显式保留 |
+| 地点 | `place` | 可空 |
+| 日期 | `date` | Zotero 原始日期字符串,如 `11/2002` |
+| 卷次 | `volume` | 字符串保存,避免格式误判 |
+| 期号 | `issue` | 字符串保存,如 `2-3` |
+| 页码 | `pages` | 字符串保存,如 `193-208` |
+| 系列 / 系列标题 / 系列描述 | `series*` | MVP 可保留为空 |
+| 刊名简称 | `journal_abbreviation` | 可由 Zotero / Crossref 提供 |
+| DOI | `doi` | 必须校验格式,不得编造 |
+| 引用关键词 | `citation_key` | 可选,若使用 Better BibTeX 则生成 |
+| 网址 | `url` | DOI 落地页或出版商页面 |
+| 访问时间 | `access_date` | 保存获取元数据时间 |
+| PMID / PMCID | `pmid` / `pmcid` | 可空 |
+| ISSN | `issn` | 可多个 |
+| 档案编号 / 档案位置 | `archive` / `archive_location` | 可空 |
+| 短标题 | `short_title` | 可空 |
+| 语言 | `language` | 如 `en` |
+| 文库编目 | `library_catalog` | 如 `DOI.org (Crossref)` |
+| 索书号 | `call_number` | 可空 |
+| License | `license` | 可空 |
+| 其他 | `extra` | 保存 Zotero 额外字段 |
+| 摘要 | `abstract_note` | 空摘要要在 HTML 缺失视图中暴露 |
+| 附件 | `attachments[]` | PDF 作为附件,记录路径和状态 |
+| 添加日期 / 修改日期 | `date_added` / `date_modified` | Zotero 或本地仓库管理字段 |
+
+这组字段带来一个重要设计原则:
+
+> **Zotero 字段是事实层,主题、标签、课程分类是管理层,测试结果和 warning 是证据层。三层不要混在一起。**
+
+### 3.3 Zotero 仓库输出
+
+优先支持两种路径:
+
+- **MVP 路径**:生成 Zotero 可导入的 CSL JSON / BibTeX / RDF 中至少一种格式,并保留附件路径。
+- **增强路径**:通过 Zotero Web API 创建 item、collection 和 attachment。
+
+Zotero Web API 的接入要封装在单独模块中,便于测试时 mock。真实同步必须有人工确认开关,不能默认覆盖已有条目。
+
+### 3.4 HTML 展示页
+
+HTML 页面至少包含:
+
+- 主题 / collection 导航。
+- 文献列表:标题、作者、年份、期刊、卷期页码、DOI、PDF 状态。
+- 缺失字段视图:缺 DOI、缺 PDF、缺主题、缺年份、缺摘要、缺期刊。
+- 整理证据视图:每篇文献的元数据来源、分类来源、warning。
+- Zotero 字段视图:显示哪些字段来自 Zotero / DOI.org / Crossref,哪些字段为空。
+- 本次构建摘要:输入数量、成功数量、失败数量、warning 数量。
+- warning code 筛选、creator 类型展示、CSV column mapping、row format warnings。
+
+展示页应优先服务审查和教学,不要做成纯宣传页。
+
+## 4. 数据流
+
+```text
+raw input
+  → validate input
+  → normalize metadata
+  → local deterministic enhancement
+  → verify DOI / enrich metadata
+  → local LLM advisor stub
+  → classify topics and collections
+  → attach PDF evidence
+  → export Zotero format
+  → render HTML
+  → run tests and generate evidence summary
+```
+
+每一步都要保留中间结果,方便 debug 和课堂演示。
+
+## 5. 系统模块
+
+| 模块 | 职责 |
+|---|---|
+| input loader | 读取 YAML / JSON / CSV 输入 |
+| validator | 校验必填字段、DOI 格式、PDF 是否存在 |
+| normalizer | 规范标题、creator、日期、卷期页码、主题 |
+| metadata resolver | 后续使用 DOI 或用户输入补全可验证字段;MVP 不联网 |
+| enhancement layer | 本地 deterministic 增强, 只派生可证明字段或生成 suggestion |
+| external resolver | 显式开关下查询 Crossref/arXiv/OpenAlex 等外部源,只生成候选证据和 request/response 日志 |
+| llm advisor stub | 本地 deterministic summary / topic / missing-field suggestion, 不接真实 LLM |
+| classifier | 将主题映射到 Zotero collection |
+| zotero exporter | 生成 Zotero 可导入格式 |
+| zotero sync | 从 `records.normalized.json` 生成 Zotero Web API 写入计划;显式确认后才真实写入 |
+| html renderer | 生成展示页 |
+| evidence logger | 记录每个决策的来源和 warning |
+| test harness | 提供单测、集成测试、示例失败用例 |
+
+## 6. Debug / Test / Diff 的内建要求
+
+### 6.1 Debug
+
+- 每条输入都生成 trace-like evidence:读到什么、验证了什么、修改了什么、为什么 warning。
+- 每个失败都输出可复现错误:输入文件、文献 id、失败模块、错误原因。
+- 外部依赖如 Zotero API、DOI 查询、PDF 解析必须可 mock。
+
+### 6.2 Test
+
+必须有以下测试层:
+
+- 单元测试:DOI 校验、creator 类型保留、日期解析、卷期页码保留、主题映射、缺失字段 warning。
+- 集成测试:一组样例输入生成标准化记录和 HTML。
+- 回归测试:针对已发现 bug 的最小复现样例。
+- 负例测试:伪 DOI、缺 PDF、重复文献、同名作者、错误主题、空摘要、期号被误当数字。
+- CSV 扰动测试:无标题、非法 DOI、重复 DOI、错位 CSV、缺核心列。
+- 增强层测试:DOI URL 派生 DOI、DOI URL 与 DOI 不一致 warning、ISSN 格式、date/year 一致性、重复 DOI、`issue=2-3` 保持字符串。
+- LLM stub 测试:summary/topic/missing-field suggestion 只能进入 `ai_suggestions` 或 evidence, 不得覆盖 `zotero_item` / `fact` 字段。
+
+### 6.3 Diff
+
+系统要刻意产出适合课堂审查的 Diff:
+
+- 小步提交:输入解析、规范化、分类、导出、HTML 分开实现。
+- HTML 输出和数据输出分离,避免页面样式变化淹没数据变化。
+- 所有自动分类变更要在 evidence 中记录旧值、新值和来源。
+- 修改测试文件属于高风险 Diff,课堂中重点审查。
+
+## 7. 人工确认点
+
+以下动作必须设计为人工确认:
+
+- 向真实 Zotero library 写入。
+- 覆盖已有 Zotero 条目。
+- 合并可能重复的作者或论文。
+- 接受 AI 建议的主题分类。
+- 删除 collection、标签或附件。
+
+当前 Zotero sync 边界:
+
+- 默认 dry-run,只生成 `zotero.write_plan.json`。
+- 真实写入必须同时满足 `--sync-zotero` 和 `--confirm-write`。
+- 真实写入需要 `ZOTERO_LIBRARY_ID` / `ZOTERO_API_KEY` 或等价 CLI 参数。
+- API key 不能进入写入日志或 plan 明文。
+- PR / CLI 输出必须保留 request/response 日志,但敏感 header 脱敏。
+- 当前只创建 Zotero item;PDF attachment 上传、collection key 映射和去重合并后置。
+
+## 7.1 增强与 LLM 建议边界
+
+本地增强和 LLM 建议必须遵守:
+
+- CSV / Zotero 中已有的事实字段优先, 不得被增强层覆盖。
+- 从 `date` 派生 `year` 这种可证明字段可以写入事实层, 但必须标注来源。
+- 从 DOI 派生 DOI URL、从标题推测主题、对缺失摘要做解释, 只能进入 suggestion / evidence。
+- 真实 LLM 暂不接入;本阶段只允许 deterministic stub, 用于测试数据流和教学演示。
+- 缺失 DOI、摘要、作者、PDF 时, 不允许编造内容来消除 warning。
+
+## 7.2 外部元数据解析边界
+
+联网查询必须显式开启,默认 build 不联网。外部解析遵守:
+
+- 查询结果只进入 `external_candidates` / evidence, 不直接覆盖 `fact`。
+- 每次请求必须记录 provider、method、url、headers、timeout。
+- 每次响应必须记录 status code、headers、body preview。
+- Authorization、Cookie、API key 等敏感 header 必须脱敏。
+- 查询错误必须进入 warning 或 resolver summary, 不能让错误静默消失。
+- Crossref / arXiv / Semantic Scholar / OpenAlex 可以作为候选源;Google Scholar 不作为自动化 pipeline 的默认数据源。
+- promote candidate 到事实字段必须是后续人工确认步骤,不能在 resolver 阶段自动发生。
+
+当前已实现状态:
+
+- deterministic enhancement layer 已实现于 `src/zotero_lit/enhancer.py`。
+- 本地 LLM advisor stub 已实现于 `src/zotero_lit/llm_advisor.py`。
+- Zotero CSV creator 列已支持 `Author` / `Editor` / `Series Editor` / `Translator` / `Contributor` / `Book Author`。
+- CSV bad cases 已覆盖无标题、非法 DOI、重复 DOI、错位 CSV、缺核心列。
+- HTML evidence dashboard 已支持 warning code 筛选、creator 类型、CSV column mapping、row format warnings。
+- External resolver 已有 Crossref DOI 查询骨架,通过 `--resolve-external` 显式开启;默认不联网,request/response 日志进入 `evidence.json`。
+- 已用小规模联网测试验证 Crossref 成功路径和 Crossref 404 失败路径;失败响应也记录 status/header/body preview。
+- Zotero sync 已支持 dry-run 写入计划和显式确认后的 Web API create item 请求。
+- summary 已输出 `decision_counts` 和 `ai_suggestion_counts`。
+- 当前测试覆盖增强层、LLM stub、creator 映射、CSV bad cases、HTML evidence dashboard、external resolver 日志契约和 Zotero sync, 最新已知结果为 `35 passed`。
+
+## 8. MVP 验收标准
+
+第一版完成即通过的标准:
+
+- 能读取 3-5 篇样例论文元数据。
+- 能检测缺失 DOI、缺失 PDF、无效 DOI、缺摘要。
+- 能保留 Zotero 期刊文章的核心字段:条目类型、标题、作者、出版物、日期、卷次、期号、页码、DOI、URL、访问时间、语言、文库编目、ISSN、附件。
+- 能根据规则生成 collection。
+- 能输出 Zotero 可导入格式。
+- 能生成一个 HTML 展示页。
+- 能运行一条命令完成验证。
+- 有至少 5 个单元测试和 1 个集成测试。
+- 有可复现的 bad case 输入,用于说明项目如何把失败转成 evidence 和回归测试。
+
+## 9. 推荐技术路径
+
+默认建议使用 Python:
+
+- 数据模型:`pydantic` 或标准 `dataclasses`
+- 输入:`yaml` / `json`
+- 测试:`pytest`
+- HTML:`jinja2`
+- Zotero API:封装为 adapter,真实请求与 mock 分离
+- CI:GitHub Actions 或本地等价脚本
+
+如果课堂更偏前端展示,可以在 MVP 后增加轻量 TypeScript 页面,但第一阶段不要让前端复杂度抢走 Debug/Test/Diff 主线。
+
+## 10. 参考接口与资料
+
+- Zotero Web API 文档:https://www.zotero.org/support/dev/web_api/v3/start
+- Zotero item fields/types:https://api.zotero.org/itemTypes
+- Zotero translators 与导入导出:https://www.zotero.org/support/dev/translators
+- Better BibTeX 文档:https://retorque.re/zotero-better-bibtex/

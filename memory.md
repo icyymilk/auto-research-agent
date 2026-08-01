@@ -1,0 +1,121 @@
+# 项目记忆:Zotero 文献整理收纳系统
+
+日期:2026-07-23
+
+## 1. 文档职责
+
+`memory.md` 只记录项目历史记忆和决策索引, 不再重复完整交接清单。当前事实状态以 [HANDOFF.md](HANDOFF.md) 为准;目标契约以 [spec.md](spec.md) 为准;详细决策历史以 [docs/decisions.jsonl](docs/decisions.jsonl) 为准。
+
+## 2. 决策日志格式
+
+决策日志使用 JSONL, 每行一个决策对象。字段约定:
+
+| 字段 | 含义 |
+|---|---|
+| `id` | 稳定决策编号 |
+| `date` | 决策日期 |
+| `status` | `active` / `completed-active` / `superseded` / `reversed` |
+| `decision` | 决策内容 |
+| `context` | 当时背景 |
+| `rationale` | 为什么这样选 |
+| `supersedes` | 被它替代的旧决策或旧方向 |
+| `overturned_by` | 如果被推翻, 记录推翻它的决策 id |
+| `history` | 关键演化事件 |
+| `current_implication` | 对当前开发的影响 |
+
+## 3. 当前关键决策索引
+
+| id | 状态 | 摘要 |
+|---|---|---|
+| D001 | active | 第一阶段采用本地 CLI pipeline, 不做 Web App |
+| D002 | active | 当前不接真实 LLM / PDF 解析 / Zotero API;Crossref 仅允许显式 resolver 开关 |
+| D003 | active | `我的文库.csv` 是真实 Zotero baseline / gold-ish sample |
+| D004 | active | build 固定输出五类产物 |
+| D005 | active | spec 同时保留概念层和实现层数据结构映射 |
+| D006 | active | HTML 筛选视图后置 |
+| D007 | completed-active | deterministic enhancement layer 已实现 |
+| D008 | completed-active | 本地 LLM advisor stub 已实现 |
+| D009 | active | 原始 `我的文库.csv` 只读, 不得修改 |
+| D010 | superseded | 旧 YAML MVP plan 已被 CSV baseline 主线替代 |
+| D011 | active | 真实 Zotero 写入必须显式人工确认 |
+| D012 | completed-active | Zotero CSV creator 列已保留角色类型 |
+| D013 | completed-active | CSV bad cases 已成为回归测试材料 |
+| D014 | completed-active | HTML evidence dashboard 已增强为基础审查页 |
+| D015 | completed-active | External resolver 骨架已加入,联网日志进入 evidence |
+| D016 | completed-active | 小规模 Crossref 联网测试已完成 |
+| D017 | completed-active | Zotero sync dry-run/write CLI 已实现 |
+
+## 4. 已稳定的项目原则
+
+- 本地优先,先可演示、可测试、可复现。
+- 缺失就是缺失,不能为了页面完整而编造。
+- CSV / Zotero 中已有事实字段优先, suggestion 不覆盖事实字段。
+- LLM 输出只能进入 `ai_suggestions` 或 evidence。
+- Zotero 写入、覆盖、删除、合并必须人工确认。
+- 第三讲材料要从真实命令、测试、Diff、summary/evidence 中取例子。
+
+## 5. 重要历史节点
+
+| 时间 | 事件 | 当前状态 |
+|---|---|---|
+| 2026-07-23 | 从第三讲讲义扩展为 Zotero 文献整理项目 | active |
+| 2026-07-23 | 确认 Zotero 真实字段和三层模型 | active |
+| 2026-07-23 | 实现 YAML MVP pipeline | completed |
+| 2026-07-23 | 用户导出 Zotero CSV, CSV 成为 baseline | active |
+| 2026-07-23 | 实现 CSV loader、column mapping report、真实 CSV build | completed-active |
+| 2026-07-23 | 决定 HTML 筛选视图后置, 先做字段增强和 LLM stub | active |
+| 2026-07-23 | 实现 deterministic enhancement layer 和 LLM advisor stub | completed-active |
+| 2026-07-23 | 实现 creator 类型映射和 CSV bad cases | completed-active |
+| 2026-07-23 | 增强 HTML evidence dashboard:warning 筛选、creator 类型、CSV mapping、row warnings | completed-active |
+| 2026-07-23 | 实现默认关闭的 Crossref external resolver 骨架和 request/response 日志 | completed-active |
+| 2026-07-23 | 小规模联网测试:已知 Crossref DOI 成功, arXiv DOI 在 Crossref 返回 404 | completed-active |
+| 2026-07-23 | 实现 Zotero Web API item payload 映射和 dry-run/write sync CLI | completed-active |
+
+## 6. 当前可验证状态
+
+最新已知验证:
+
+```bash
+conda run -n zotero-lit python -m pytest
+conda run -n zotero-lit python -m zotero_lit.build 我的文库.csv --out dist_real
+```
+
+最新测试结果:
+
+```text
+35 passed
+```
+
+真实 CSV build 摘要:
+
+```json
+{
+  "records": 184,
+  "errors": 0,
+  "warnings": 368,
+  "warning_counts": {
+    "duplicate_doi": 16,
+    "missing_abstract": 52,
+    "missing_authors": 16,
+    "missing_doi": 87,
+    "missing_pdf": 13,
+    "missing_topics": 184
+  },
+  "decision_counts": {
+    "deterministic_enhancement:suggested_field": 2
+  },
+  "ai_suggestion_counts": {
+    "missing_field_explanation": 184,
+    "summary_suggestion": 184,
+    "topic_suggestion": 184
+  }
+}
+```
+
+## 7. 后续开放问题
+
+- 是否扩展更多 Zotero 条目类型专用字段,如会议、专利、法律、媒体类字段。
+- HTML evidence dashboard 是否进入下一阶段, 加入组合筛选、record detail、field_sources / ai_suggestions 展示。
+- 是否优先扩展 arXiv fallback resolver,再做 Semantic Scholar、OpenAlex resolver,以及 candidate promote / manual confirmation 流程。
+- 是否实现 Zotero PDF attachment 上传和 collection key 映射。
+- 未来 PDF / 真实 LLM 接入时, 如何保持当前 evidence 边界。
