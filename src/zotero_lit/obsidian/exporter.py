@@ -350,6 +350,7 @@ def _render_paper_analysis(analysis: Any) -> list[str]:
         "方法概述",
         (("核心思想与方法框架", analysis.get("method")),),
     )
+    _append_equation_section(lines, analysis.get("key_equations"))
     _append_analysis_section(
         lines,
         "实验结果",
@@ -438,7 +439,7 @@ def _append_figure_section(lines: list[str], figures: Any) -> None:
         lines.extend([f"### {title}", ""])
         asset = str(figure.get("asset") or "").strip()
         if asset:
-            lines.extend([f"![[{asset}]]", ""])
+            lines.extend([f"![[{asset}|800]]", ""])
         if figure.get("page"):
             lines.append(f"- PDF 页码：{figure['page']}")
         if figure.get("caption"):
@@ -448,6 +449,32 @@ def _append_figure_section(lines: list[str], figures: Any) -> None:
         if figure.get("relevance"):
             lines.append(
                 f"- 研究意义：{_format_obsidian_markdown(str(figure['relevance']))}"
+            )
+        lines.append("")
+
+
+def _append_equation_section(lines: list[str], equations: Any) -> None:
+    if not isinstance(equations, list):
+        return
+    available = [item for item in equations if isinstance(item, dict)]
+    if not available:
+        return
+    lines.extend(["### 关键公式", ""])
+    for index, equation in enumerate(available, start=1):
+        title = _single_line(
+            str(equation.get("title") or f"关键公式 {index}")
+        )
+        lines.extend([f"#### {title}", ""])
+        latex = str(equation.get("latex") or "").strip()
+        latex = re.sub(r"^\$\$|\$\$$", "", latex).strip()
+        if latex:
+            lines.extend(["$$", latex, "$$", ""])
+        if equation.get("page"):
+            lines.append(f"- PDF 页码：{equation['page']}")
+        if equation.get("explanation"):
+            lines.append(
+                "- 含义："
+                + _format_obsidian_markdown(str(equation["explanation"]))
             )
         lines.append("")
 

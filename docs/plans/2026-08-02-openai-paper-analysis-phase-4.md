@@ -1,7 +1,7 @@
 # OpenAI 论文深度分析阶段 4 设计与实施计划
 
 日期：2026-08-02  
-状态：实施中
+状态：已完成
 
 ## 目标
 
@@ -45,7 +45,7 @@ ZotLit 兼容的 `zotero-key` 与 `zoteroSelectURI`。
 ### 3. DeepSeek OpenAI-compatible 调用与结构化输出
 
 - 使用 OpenAI Python SDK 调用兼容的 `/chat/completions` 和 JSON Output；
-  模型默认从 `OPENAI_MODEL` 读取，缺省为 `deepseek-v4-pro`。
+  模型默认从 `OPENAI_MODEL` 读取，缺省为 `deepseek-v4-flash`。
 - SDK 从 `DEEPSEEK_API_KEY` 环境变量读取密钥，从
   `OPENAI_BASE_URL` 读取端点；项目根 `.env` 可由 CLI
   显式加载，`.env` 永不进入 Git。
@@ -118,5 +118,5 @@ ZotLit 兼容的 `zotero-key` 与 `zoteroSelectURI`。
 - [x] 实现 DeepSeek OpenAI-compatible 结构化分析器和 schema。
 - [x] 实现默认 dry-run 的单篇分析 CLI。
 - [x] 完成 fake API 回归测试。
-- [ ] 完成真实单篇 Level 2 验收。
+- [x] 完成真实单篇 Level 2 验收。
 - [x] 更新 Spec、Decision、Memory、Handoff、Index、Changelog 和阶段性验收报告。

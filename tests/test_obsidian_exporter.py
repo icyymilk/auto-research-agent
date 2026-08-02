@@ -324,6 +324,14 @@ def test_paper_note_renders_structured_deep_analysis_without_inventing_sections(
         "background_motivation": "现有同步工具缺少证据边界。",
         "research_problem": "如何让科研工作流保持可验证？",
         "method": r"使用证据边界并最小化 \(L(\theta)\)。",
+        "key_equations": [
+            {
+                "page": 4,
+                "title": "训练目标",
+                "latex": r"L(\theta)=\mathbb{E}[r]",
+                "explanation": "定义训练目标。",
+            }
+        ],
         "experiments": "使用冲突注入与幂等同步测试。",
         "contributions": ["建立事实与建议分层。", "保护人工笔记。"],
         "limitations": ["尚未解析 PDF 全文。"],
@@ -368,6 +376,8 @@ def test_paper_note_renders_structured_deep_analysis_without_inventing_sections(
     assert "如何让科研工作流保持可验证？" in note
     assert "## 方法概述" in note
     assert r"$L(\theta)$" in note
+    assert "### 关键公式" in note
+    assert "$$\nL(\\theta)=\\mathbb{E}[r]\n$$" in note
     assert "## 实验结果" in note
     assert "## 深度分析" in note
     assert "- 建立事实与建议分层。" in note
@@ -381,7 +391,7 @@ def test_paper_note_renders_structured_deep_analysis_without_inventing_sections(
     assert "| 写作质量 | 8/10 | 表达清晰。 |" in note
     assert "| 实用性 | 8/10 | 可以直接使用。 |" in note
     assert "## 关键图表" in note
-    assert "![[90 资源/ABCD1234/page-003.png]]" in note
+    assert "![[90 资源/ABCD1234/page-003.png|800]]" in note
     assert r"目标函数 $L(\theta)$。" in note
     assert "## 相关论文" in note
     assert "## 外部资源" in note

@@ -14,6 +14,7 @@ from zotero_lit.paper_analysis import (
     extract_pdf_evidence,
     generate_compatible_analysis,
     hydrate_cached_analyses,
+    render_figure_crops,
     render_figure_pages,
     resolve_pdf_path,
     write_analysis_cache,
@@ -58,6 +59,14 @@ def _analysis_payload() -> dict:
         "background_motivation": "研究背景。",
         "research_problem": "研究问题。",
         "method": "核心方法。",
+        "key_equations": [
+            {
+                "page": 4,
+                "title": "目标函数",
+                "latex": r"L(\theta)=\mathbb{E}[r]",
+                "explanation": "训练目标。",
+            }
+        ],
         "experiments": "实验结果。",
         "contributions": ["贡献。"],
         "limitations": ["局限。"],
@@ -134,6 +143,31 @@ def test_extracts_full_pdf_text_and_renders_selected_pages(tmp_path: Path):
     assert len(evidence.text_sha256) == 64
     assert list(rendered) == [2]
     assert rendered[2].is_file()
+
+
+def test_renders_caption_based_figure_crop_instead_of_full_page(tmp_path: Path):
+    pdf = tmp_path / "figure-paper.pdf"
+    document = pymupdf.open()
+    page = document.new_page()
+    page.draw_rect(pymupdf.Rect(100, 300, 500, 500))
+    page.insert_text((100, 530), "Figure 1: Main experimental result.")
+    document.save(pdf)
+    document.close()
+
+    rendered = render_figure_crops(
+        pdf,
+        [
+            {
+                "page": 1,
+                "title": "Figure 1: Main experimental result.",
+            }
+        ],
+        tmp_path / "crops",
+    )
+
+    image = pymupdf.Pixmap(rendered[0])
+    assert image.height < 1000
+    assert image.width > image.height
 
 
 class _FakeCompletions:

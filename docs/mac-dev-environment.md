@@ -116,7 +116,7 @@ cp .env.example .env
 ```dotenv
 DEEPSEEK_API_KEY=你的真实密钥
 OPENAI_BASE_URL=https://api.deepseek.com
-OPENAI_MODEL=deepseek-v4-pro
+OPENAI_MODEL=deepseek-v4-flash
 ```
 
 `.env` 已被 Git 忽略；不要把真实密钥提交、粘贴到聊天或写进命令历史。

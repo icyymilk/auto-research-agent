@@ -7,6 +7,7 @@ import tempfile
 from typing import Any
 
 from dotenv import load_dotenv
+import yaml
 
 from .classifier import classify_record, load_topic_map
 from .enhancer import enhance_records
@@ -19,7 +20,7 @@ from .paper_analysis import (
     extract_pdf_evidence,
     generate_compatible_analysis,
     hydrate_cached_analyses,
-    render_figure_pages,
+    render_figure_crops,
     resolve_pdf_path,
     write_analysis_cache,
 )
@@ -51,7 +52,6 @@ def analyze_local_paper(
             for raw in fetched.records
         ]
     )
-    hydrate_cached_analyses(records, vault)
     selected = next(
         (
             record
@@ -62,6 +62,13 @@ def analyze_local_paper(
     )
     if selected is None:
         raise PaperAnalysisError("Zotero 中找不到指定的文献 key。")
+    records = scope_records_to_vault(records, vault, selected_key=zotero_key)
+    selected = next(
+        record
+        for record in records
+        if str(record.fact.get("zotero_key") or "") == zotero_key
+    )
+    hydrate_cached_analyses(records, vault)
 
     source = resolve_pdf_path(selected, storage_dir=storage_dir)
     with tempfile.TemporaryDirectory(prefix="zotero-lit-analysis-") as name:
@@ -98,15 +105,15 @@ def analyze_local_paper(
         output["analysis"] = analysis
         selected.management["paper_analysis"] = analysis
 
-        pages = [
-            int(figure.get("page") or 0)
+        figures = [
+            figure
             for figure in analysis.get("figures", [])
             if isinstance(figure, dict)
         ]
-        rendered = render_figure_pages(
+        rendered = render_figure_crops(
             source.path,
-            pages,
-            work_dir / "figure-pages",
+            figures,
+            work_dir / "figure-crops",
         )
         copies = attach_figure_assets(
             analysis,
@@ -129,6 +136,53 @@ def analyze_local_paper(
         output["vault_written"] = applied.applied
         output["assets_written"] = len(copies)
         return output, 0
+
+
+def scope_records_to_vault(
+    records: list[Any],
+    vault: str | Path,
+    *,
+    selected_key: str,
+) -> list[Any]:
+    vault_path = Path(vault)
+    manifest_path = vault_path / ".zotero-lit" / "manifest.json"
+    existing_keys: set[str] = set()
+    if manifest_path.is_file():
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            tracked_paths = [
+                str(path)
+                for path in manifest.get("files", {})
+                if str(path).startswith("10 文献/")
+                and str(path).endswith(".md")
+            ]
+        except (OSError, json.JSONDecodeError, AttributeError) as error:
+            raise PaperAnalysisError(
+                "无法读取现有 Vault manifest，单篇分析已停止。"
+            ) from error
+        for relative_path in tracked_paths:
+            path = vault_path / relative_path
+            try:
+                content = path.read_text(encoding="utf-8")
+                frontmatter = yaml.safe_load(content.split("---", 2)[1])
+            except (OSError, IndexError, yaml.YAMLError) as error:
+                raise PaperAnalysisError(
+                    "受管理文献笔记的 frontmatter 无法识别，单篇分析已停止。"
+                ) from error
+            if not isinstance(frontmatter, dict):
+                raise PaperAnalysisError(
+                    "受管理文献笔记缺少有效 frontmatter，单篇分析已停止。"
+                )
+            key = frontmatter.get("zotero-key") or frontmatter.get("zotero_key")
+            if key:
+                existing_keys.add(str(key))
+    allowed = existing_keys | {selected_key}
+    scoped = [
+        record
+        for record in records
+        if str(record.fact.get("zotero_key") or "") in allowed
+    ]
+    return scoped
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -56,7 +56,7 @@
 | D027 | completed-active | 对齐 paper-analyze 模板、五维评分、LaTeX 与合法 tags；人工 comment 不进入笔记 |
 | D028 | completed-active | 文献文件名对齐论文标题，并通过稳定身份执行 human-safe move |
 | D029 | completed-active | frontmatter 只写一套 ZotLit Zotero Key/URI，旧字段继续兼容读取 |
-| D030 | active | 单篇本地 PDF 证据 + DeepSeek compatible 分析阶段 4；真实外传待明确授权 |
+| D030 | completed-active | 单篇本地 PDF 证据 + DeepSeek Flash 分析阶段 4 已真实验收 |
 
 ## 4. 已稳定的项目原则
 
@@ -100,7 +100,7 @@
 | 2026-08-02 | 修复 Obsidian 空格 tag、HTML/LaTeX、人工 comment 和 paper-analyze 五维评分一致性 | completed-verified |
 | 2026-08-02 | 47 篇测试 Vault 从 Zotero Key 文件名安全迁移为论文标题，Canvas 与 human 区复验通过 | completed-verified |
 | 2026-08-02 | 47 篇测试 Vault 移除重复 Zotero Key/URI，二次 dry-run 49 skip | completed-verified |
-| 2026-08-02 | 阶段 4 完成本地 PDF/图片证据与 DeepSeek compatible JSON 分析实现；真实目标论文 35 页 source-check 通过 | implemented-awaiting-api-approval |
+| 2026-08-02 | 阶段 4 完成 DeepSeek Flash 真实单篇分析：6 个公式、6 个裁剪图表、8.4/10，二次同步 186 skip | completed-verified |
 
 ## 6. 当前可验证状态
 
@@ -114,7 +114,7 @@ conda run -n zotero-lit python -m zotero_lit.build 我的文库.csv --out dist_r
 最新测试结果：
 
 ```text
-72 passed
+74 passed
 ```
 
 真实 CSV build 摘要:
@@ -151,5 +151,5 @@ conda run -n zotero-lit python -m zotero_lit.build 我的文库.csv --out dist_r
 - HTML evidence dashboard 是否进入下一阶段, 加入组合筛选、record detail、field_sources / ai_suggestions 展示。
 - 是否优先扩展 arXiv fallback resolver,再做 Semantic Scholar、OpenAlex resolver,以及 candidate promote / manual confirmation 流程。
 - 是否实现 Zotero PDF attachment 上传和 collection key 映射。
-- DeepSeek 真实单篇分析完成后，如何评审图表选择质量、公式和评分稳定性。
+- 后续如何做多模型/多次运行的评分稳定性与成本评估。
 - 是否为 group library、超大文库和增量 `since` 同步增加真实库性能测试。

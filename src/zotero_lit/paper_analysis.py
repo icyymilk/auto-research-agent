@@ -17,7 +17,7 @@ from .model import NormalizedRecord
 
 
 DEFAULT_OPENAI_BASE_URL = "https://api.deepseek.com"
-DEFAULT_OPENAI_MODEL = "deepseek-v4-pro"
+DEFAULT_OPENAI_MODEL = "deepseek-v4-flash"
 DEFAULT_MAX_INPUT_CHARACTERS = 2_000_000
 ANALYSIS_CACHE_VERSION = 1
 
@@ -52,6 +52,15 @@ class FigureInsight(BaseModel):
     relevance: str
 
 
+class KeyEquation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    page: int = Field(ge=1)
+    title: str
+    latex: str
+    explanation: str
+
+
 class PaperAnalysisResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -60,6 +69,7 @@ class PaperAnalysisResponse(BaseModel):
     background_motivation: str
     research_problem: str
     method: str
+    key_equations: list[KeyEquation]
     experiments: str
     contributions: list[str]
     limitations: list[str]
@@ -278,20 +288,101 @@ def render_figure_pages(
     return rendered
 
 
+def render_figure_crops(
+    pdf_path: str | Path,
+    figures: list[dict[str, Any]],
+    output_dir: str | Path,
+) -> dict[int, Path]:
+    destination = Path(output_dir)
+    destination.mkdir(parents=True, exist_ok=True)
+    rendered: dict[int, Path] = {}
+    document = pymupdf.open(pdf_path)
+    try:
+        for figure_index, figure in enumerate(figures):
+            page_number = int(figure.get("page") or 0)
+            if not 1 <= page_number <= len(document):
+                continue
+            page = document[page_number - 1]
+            clip = _figure_clip(page, str(figure.get("title") or ""))
+            path = (
+                destination
+                / f"figure-{figure_index + 1:02d}-page-{page_number:03d}.png"
+            )
+            pixmap = page.get_pixmap(
+                matrix=pymupdf.Matrix(2.5, 2.5),
+                clip=clip,
+            )
+            pixmap.save(path)
+            rendered[figure_index] = path
+    finally:
+        document.close()
+    return rendered
+
+
+def _figure_clip(page: Any, title: str) -> Any:
+    match = re.search(r"\bFigure\s*(\d+)\b", title, flags=re.IGNORECASE)
+    if not match:
+        return page.rect
+    number = match.group(1)
+    pattern = re.compile(
+        rf"\bFigure\s*{re.escape(number)}\s*[:.]",
+        flags=re.IGNORECASE,
+    )
+    caption_blocks = [
+        block
+        for block in page.get_text("blocks")
+        if pattern.search(str(block[4]))
+    ]
+    if not caption_blocks:
+        return page.rect
+    caption = min(
+        caption_blocks,
+        key=lambda block: (
+            0 if pattern.match(str(block[4]).strip()) else 1,
+            block[1],
+        ),
+    )
+    caption_rect = pymupdf.Rect(*caption[:4])
+    drawing_rects = [
+        drawing["rect"]
+        for drawing in page.get_drawings()
+        if drawing.get("rect")
+        and drawing["rect"].y1 <= caption_rect.y0 + 4
+        and drawing["rect"].y1 >= caption_rect.y0 - page.rect.height * 0.45
+        and drawing["rect"].width > 5
+        and drawing["rect"].height > 2
+    ]
+    if drawing_rects:
+        bottom = max(rect.y1 for rect in drawing_rects)
+        nearby = [
+            rect
+            for rect in drawing_rects
+            if rect.y1 >= bottom - page.rect.height * 0.30
+        ]
+        top = min(rect.y0 for rect in nearby) - 35
+    else:
+        top = caption_rect.y0 - page.rect.height * 0.24
+    return pymupdf.Rect(
+        max(page.rect.x0, page.rect.x0 + 36),
+        max(page.rect.y0, top),
+        min(page.rect.x1, page.rect.x1 - 36),
+        min(page.rect.y1, caption_rect.y1 + 8),
+    )
+
+
 def attach_figure_assets(
     analysis: dict[str, Any],
-    rendered_pages: dict[int, Path],
+    rendered_figures: dict[int, Path],
     *,
     vault: str | Path,
     zotero_key: str,
 ) -> list[tuple[Path, Path]]:
     copies: list[tuple[Path, Path]] = []
     resource_dir = Path("90 资源") / zotero_key
-    for figure in analysis.get("figures", []):
+    for figure_index, figure in enumerate(analysis.get("figures", [])):
         if not isinstance(figure, dict):
             continue
-        page = int(figure.get("page") or 0)
-        source = rendered_pages.get(page)
+        source = rendered_figures.get(figure_index)
         if source is None:
             continue
         relative = resource_dir / source.name
@@ -372,6 +463,7 @@ def _validated_management_analysis(value: Any) -> dict[str, Any]:
         raise ValueError("analysis must be an object")
     fields = PaperAnalysisResponse.model_fields
     payload = {key: value.get(key) for key in fields}
+    payload["key_equations"] = value.get("key_equations") or []
     payload["figures"] = [
         {
             key: figure.get(key)
@@ -492,6 +584,10 @@ def _analysis_prompt(record: NormalizedRecord) -> str:
         f"请深度分析论文《{title}》。Zotero 作者元数据：{authors or '缺失'}。"
         "输出需对齐 paper-analyze 阅读笔记结构。识别最值得在 Obsidian "
         "展示的关键图表并给出 PDF 页码、标题、说明及其与核心论点的关系。"
+        "若论文包含数学推导，提取 2–6 个最关键公式，latex 字段只放公式本体，"
+        "不要包含 $ 或 $$ 分隔符，并准确给出 PDF 页码与解释。"
+        "若论文至少有两个实质图表，应选择 2–6 个覆盖方法、主要结果和关键"
+        "消融的图表页，避免只选择一张。"
         "你只能依据图注和正文描述选择图表，不得声称看到了图片像素。"
         "相关论文和外部资源只列出论文正文明确提及且可识别的项目。"
         f"\n\nJSON schema：{json.dumps(PaperAnalysisResponse.model_json_schema(), ensure_ascii=False)}"

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pymupdf
@@ -7,7 +8,7 @@ import pytest
 
 from zotero_lit.model import RawRecord
 from zotero_lit.paper_analysis import PaperAnalysisError
-from zotero_lit.paper_analyze import analyze_local_paper
+from zotero_lit.paper_analyze import analyze_local_paper, scope_records_to_vault
 from zotero_lit.zotero_local import LocalFetchResult
 
 
@@ -89,3 +90,42 @@ def test_apply_requires_explicit_api_gate(tmp_path: Path):
             zotero_key="PAPER1",
             apply=True,
         )
+
+
+def test_single_paper_analysis_reuses_existing_vault_scope(tmp_path: Path):
+    vault = tmp_path / "Vault"
+    papers = vault / "10 文献"
+    papers.mkdir(parents=True)
+    (papers / "Existing.md").write_text(
+        "---\nzotero-key: PAPER1\n---\n",
+        encoding="utf-8",
+    )
+    manifest = vault / ".zotero-lit" / "manifest.json"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "files": {
+                    "10 文献/Existing.md": {"managed_hash": "test"}
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    records = [
+        type("Record", (), {"fact": {"zotero_key": "PAPER1"}})(),
+        type("Record", (), {"fact": {"zotero_key": "PAPER2"}})(),
+        type("Record", (), {"fact": {"zotero_key": "PAPER3"}})(),
+    ]
+
+    scoped = scope_records_to_vault(
+        records,
+        vault,
+        selected_key="PAPER2",
+    )
+
+    assert [record.fact["zotero_key"] for record in scoped] == [
+        "PAPER1",
+        "PAPER2",
+    ]

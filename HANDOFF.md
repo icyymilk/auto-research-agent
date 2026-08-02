@@ -47,18 +47,21 @@ frontmatter 重复属性已经修复：新笔记只写 `zotero-key` 和
 Vault 完成 47 update、0 conflict；复验 `zotero_key`/`zotero_uri` 均为
 0，human marker 为 47，二次 dry-run 49 skip。
 
-阶段 4 已完成本地实现：可按 Zotero Key 选择单篇重点论文，解析 attachment
+阶段 4 已完成真实验收：可按 Zotero Key 选择单篇重点论文，解析 attachment
 或 `~/Zotero/storage` 中的 PDF，提取全文、文本哈希和嵌入图片，并按模型
-返回页码渲染关键图表页；DeepSeek OpenAI-compatible `/chat/completions`
+返回页码裁剪关键图表；DeepSeek OpenAI-compatible `/chat/completions`
 使用 JSON Output，再通过 Pydantic 验证 paper-analyze 契约与五维评分。
 默认只做 source-check，`--run-api` 才付费调用，`--apply` 才写 Vault。
-真实目标论文本地检查为 35 页、111762 个文本字符；API 尚未调用，因为发送
-全文到第三方端点需要用户在知悉外传风险后明确授权。
+真实目标论文为 35 页、111762 个文本字符；用户明确批准发送全文后，最终
+`deepseek-v4-flash` 结果为 8.4/10、6 个关键公式和 6 个裁剪图表，所有
+embed 有效。测试 Vault 扩展为 184 篇后，二次同步 186 skip、0 conflict，
+human 验收文字保留。单篇入口曾意外同步完整文库，现已按 manifest 限定
+现有 Vault 范围；74 个自动化测试通过。详细证据见阶段 4 验收报告。
 
 Git 治理：
 
 - `main` 对应稳定 `v1.0.0` 基线。
-- 新阶段在 `feat/phase-3-pyzotero` 开发。
+- 阶段 4 在 `feat/phase-4-deepseek-analysis` 开发。
 - 发布和合并门槛见 `CONTRIBUTING.md`，版本历史见 `CHANGELOG.md`。
 
 ## 0. 给新 Agent 的 TL;DR
@@ -187,7 +190,7 @@ conda run -n zotero-lit python -m pytest
 最新已知测试结果:
 
 ```text
-72 passed
+74 passed
 ```
 
 真实 CSV 构建已通过:
@@ -354,18 +357,16 @@ fact / management / warnings / field_sources / decisions / ai_suggestions
 
 建议下一位 agent 优先做:
 
-1. 在用户明确批准发送目标论文全文到 DeepSeek 后，完成一次
-   `--run-api --apply` Level 2 真实验收；检查图表页、LaTeX、评分和幂等性。
-2. 增加更多 Zotero 条目类型专用字段映射:
+1. 增加更多 Zotero 条目类型专用字段映射:
    - `Num Pages`
    - `Number Of Volumes`
    - `Type`
    - 会议、专利、法律、媒体类字段。
-3. 继续改进 HTML evidence dashboard:
+2. 继续改进 HTML evidence dashboard:
    - 按 warning / error / collection 做组合筛选。
    - 增加 record detail 展开区。
    - 显示 field_sources / ai_suggestions 的更完整审查视图。
-4. 后续再考虑:
+3. 后续再考虑:
    - 扩展 external resolver:优先 arXiv fallback, 再考虑 Semantic Scholar、OpenAlex。
    - 设计 candidate promote / manual confirmation 流程。
    - Zotero PDF attachment 上传和 collection key 映射。
@@ -398,9 +399,8 @@ id, date, status, decision, context, rationale, supersedes, overturned_by, histo
 当前项目是 Zotero → Obsidian 科研知识系统。真实 Zotero CSV `我的文库.csv`
 已能只读构建到 `dist_real/`；阶段 3 已完成 Pyzotero Local API 只读
 adapter、ZotLit frontmatter、annotation 聚合阅读卡片和标题文件名安全迁移。
-阶段 4 已实现单篇 PDF source-check 与 DeepSeek compatible 分析边界，真实
-API 验收等待用户对论文全文外传的明确授权。测试当前 72 passed。第三讲材料
-仅作为历史和工程实践资产。
+阶段 4 已完成单篇 PDF source-check、DeepSeek Flash 全文分析、关键公式与
+图表裁剪的真实验收。测试当前 74 passed。第三讲材料仅作为历史和工程实践资产。
 
 不要修改 `我的文库.csv`。PDF/真实模型仅允许按 D030 对用户显式选择的
 单篇论文执行；默认 source-check，只有 `--run-api` 才调用 DeepSeek
@@ -412,10 +412,9 @@ suggestion、模型分析或 external resolver 覆盖 fact 字段。
 当前已完成 YAML/CSV loader、column mapping report、creator 类型映射、CSV bad cases、deterministic enhancement layer、本地 LLM advisor stub、CSL JSON/evidence/HTML/summary 输出。HTML evidence dashboard 已支持 warning code 筛选、creator 类型展示、CSV mapping 和 row format warnings 展示。External resolver 已有 Crossref DOI 查询骨架,默认关闭,显式 `--resolve-external` 时联网,请求/响应日志进入 evidence。Zotero sync 已支持 dry-run 写入计划和显式确认后的 Web API create item 请求。
 
 下一步优先:
-1. 获得用户对目标论文全文外传的明确授权后，完成阶段 4 单篇真实 API/Vault 验收。
-2. 评估增量 `since` 拉取、group library 和 stale 回收站。
-3. 增加会议、专利、法律、媒体类字段，或继续改进 HTML evidence dashboard。
-4. 后续再评估 external resolver 扩展。
+1. 评估增量 `since` 拉取、group library 和 stale 回收站。
+2. 增加会议、专利、法律、媒体类字段，或继续改进 HTML evidence dashboard。
+3. 后续再评估 external resolver 扩展与多模型评分稳定性。
 
 验收标准:
 conda run -n zotero-lit python -m pytest
