@@ -22,6 +22,11 @@
 - automatic tags 不进入主题 MOC/Canvas。
 - annotations 属于 generated 区，更新继续经过 manifest 冲突检测；human 区原样保留。
 
+### Validation
+
+- Zotero 9.0.6 真实库完成 47 篇文献、58 个附件、8 条 child notes 和 667 条 PDF annotation 的隔离 Vault 扩容测试。
+- 第二次 dry-run 49 个 managed artifact 全部 skip；Canvas、manifest、frontmatter、ownership marker 与 human 区保护校验通过。
+
 ## 1.0.0 - 2026-08-02
 
 首个稳定产品版本，项目从教学示例升级为本地优先的 Zotero → Obsidian 科研知识系统。

@@ -388,6 +388,7 @@ Zotero 7 Local API
 规则：
 
 - 默认使用本地 user library `0`，可显式指定 library type/id、collection key 和 limit。
+- Local API 兼容基线原为 Zotero 7，并已在 Zotero 9.0.6 上完成 47 篇文献、667 条 annotation 的真实验收。
 - 只读取 top-level bibliographic items、collections、child notes、attachments 和 attachment annotations。
 - annotation 不依赖 `children(PDF)`；先收集本轮 attachment key，再单次分页查询 `items(itemType="annotation")`，只按 `parentItem` 关联本轮附件，避免漏抓与跨文献污染。
 - 不直接读取 Zotero SQLite，不在阶段 3 写入 Zotero。

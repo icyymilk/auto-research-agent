@@ -89,6 +89,7 @@
 | 2026-08-02 | 首次 Local API 连接被拒；启动 Zotero 后复测成功 | resolved-environment |
 | 2026-08-02 | 启动 Zotero 后完成 9 篇真实文献到隔离测试 Vault 的首次端到端验收 | completed-with-manual-tag-gap |
 | 2026-08-02 | 修复 `children(PDF)` 导致的 annotation 漏抓，24 条真实标注完成定向复验 | resolved-verified |
+| 2026-08-02 | Zotero 9.0.6 上完成 47 篇文献、667 条 annotation 的较大规模隔离 Vault 验收 | completed-verified |
 
 ## 6. 当前可验证状态
 

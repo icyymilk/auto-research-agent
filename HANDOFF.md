@@ -36,6 +36,8 @@
 
 阶段 3 已完成，首次真实端到端验收也已通过：9 篇真实文献、13 个附件和 4 条 child notes 已同步到隔离测试 Vault；首次 apply 11 add，二次 apply 11 skip，人工区保留，generated 区篡改产生 conflict 并整轮零写入。后续发现旧 adapter 依赖 `children(PDF)` 导致 annotation 漏抓，现已改为单次查询 annotation 并按 `parentItem` 建索引；带标注文献的定向复验成功读取 24 条 annotation（19 highlight、5 text），24 个页码、PDF 深链和稳定 block id 均进入隔离 Vault。当前仅 manual tag → topic MOC/Canvas 仍缺真实数据验收。详细证据见 `docs/reports/2026-08-02-zotero-e2e-acceptance.md`。
 
+较大规模复验也已完成：在 Zotero 9.0.6 上，从最多 50 个 top-level item 得到 47 篇文献、58 个附件、8 条 child notes 和 667 条 annotation；首次扩容 38 add、3 update、8 skip、0 conflict，第二次 dry-run 为 49 skip。47 篇笔记 ownership/frontmatter 全部有效，Canvas 48 个文件节点无断链，human 区人工验收文字仍保留。详细证据见 `docs/reports/2026-08-02-large-zotero-vault-acceptance.md`。
+
 Git 治理：
 
 - `main` 对应稳定 `v1.0.0` 基线。

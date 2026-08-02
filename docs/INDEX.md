@@ -12,9 +12,11 @@
 6. [决策 JSONL 日志](decisions.jsonl)
 7. [Mac 本地开发环境说明](mac-dev-environment.md)
 8. [当前 annotation 索引修复计划](plans/2026-08-02-zotero-annotation-index-fix.md)
-9. [Pyzotero / ZotLit 阶段 3 实施计划](plans/2026-08-02-pyzotero-zotlit-phase-3.md)
-10. [首次真实 Zotero 端到端验收](reports/2026-08-02-zotero-e2e-acceptance.md)
-11. [开源生态调研](research/2026-08-01-open-source-literature-landscape.md)
+9. [较大规模真实 Vault 验收计划](plans/2026-08-02-large-zotero-vault-acceptance.md)
+10. [较大规模真实 Vault 验收报告](reports/2026-08-02-large-zotero-vault-acceptance.md)
+11. [Pyzotero / ZotLit 阶段 3 实施计划](plans/2026-08-02-pyzotero-zotlit-phase-3.md)
+12. [首次真实 Zotero 端到端验收](reports/2026-08-02-zotero-e2e-acceptance.md)
+13. [开源生态调研](research/2026-08-01-open-source-literature-landscape.md)
 
 ## 项目定义类文档
 
@@ -41,6 +43,8 @@
 | [docs/plans/2026-08-02-pyzotero-zotlit-phase-3.md](plans/2026-08-02-pyzotero-zotlit-phase-3.md) | Pyzotero 本地 API、ZotLit frontmatter 与 annotations 阶段 3 | 已实施 |
 | [docs/plans/2026-08-02-zotero-annotation-index-fix.md](plans/2026-08-02-zotero-annotation-index-fix.md) | 修复 Local API annotation 索引并定向回归真实标注 | 已实施 |
 | [docs/reports/2026-08-02-zotero-e2e-acceptance.md](reports/2026-08-02-zotero-e2e-acceptance.md) | 9 篇真实 Zotero 文献及 annotation 修复后的定向端到端验收证据 | 已通过，manual tag 待补测 |
+| [docs/plans/2026-08-02-large-zotero-vault-acceptance.md](plans/2026-08-02-large-zotero-vault-acceptance.md) | 47 篇真实文献和 667 条 annotation 的隔离 Vault 扩容验收步骤 | 已实施 |
+| [docs/reports/2026-08-02-large-zotero-vault-acceptance.md](reports/2026-08-02-large-zotero-vault-acceptance.md) | 较大规模真实同步、性能、幂等性、Canvas 与 manifest 证据 | 已通过，manual tag 待补测 |
 | [docs/research/2026-08-01-open-source-literature-landscape.md](research/2026-08-01-open-source-literature-landscape.md) | GitHub 开源生态、复用和许可证策略 | 已完成 |
 
 ## 讲义与教学材料
