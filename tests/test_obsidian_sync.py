@@ -42,8 +42,8 @@ def _record(
     )
 
 
-def _paper(vault: Path, key: str = "ABCD1234") -> Path:
-    return vault / "10 文献" / f"zotero-{key}.md"
+def _paper(vault: Path, title: str = "A Reliable Research Workflow") -> Path:
+    return vault / "10 文献" / f"{title}.md"
 
 
 def test_dry_run_does_not_write_and_apply_creates_manifest(tmp_path: Path):
@@ -51,7 +51,14 @@ def test_dry_run_does_not_write_and_apply_creates_manifest(tmp_path: Path):
 
     dry_run = sync_obsidian_vault([_record()], vault)
 
-    assert dry_run.counts == {"add": 5, "update": 0, "skip": 0, "conflict": 0, "stale": 0}
+    assert dry_run.counts == {
+        "add": 5,
+        "move": 0,
+        "update": 0,
+        "skip": 0,
+        "conflict": 0,
+        "stale": 0,
+    }
     assert dry_run.applied is False
     assert not vault.exists()
 
@@ -61,10 +68,17 @@ def test_dry_run_does_not_write_and_apply_creates_manifest(tmp_path: Path):
     assert _paper(vault).exists()
     manifest = json.loads((vault / ".zotero-lit" / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["version"] == 1
-    assert "10 文献/zotero-ABCD1234.md" in manifest["files"]
+    assert "10 文献/A Reliable Research Workflow.md" in manifest["files"]
 
     unchanged = plan_obsidian_sync([_record()], vault)
-    assert unchanged.counts == {"add": 0, "update": 0, "skip": 5, "conflict": 0, "stale": 0}
+    assert unchanged.counts == {
+        "add": 0,
+        "move": 0,
+        "update": 0,
+        "skip": 5,
+        "conflict": 0,
+        "stale": 0,
+    }
 
 
 def test_update_preserves_human_region(tmp_path: Path):
@@ -84,10 +98,79 @@ def test_update_preserves_human_region(tmp_path: Path):
         apply=True,
     )
 
-    assert plan.counts["update"] >= 1
-    updated = paper.read_text(encoding="utf-8")
+    renamed = _paper(vault, "A Revised Reliable Research Workflow")
+    assert plan.counts["move"] == 1
+    assert not paper.exists()
+    updated = renamed.read_text(encoding="utf-8")
     assert "# A Revised Reliable Research Workflow" in updated
     assert "这是我的长期阅读笔记。" in updated
+
+    manifest = json.loads(
+        (vault / ".zotero-lit" / "manifest.json").read_text(encoding="utf-8")
+    )
+    assert "10 文献/A Reliable Research Workflow.md" not in manifest["files"]
+    assert "10 文献/A Revised Reliable Research Workflow.md" in manifest["files"]
+
+
+def test_legacy_zotero_key_path_is_migrated_to_title(tmp_path: Path):
+    vault = tmp_path / "Vault"
+    sync_obsidian_vault([_record()], vault, apply=True)
+    title_path = _paper(vault)
+    legacy_path = vault / "10 文献" / "zotero-ABCD1234.md"
+    title_path.rename(legacy_path)
+    manifest_path = vault / ".zotero-lit" / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["files"]["10 文献/zotero-ABCD1234.md"] = manifest["files"].pop(
+        "10 文献/A Reliable Research Workflow.md"
+    )
+    manifest_path.write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    legacy_path.write_text(
+        legacy_path.read_text(encoding="utf-8").replace(
+            "## 我的理解\n\n## 研究启发",
+            "## 我的理解\n\n旧路径中的人工笔记。\n\n## 研究启发",
+        ),
+        encoding="utf-8",
+    )
+
+    plan = sync_obsidian_vault([_record()], vault, apply=True)
+
+    assert plan.counts["move"] == 1
+    assert plan.counts["conflict"] == 0
+    assert not legacy_path.exists()
+    assert "旧路径中的人工笔记。" in title_path.read_text(encoding="utf-8")
+    migrated_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert "10 文献/zotero-ABCD1234.md" not in migrated_manifest["files"]
+    assert "10 文献/A Reliable Research Workflow.md" in migrated_manifest["files"]
+
+
+def test_legacy_paths_with_duplicate_record_ids_match_by_zotero_key(tmp_path: Path):
+    vault = tmp_path / "Vault"
+    records = [
+        _record(zotero_key="FIRST", title="First Paper"),
+        _record(zotero_key="SECOND", title="Second Paper"),
+    ]
+    sync_obsidian_vault(records, vault, apply=True)
+    manifest_path = vault / ".zotero-lit" / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    for key, title in (("FIRST", "First Paper"), ("SECOND", "Second Paper")):
+        title_key = f"10 文献/{title}.md"
+        legacy_key = f"10 文献/zotero-{key}.md"
+        (vault / title_key).rename(vault / legacy_key)
+        manifest["files"][legacy_key] = manifest["files"].pop(title_key)
+    manifest_path.write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+    plan = sync_obsidian_vault(records, vault, apply=True)
+
+    assert plan.counts["move"] == 2
+    assert plan.counts["conflict"] == 0
+    assert _paper(vault, "First Paper").exists()
+    assert _paper(vault, "Second Paper").exists()
 
 
 def test_generated_region_change_causes_conflict_without_overwrite(tmp_path: Path):
@@ -160,7 +243,7 @@ def test_directory_at_target_path_is_reported_as_conflict(tmp_path: Path):
     plan = sync_obsidian_vault([_record()], vault, apply=True)
 
     assert any(
-        action.path == "10 文献/zotero-ABCD1234.md"
+        action.path == "10 文献/A Reliable Research Workflow.md"
         and action.action == "conflict"
         and action.reason == "target_is_not_a_regular_file"
         for action in plan.actions
@@ -173,7 +256,7 @@ def test_stale_files_are_reported_but_not_deleted(tmp_path: Path):
     vault = tmp_path / "Vault"
     second = _record(zotero_key="SECOND", title="Second Paper", topic="software testing")
     sync_obsidian_vault([_record(), second], vault, apply=True)
-    second_paper = _paper(vault, "SECOND")
+    second_paper = _paper(vault, "Second Paper")
 
     plan = sync_obsidian_vault([_record()], vault, apply=True)
 
@@ -181,7 +264,61 @@ def test_stale_files_are_reported_but_not_deleted(tmp_path: Path):
     assert plan.applied is True
     assert second_paper.exists()
     manifest = json.loads((vault / ".zotero-lit" / "manifest.json").read_text(encoding="utf-8"))
-    assert "10 文献/zotero-SECOND.md" in manifest["files"]
+    assert "10 文献/Second Paper.md" in manifest["files"]
+
+
+def test_title_move_refuses_tampered_managed_content(tmp_path: Path):
+    vault = tmp_path / "Vault"
+    sync_obsidian_vault([_record()], vault, apply=True)
+    old_paper = _paper(vault)
+    tampered = old_paper.read_text(encoding="utf-8").replace(
+        "A verified abstract.",
+        "手动修改自动区",
+    )
+    old_paper.write_text(tampered, encoding="utf-8")
+
+    plan = sync_obsidian_vault(
+        [_record(title="Renamed Paper")],
+        vault,
+        apply=True,
+    )
+
+    assert plan.counts["conflict"] == 1
+    assert plan.applied is False
+    assert old_paper.read_text(encoding="utf-8") == tampered
+    assert not _paper(vault, "Renamed Paper").exists()
+
+
+def test_title_swap_conflicts_instead_of_swapping_human_regions(tmp_path: Path):
+    vault = tmp_path / "Vault"
+    first = _record(zotero_key="FIRST", title="First Paper")
+    second = _record(zotero_key="SECOND", title="Second Paper")
+    sync_obsidian_vault([first, second], vault, apply=True)
+    first_path = _paper(vault, "First Paper")
+    second_path = _paper(vault, "Second Paper")
+    first_path.write_text(
+        first_path.read_text(encoding="utf-8").replace(
+            "## 我的理解\n\n## 研究启发",
+            "## 我的理解\n\n第一篇人工笔记。\n\n## 研究启发",
+        ),
+        encoding="utf-8",
+    )
+    second_path.write_text(
+        second_path.read_text(encoding="utf-8").replace(
+            "## 我的理解\n\n## 研究启发",
+            "## 我的理解\n\n第二篇人工笔记。\n\n## 研究启发",
+        ),
+        encoding="utf-8",
+    )
+
+    first.fact["title"] = "Second Paper"
+    second.fact["title"] = "First Paper"
+    plan = sync_obsidian_vault([first, second], vault, apply=True)
+
+    assert plan.counts["conflict"] == 2
+    assert plan.applied is False
+    assert "第一篇人工笔记。" in first_path.read_text(encoding="utf-8")
+    assert "第二篇人工笔记。" in second_path.read_text(encoding="utf-8")
 
 
 def test_cli_defaults_to_dry_run_and_apply_writes(tmp_path: Path, capsys):

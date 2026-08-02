@@ -34,7 +34,7 @@ def render_obsidian_vault(
     files: dict[Path, str] = {}
 
     ordered_records = sorted(records, key=lambda record: (str(record.fact.get("title") or "").casefold(), record.id))
-    note_paths = {id(record): _paper_note_path(record) for record in ordered_records}
+    note_paths = _paper_note_paths(ordered_records)
     topics = _collect_topics(ordered_records)
     _ensure_unique_paths(note_paths.values(), "paper note path collision")
 
@@ -82,10 +82,52 @@ def render_obsidian_vault(
     return files, summary
 
 
-def _paper_note_path(record: NormalizedRecord) -> Path:
-    zotero_key = record.fact.get("zotero_key")
-    stem = f"zotero-{_safe_filename(str(zotero_key))}" if zotero_key else _safe_filename(record.id)
-    return Path(PAPERS_DIR) / f"{stem}.md"
+def _paper_note_paths(
+    records: list[NormalizedRecord],
+) -> dict[int, Path]:
+    base_stems = {
+        id(record): _paper_title_stem(record)
+        for record in records
+    }
+    stem_counts = Counter(stem.casefold() for stem in base_stems.values())
+    note_paths: dict[int, Path] = {}
+    for record in records:
+        stem = base_stems[id(record)]
+        if stem_counts[stem.casefold()] > 1:
+            stem = _paper_title_stem(
+                record,
+                suffix=_paper_identity_suffix(record),
+            )
+        note_paths[id(record)] = Path(PAPERS_DIR) / f"{stem}.md"
+    return note_paths
+
+
+def _paper_title_stem(
+    record: NormalizedRecord,
+    *,
+    suffix: str | None = None,
+) -> str:
+    title = str(record.fact.get("title") or "").strip()
+    base = _safe_paper_filename(title or record.id)
+    if not suffix:
+        return base
+    safe_suffix = _safe_paper_filename(suffix)
+    separator = "--"
+    available_chars = max(1, 120 - len(safe_suffix) - len(separator))
+    available_bytes = max(
+        1,
+        200 - len(safe_suffix.encode("utf-8")) - len(separator),
+    )
+    base = _truncate_filename(
+        base,
+        max_chars=available_chars,
+        max_bytes=available_bytes,
+    ).rstrip(" .-") or "untitled"
+    return f"{base}{separator}{safe_suffix}"
+
+
+def _paper_identity_suffix(record: NormalizedRecord) -> str:
+    return str(record.fact.get("zotero_key") or record.id)
 
 
 def _render_paper_note(record: NormalizedRecord) -> str:
@@ -624,6 +666,24 @@ def _safe_filename(value: str) -> str:
     safe = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "-", value.strip())
     safe = re.sub(r"\s+", " ", safe).strip(" .")
     return safe[:120] or "untitled"
+
+
+def _safe_paper_filename(value: str) -> str:
+    safe = re.sub(r'[\[\]#^<>:"/\\|?*\x00-\x1f]', "-", value.strip())
+    safe = re.sub(r"\s+", " ", safe).strip(" .")
+    return _truncate_filename(safe) or "untitled"
+
+
+def _truncate_filename(
+    value: str,
+    *,
+    max_chars: int = 120,
+    max_bytes: int = 200,
+) -> str:
+    truncated = value[:max_chars]
+    while len(truncated.encode("utf-8")) > max_bytes:
+        truncated = truncated[:-1]
+    return truncated.rstrip(" .")
 
 
 def _stable_id(value: str) -> str:

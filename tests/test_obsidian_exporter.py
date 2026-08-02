@@ -48,7 +48,7 @@ def _record(
 def test_export_creates_paper_note_topic_moc_and_canvases(tmp_path: Path):
     summary = export_obsidian_vault([_record()], tmp_path)
 
-    paper = tmp_path / "10 文献" / "zotero-ABCD1234.md"
+    paper = tmp_path / "10 文献" / "A Reliable Research Workflow.md"
     topic = tmp_path / "20 主题" / "agent debugging.md"
     overview_canvas = tmp_path / "90 地图" / "文献知识总览.canvas"
     topic_canvas = tmp_path / "90 地图" / "agent debugging.canvas"
@@ -74,7 +74,7 @@ def test_export_creates_paper_note_topic_moc_and_canvases(tmp_path: Path):
     assert "<!-- zotero-lit:human:end -->" in note
 
     moc = topic.read_text(encoding="utf-8")
-    assert "[[10 文献/zotero-ABCD1234|A Reliable Research Workflow]]" in moc
+    assert "[[10 文献/A Reliable Research Workflow|A Reliable Research Workflow]]" in moc
 
 
 def test_canvas_references_existing_files_and_valid_nodes(tmp_path: Path):
@@ -129,16 +129,51 @@ def test_export_is_deterministic_and_ignores_ai_topic_suggestions(tmp_path: Path
     assert not (tmp_path / "20 主题" / "unverified topic.md").exists()
 
 
-def test_filename_falls_back_to_stable_record_id(tmp_path: Path):
+def test_filename_uses_title_without_zotero_key(tmp_path: Path):
     export_obsidian_vault([_record(zotero_key=None)], tmp_path)
 
-    assert (tmp_path / "10 文献" / "paper-123.md").exists()
+    assert (tmp_path / "10 文献" / "A Reliable Research Workflow.md").exists()
 
 
-def test_export_rejects_duplicate_note_paths(tmp_path: Path):
+def test_duplicate_titles_use_stable_suffixes(tmp_path: Path):
     records = [
         _record(record_id="paper-123", zotero_key="SAMEKEY"),
-        _record(record_id="paper-456", zotero_key="SAMEKEY", title="Different Paper"),
+        _record(record_id="paper-456", zotero_key="OTHERKEY"),
+    ]
+
+    export_obsidian_vault(records, tmp_path)
+
+    assert (
+        tmp_path / "10 文献" / "A Reliable Research Workflow--SAMEKEY.md"
+    ).exists()
+    assert (
+        tmp_path / "10 文献" / "A Reliable Research Workflow--OTHERKEY.md"
+    ).exists()
+
+
+def test_filename_sanitizes_obsidian_link_characters_and_limits_stem(tmp_path: Path):
+    title = "A / B: [Evidence] #Section ^Block? " + ("x" * 140)
+
+    export_obsidian_vault([_record(title=title)], tmp_path)
+
+    paper = next((tmp_path / "10 文献").glob("*.md"))
+    assert paper.stem.startswith("A - B- -Evidence- -Section -Block- ")
+    assert len(paper.stem) == 120
+    assert not any(character in paper.name for character in '/:[]#^?')
+
+
+def test_filename_limits_utf8_bytes_for_long_chinese_title(tmp_path: Path):
+    export_obsidian_vault([_record(title="科研论文标题" * 40)], tmp_path)
+
+    paper = next((tmp_path / "10 文献").glob("*.md"))
+    assert len(paper.stem.encode("utf-8")) <= 200
+    assert paper.exists()
+
+
+def test_export_rejects_duplicate_stable_identity(tmp_path: Path):
+    records = [
+        _record(record_id="paper-123", zotero_key="SAMEKEY"),
+        _record(record_id="paper-123", zotero_key="SAMEKEY"),
     ]
 
     with pytest.raises(ValueError, match="paper note path collision"):
@@ -222,7 +257,9 @@ def test_paper_note_has_zotlit_frontmatter_and_compact_reading_card(tmp_path: Pa
 
     export_obsidian_vault([record], tmp_path)
 
-    note = (tmp_path / "10 文献" / "zotero-ABCD1234.md").read_text(encoding="utf-8")
+    note = (
+        tmp_path / "10 文献" / "A Reliable Research Workflow.md"
+    ).read_text(encoding="utf-8")
     frontmatter = yaml.safe_load(note.split("---", 2)[1])
     assert frontmatter["citekey"] == "Lovelace2026Reliable"
     assert frontmatter["aliases"] == ["@Lovelace2026Reliable", "A Reliable Research Workflow"]
@@ -302,7 +339,9 @@ def test_paper_note_renders_structured_deep_analysis_without_inventing_sections(
 
     export_obsidian_vault([record], tmp_path)
 
-    note = (tmp_path / "10 文献" / "zotero-ABCD1234.md").read_text(encoding="utf-8")
+    note = (
+        tmp_path / "10 文献" / "A Reliable Research Workflow.md"
+    ).read_text(encoding="utf-8")
     frontmatter = yaml.safe_load(note.split("---", 2)[1])
     assert frontmatter["analysis_status"] == "analyzed"
     assert frontmatter["status"] == "analyzed"

@@ -54,6 +54,7 @@
 | D025 | completed-active | annotation 改为全局查询并按 attachment `parentItem` 建索引 |
 | D026 | completed-active | Obsidian 改为阅读卡片 + 重点论文深度分析的两级笔记 |
 | D027 | completed-active | 对齐 paper-analyze 模板、五维评分、LaTeX 与合法 tags；人工 comment 不进入笔记 |
+| D028 | completed-active | 文献文件名对齐论文标题，并通过稳定身份执行 human-safe move |
 
 ## 4. 已稳定的项目原则
 
@@ -94,6 +95,7 @@
 | 2026-08-02 | Zotero 9.0.6 上完成 47 篇文献、667 条 annotation 的较大规模隔离 Vault 验收 | completed-verified |
 | 2026-08-02 | 参考 paper-analyze 将逐条 annotation 镜像改为两级科研笔记；47 篇测试 Vault 完成迁移 | completed-verified |
 | 2026-08-02 | 修复 Obsidian 空格 tag、HTML/LaTeX、人工 comment 和 paper-analyze 五维评分一致性 | completed-verified |
+| 2026-08-02 | 47 篇测试 Vault 从 Zotero Key 文件名安全迁移为论文标题，Canvas 与 human 区复验通过 | completed-verified |
 
 ## 6. 当前可验证状态
 
@@ -107,7 +109,7 @@ conda run -n zotero-lit python -m zotero_lit.build 我的文库.csv --out dist_r
 最新测试结果：
 
 ```text
-56 passed
+63 passed
 ```
 
 真实 CSV build 摘要:

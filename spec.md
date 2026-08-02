@@ -399,6 +399,7 @@ Zotero 7 Local API
 - 原始 annotation 只保留在数据层和 Zotero；Obsidian 正文不得逐条复制 highlight、ink 或 text 原文。
 - 默认阅读卡片只输出 annotation 类型/数量/页码聚合和 Zotero PDF 入口；highlight/ink/text 原文与人工 comment 均不进入 Obsidian。
 - 文献笔记保留 v1.0 frontmatter，同时提供 `citekey`、`item-type`、`publication-title`、`zotero-key`、`zoteroSelectURI`、`aliases` 和 `tags` 等 ZotLit 常用属性。
+- 文献笔记文件名默认使用清理后的论文标题；仅在标题冲突时追加 Zotero Key 或 record id。标题变化通过 manifest 身份匹配执行受控重命名：优先使用 Zotero Key，无 Key 时回退到 record id，不得遗留重复笔记或丢失 human 区。已存在的目标路径必须身份一致；标题互换等占用场景产生 conflict 并整轮零写入。
 - annotation 聚合、Zotero child notes 和可信 `paper_analysis` 属于 generated 区；人工区仍由 manifest/human ownership 协议保护。
 - Local API 不可用时 CLI 返回结构化错误和非零退出码；自动化测试使用 fake client，不依赖真实文库。
 
@@ -428,6 +429,7 @@ Obsidian 格式规则：
 - 完整 `paper_analysis` 主章节与 `paper-analyze` 对齐。
 - 分项评分固定为创新性、技术质量、实验充分性、写作质量、实用性，均为 0–10 分并附理由。
 - 未完成全文分析时不生成 `--/10` 等伪评分，只说明未来采用的评分维度。
+- 论文文件名需清理文件系统及 Obsidian 链接非法字符，stem 最长 120 字符且不超过 200 个 UTF-8 字节；大小写不敏感冲突必须使用稳定后缀消歧。
 
 ## 9. 当前验收标准
 

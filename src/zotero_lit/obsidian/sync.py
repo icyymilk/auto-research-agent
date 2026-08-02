@@ -8,8 +8,10 @@ from pathlib import Path
 import tempfile
 from typing import Any
 
+import yaml
+
 from ..model import NormalizedRecord
-from .exporter import render_obsidian_vault
+from .exporter import PAPERS_DIR, render_obsidian_vault
 
 
 MANIFEST_PATH = Path(".zotero-lit") / "manifest.json"
@@ -28,13 +30,17 @@ class SyncAction:
     reason: str
     content: str | None = None
     managed_hash: str | None = None
+    source_path: str | None = None
 
     def to_dict(self) -> dict[str, str]:
-        return {
+        data = {
             "path": self.path,
             "action": self.action,
             "reason": self.reason,
         }
+        if self.source_path:
+            data["source_path"] = self.source_path
+        return data
 
 
 @dataclass
@@ -47,7 +53,7 @@ class SyncPlan:
 
     @property
     def counts(self) -> dict[str, int]:
-        names = ("add", "update", "skip", "conflict", "stale")
+        names = ("add", "move", "update", "skip", "conflict", "stale")
         return {
             name: sum(action.action == name for action in self.actions)
             for name in names
@@ -74,18 +80,60 @@ def plan_obsidian_sync(
     old_entries = old_manifest.get("files", {})
     actions: list[SyncAction] = []
     next_entries: dict[str, dict[str, str]] = dict(old_entries)
+    desired_keys = {path.as_posix() for path in desired_files}
+    move_sources = _find_move_sources(
+        vault,
+        old_entries,
+        desired_keys,
+    )
+    claimed_sources: set[str] = set()
 
     for relative_path in sorted(desired_files, key=lambda path: path.as_posix().casefold()):
         desired = desired_files[relative_path]
         path_key = relative_path.as_posix()
         target = vault / relative_path
         old_entry = old_entries.get(path_key)
+        desired_identity = (
+            _frontmatter_identity(desired)
+            if _is_paper_path(path_key)
+            else None
+        )
 
         if target.is_symlink():
             actions.append(SyncAction(path_key, "conflict", "target_is_not_a_regular_file"))
             continue
 
         if not target.exists():
+            source_paths = (
+                move_sources.get(desired_identity, [])
+                if desired_identity
+                else []
+            )
+            if source_paths:
+                claimed_sources.update(source_paths)
+                if len(source_paths) > 1:
+                    actions.append(
+                        SyncAction(
+                            path_key,
+                            "conflict",
+                            "multiple_source_paths_for_record",
+                        )
+                    )
+                    continue
+                source_path = source_paths[0]
+                action = _plan_tracked_move(
+                    vault,
+                    path_key,
+                    desired,
+                    desired_identity,
+                    source_path,
+                    old_entries[source_path],
+                )
+                actions.append(action)
+                if action.action != "conflict" and action.managed_hash:
+                    next_entries.pop(source_path, None)
+                    next_entries[path_key] = {"managed_hash": action.managed_hash}
+                continue
             managed_hash = _managed_hash(desired)
             actions.append(
                 SyncAction(
@@ -105,15 +153,27 @@ def plan_obsidian_sync(
 
         existing = target.read_text(encoding="utf-8")
         if old_entry is None:
-            action = _plan_untracked_file(path_key, existing, desired)
+            action = _plan_untracked_file(
+                path_key,
+                existing,
+                desired,
+                desired_identity=desired_identity,
+            )
         else:
-            action = _plan_tracked_file(path_key, existing, desired, old_entry)
+            action = _plan_tracked_file(
+                path_key,
+                existing,
+                desired,
+                old_entry,
+                desired_identity=desired_identity,
+            )
         actions.append(action)
         if action.action != "conflict" and action.managed_hash:
             next_entries[path_key] = {"managed_hash": action.managed_hash}
 
-    desired_keys = {path.as_posix() for path in desired_files}
     for path_key in sorted(set(old_entries) - desired_keys, key=str.casefold):
+        if path_key in claimed_sources:
+            continue
         actions.append(SyncAction(path_key, "stale", "no_longer_generated"))
 
     manifest = {
@@ -136,6 +196,13 @@ def sync_obsidian_vault(
     for action in plan.actions:
         if action.action in {"add", "update"} and action.content is not None:
             _atomic_write(plan.vault / action.path, action.content)
+        elif (
+            action.action == "move"
+            and action.content is not None
+            and action.source_path is not None
+        ):
+            _atomic_write(plan.vault / action.path, action.content)
+            (plan.vault / action.source_path).unlink()
     _atomic_write(
         plan.vault / MANIFEST_PATH,
         json.dumps(plan.manifest, ensure_ascii=False, indent=2) + "\n",
@@ -144,10 +211,21 @@ def sync_obsidian_vault(
     return plan
 
 
-def _plan_untracked_file(path: str, existing: str, desired: str) -> SyncAction:
+def _plan_untracked_file(
+    path: str,
+    existing: str,
+    desired: str,
+    *,
+    desired_identity: str | None = None,
+) -> SyncAction:
     if existing == desired:
         managed_hash = _managed_hash(desired)
         return SyncAction(path, "skip", "adopt_identical", existing, managed_hash)
+    if (
+        desired_identity is not None
+        and _frontmatter_identity(existing) != desired_identity
+    ):
+        return SyncAction(path, "conflict", "target_identity_mismatch")
     if GENERATED_START not in existing or GENERATED_START not in desired:
         return SyncAction(path, "conflict", "untracked_target")
     try:
@@ -164,7 +242,14 @@ def _plan_tracked_file(
     existing: str,
     desired: str,
     old_entry: dict[str, Any],
+    *,
+    desired_identity: str | None = None,
 ) -> SyncAction:
+    if (
+        desired_identity is not None
+        and _frontmatter_identity(existing) != desired_identity
+    ):
+        return SyncAction(path, "conflict", "target_identity_mismatch")
     try:
         existing_hash = _managed_hash(existing)
         merged = _merge_human_region(desired, existing)
@@ -178,6 +263,100 @@ def _plan_tracked_file(
     if merged == existing:
         return SyncAction(path, "skip", "unchanged", existing, managed_hash)
     return SyncAction(path, "update", "generated_content_changed", merged, managed_hash)
+
+
+def _plan_tracked_move(
+    vault: Path,
+    path: str,
+    desired: str,
+    desired_identity: str,
+    source_path: str,
+    old_entry: dict[str, Any],
+) -> SyncAction:
+    source = vault / source_path
+    if source.is_symlink() or not source.is_file():
+        return SyncAction(
+            path,
+            "conflict",
+            "move_source_is_not_a_regular_file",
+            source_path=source_path,
+        )
+    existing = source.read_text(encoding="utf-8")
+    if _frontmatter_identity(existing) != desired_identity:
+        return SyncAction(
+            path,
+            "conflict",
+            "move_source_identity_changed",
+            source_path=source_path,
+        )
+    try:
+        existing_hash = _managed_hash(existing)
+        merged = _merge_human_region(desired, existing)
+    except ValueError as error:
+        return SyncAction(
+            path,
+            "conflict",
+            str(error),
+            source_path=source_path,
+        )
+    if existing_hash != old_entry.get("managed_hash"):
+        return SyncAction(
+            path,
+            "conflict",
+            "managed_content_changed",
+            source_path=source_path,
+        )
+    managed_hash = _managed_hash(merged)
+    return SyncAction(
+        path,
+        "move",
+        "paper_title_path_changed",
+        merged,
+        managed_hash,
+        source_path,
+    )
+
+
+def _find_move_sources(
+    vault: Path,
+    old_entries: dict[str, Any],
+    desired_keys: set[str],
+) -> dict[str, list[str]]:
+    sources: dict[str, list[str]] = {}
+    for path_key in old_entries:
+        if path_key in desired_keys or not _is_paper_path(path_key):
+            continue
+        source = vault / path_key
+        if source.is_symlink() or not source.is_file():
+            continue
+        identity = _frontmatter_identity(source.read_text(encoding="utf-8"))
+        if identity:
+            sources.setdefault(identity, []).append(path_key)
+    return sources
+
+
+def _is_paper_path(path: str) -> bool:
+    return path.startswith(f"{PAPERS_DIR}/") and path.endswith(".md")
+
+
+def _frontmatter_identity(content: str) -> str | None:
+    if not content.startswith("---\n"):
+        return None
+    parts = content.split("---", 2)
+    if len(parts) != 3:
+        return None
+    try:
+        frontmatter = yaml.safe_load(parts[1])
+    except yaml.YAMLError:
+        return None
+    if not isinstance(frontmatter, dict):
+        return None
+    zotero_key = frontmatter.get("zotero_key") or frontmatter.get("zotero-key")
+    if zotero_key not in (None, ""):
+        return f"zotero:{zotero_key}"
+    if frontmatter.get("id") not in (None, ""):
+        return f"id:{frontmatter['id']}"
+    return None
 
 
 def _merge_human_region(desired: str, existing: str) -> str:

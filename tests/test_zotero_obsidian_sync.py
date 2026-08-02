@@ -76,7 +76,7 @@ def test_cli_defaults_to_dry_run_and_apply_is_explicit(tmp_path, capsys, monkeyp
     applied = json.loads(capsys.readouterr().out)
     assert applied["mode"] == "apply"
     assert applied["obsidian"]["applied"] is True
-    paper = vault / "10 文献" / "zotero-LOCAL123.md"
+    paper = vault / "10 文献" / "Local Zotero Paper.md"
     note = paper.read_text(encoding="utf-8")
     assert "Local highlight" not in note
     assert "## 阅读批注概览" in note

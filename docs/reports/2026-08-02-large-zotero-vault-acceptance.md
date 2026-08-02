@@ -96,6 +96,46 @@ Warning 分布：
 
 最新格式修正还完成了空格 tag → 短横线、Zotero HTML → Markdown 和 LaTeX 规范化。真实 Vault 中 45 个 tags 的 whitespace 数量为 0，comment property/章节/链接均为 0；迁移后的第二次 dry-run 为 49 skip。Vault 磁盘占用约 248 KB，human 区人工验收文字仍保留。
 
+## 论文标题文件名迁移
+
+用户确认 Vault 中的文件名应与论文标题对齐。同步器新增 manifest 管理的安全 move 后，先对同一真实 Vault 执行 dry-run：
+
+```text
+add=0 move=45 update=2 skip=0 conflict=2 stale=0
+```
+
+两个 conflict 暴露了真实库中的重复 record id。由于 Zotero Key 才是本地库条目的唯一身份，迁移匹配随后改为优先 Zotero Key、无 Key 时回退 record id，并增加重复 id 回归测试。修复后的 dry-run：
+
+```text
+add=0 move=47 update=2 skip=0 conflict=0 stale=0
+```
+
+确认无 conflict 后 apply：
+
+```text
+applied=true
+add=0 move=47 update=2 skip=0 conflict=0 stale=0
+```
+
+迁移后的第二次 dry-run：
+
+```text
+add=0 move=0 update=0 skip=49 conflict=0 stale=0
+```
+
+结构校验：
+
+| 校验项 | 结果 |
+|---|---:|
+| 标题对齐文献文件 | 47 / 47 |
+| 旧 `zotero-*.md` | 0 |
+| manifest entries | 49 |
+| Canvas file nodes | 48 |
+| Canvas 断链 | 0 |
+| human 区人工验收文字 | 保留 |
+
+文件名会清理文件系统和 Obsidian 链接非法字符，同时限制为 120 字符、200 UTF-8 字节；清理后同名才追加 Zotero Key 或 record id。move 执行前验证旧 managed hash、稳定身份和 ownership marker，先原子写入新路径再移除旧路径。
+
 ## 同步过程与性能
 
 扩容前 Vault 有 9 篇文献笔记、1 个首页、1 个 Canvas 和 11 个 manifest 条目。

@@ -13,6 +13,7 @@
 - 根目录 `AGENTS.md` 外部项目文档工作规约，要求开工读取、完工回写。
 - 参考 `paper-analyze` 的两级科研笔记：默认研究阅读卡片与可选结构化深度分析。
 - paper-analyze 主章节和创新性、技术质量、实验充分性、写作质量、实用性五维评分表。
+- 与论文标题对齐的 Obsidian 文件名；同名论文使用 Zotero Key 或 record id 稳定消歧。
 
 ### Fixed
 
@@ -21,18 +22,21 @@
 - 人工 annotation comment 完全不进入 Obsidian，也不参与 managed 内容变更。
 - 空格 tags 转换为合法的短横线格式，修复 Obsidian Properties 红色删除线。
 - Zotero HTML notes 转换为 Markdown；`\\(...\\)` / `\\[...\\]` 规范为 Obsidian inline/block LaTeX。
+- 标题变化不再产生“新文件 + stale 旧文件”；同步器通过稳定身份安全 move，并保留 human 区。
 
 ### Safety
 
 - 本地 API adapter 只执行读取；阶段 3 不写 Zotero。
 - automatic tags 不进入主题 MOC/Canvas。
-- annotations 属于 generated 区，更新继续经过 manifest 冲突检测；human 区原样保留。
+- annotations 属于 generated 区，更新和标题重命名继续经过 manifest 冲突检测；human 区原样保留。
 
 ### Validation
 
 - Zotero 9.0.6 真实库完成 47 篇文献、58 个附件、8 条 child notes 和 667 条 PDF annotation 的隔离 Vault 扩容测试。
 - 第二次 dry-run 49 个 managed artifact 全部 skip；Canvas、manifest、frontmatter、ownership marker 与 human 区保护校验通过。
 - 47 篇测试笔记迁移为阅读卡片：667 条源 annotation 保真统计，逐条 block 与人工 comment 展示均为 0，迁移后二次 dry-run 49 skip。
+- 47 篇测试笔记从 `zotero-KEY.md` 安全迁移为标题文件名：47 move、2 update、0 conflict；旧命名为 0，Canvas 断链为 0，二次 dry-run 49 skip。
+- 自动化测试 63 passed，覆盖同名标题、重复 record id、长中文标题、非法字符、human 区迁移、标题互换和篡改拒绝。
 
 ## 1.0.0 - 2026-08-02
 

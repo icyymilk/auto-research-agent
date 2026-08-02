@@ -40,6 +40,8 @@
 
 用户确认逐条复制 Zotero 原始标注对 Obsidian 没有阅读价值。当前 renderer 已参考 `paper-analyze` 改为两级模式：Level 1 对所有文献生成研究阅读卡片，只显示 annotation 类型/数量/页码聚合和 Zotero PDF 入口，人工 comment 也完全不进入 Obsidian；Level 2 仅渲染显式提供的 `management.paper_analysis`，采用摘要翻译、研究背景、研究问题、方法、实验、深度分析、相关论文对比、技术路线、未来工作、综合评价、相关论文和外部资源结构，并使用创新性、技术质量、实验充分性、写作质量、实用性五维评分。未读取全文时明确显示“待深度分析”，不得根据摘要或高亮编造。tags 中空格统一转为短横线；Zotero HTML notes 和 `\\(...\\)` / `\\[...\\]` 公式会转换为 Obsidian Markdown/LaTeX。47 篇测试 Vault 已迁移，人工 comment 展示为 0，human 区保留，第二次 dry-run 49 skip。
 
+文献文件名现与论文标题对齐。非法文件名/Obsidian 链接字符会转换为 `-`，stem 同时限制为 120 字符和 200 UTF-8 字节；清理后同名时才追加 Zotero Key 或 record id。同步器新增安全 move：优先用 frontmatter Zotero Key 匹配身份，无 Key 时回退 record id；先验证旧 managed hash 和 ownership marker，原子写入新路径后才移除旧路径。47 篇真实测试 Vault 已从旧 `zotero-KEY.md` 迁移为标题文件名，结果为 47 move、2 update、0 conflict、0 stale；旧命名为 0，Canvas 断链为 0，human 区保留，二次 dry-run 49 skip。
+
 Git 治理：
 
 - `main` 对应稳定 `v1.0.0` 基线。
@@ -170,7 +172,7 @@ conda run -n zotero-lit python -m pytest
 最新已知测试结果:
 
 ```text
-56 passed
+63 passed
 ```
 
 真实 CSV 构建已通过:
@@ -377,7 +379,7 @@ id, date, status, decision, context, rationale, supersedes, overturned_by, histo
 ```text
 请先阅读 AGENTS.md，再按 docs/INDEX.md 的顺序阅读 HANDOFF.md、spec.md、problem.md、memory.md、docs/decisions.jsonl 和当前任务计划。
 
-当前项目是 Zotero → Obsidian 科研知识系统。真实 Zotero CSV `我的文库.csv` 已能只读构建到 `dist_real/`；阶段 3 已完成 Pyzotero Local API 只读 adapter、ZotLit frontmatter 和 annotation 聚合阅读卡片，测试当前 56 passed。第三讲材料仅作为历史和工程实践资产。
+当前项目是 Zotero → Obsidian 科研知识系统。真实 Zotero CSV `我的文库.csv` 已能只读构建到 `dist_real/`；阶段 3 已完成 Pyzotero Local API 只读 adapter、ZotLit frontmatter、annotation 聚合阅读卡片和标题文件名安全迁移，测试当前 63 passed。第三讲材料仅作为历史和工程实践资产。
 
 不要修改 `我的文库.csv`。不要接入真实 LLM 或 PDF 解析。不要真实写入 Zotero,除非用户明确要求并使用 `--sync-zotero --confirm-write`。Crossref 只能通过显式 `--resolve-external` 开关调用,且请求/响应日志必须进入 evidence。不要让 suggestion 或 external resolver 覆盖 fact 字段。
 
