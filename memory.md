@@ -85,7 +85,8 @@
 | 2026-08-02 | 实现 manifest、dry-run、人工区保护、冲突和 stale 检测 | completed-active |
 | 2026-08-02 | 建立 v1.0.0、CHANGELOG 和 main/feat 分支治理 | active |
 | 2026-08-02 | 完成 Pyzotero 本地只读接入、ZotLit frontmatter 和 annotations 阶段 3 | completed-active |
-| 2026-08-02 | 真实 Local API dry-run 已尝试；localhost 直连被拒，待 Zotero 7 启动并启用通信后复测 | open-environment |
+| 2026-08-02 | 首次 Local API 连接被拒；启动 Zotero 后复测成功 | resolved-environment |
+| 2026-08-02 | 启动 Zotero 后完成 9 篇真实文献到隔离测试 Vault 的首次端到端验收 | completed-with-coverage-gap |
 
 ## 6. 当前可验证状态
 

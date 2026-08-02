@@ -14,10 +14,11 @@
 8. [Obsidian 阶段 1 实施计划](plans/2026-08-01-obsidian-vault-phase-1.md)
 9. [Obsidian 阶段 2 实施计划](plans/2026-08-02-obsidian-incremental-sync-phase-2.md)
 10. [Pyzotero / ZotLit 阶段 3 实施计划](plans/2026-08-02-pyzotero-zotlit-phase-3.md)
-11. [开源生态调研](research/2026-08-01-open-source-literature-landscape.md)
-12. [第 3 周讲义问题诊断与改造范式](../第3周_讲义问题诊断与改造范式.md)
-13. [第 3 周讲义 v4 详细版](../第3周_讲义_Debug_Test_Diff与人工判断.v4-detailed.md)
-14. [第 3 周讲义 v3](../第3周_讲义_Debug_Test_Diff与人工判断.v3-before-test-harness.md)
+11. [首次真实 Zotero 端到端验收](reports/2026-08-02-zotero-e2e-acceptance.md)
+12. [开源生态调研](research/2026-08-01-open-source-literature-landscape.md)
+13. [第 3 周讲义问题诊断与改造范式](../第3周_讲义问题诊断与改造范式.md)
+14. [第 3 周讲义 v4 详细版](../第3周_讲义_Debug_Test_Diff与人工判断.v4-detailed.md)
+15. [第 3 周讲义 v3](../第3周_讲义_Debug_Test_Diff与人工判断.v3-before-test-harness.md)
 
 ## 项目定义类文档
 
@@ -41,6 +42,7 @@
 | [docs/plans/2026-08-01-obsidian-vault-phase-1.md](plans/2026-08-01-obsidian-vault-phase-1.md) | Obsidian Markdown、MOC、JSON Canvas 阶段 1 | 已实施 |
 | [docs/plans/2026-08-02-obsidian-incremental-sync-phase-2.md](plans/2026-08-02-obsidian-incremental-sync-phase-2.md) | Obsidian manifest、dry-run、合并与冲突阶段 2 | 已实施 |
 | [docs/plans/2026-08-02-pyzotero-zotlit-phase-3.md](plans/2026-08-02-pyzotero-zotlit-phase-3.md) | Pyzotero 本地 API、ZotLit frontmatter 与 annotations 阶段 3 | 已实施 |
+| [docs/reports/2026-08-02-zotero-e2e-acceptance.md](reports/2026-08-02-zotero-e2e-acceptance.md) | 9 篇真实 Zotero 文献到隔离测试 Vault 的首次端到端验收证据 | 已通过，annotations/topics 待真实样本补测 |
 | [docs/research/2026-08-01-open-source-literature-landscape.md](research/2026-08-01-open-source-literature-landscape.md) | GitHub 开源生态、复用和许可证策略 | 已完成 |
 
 ## 讲义与教学材料

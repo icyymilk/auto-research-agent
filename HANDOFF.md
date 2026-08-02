@@ -34,7 +34,7 @@
 - 保持 ZotLit frontmatter 兼容，未来插件化优先上游贡献或 MIT fork。
 - 不复制 GPL/AGPL 项目代码进入核心。
 
-阶段 3 已完成。已尝试真实 `--limit 3` dry-run；adapter 正确绕过 localhost 系统代理，但当前本机 `localhost:23119` 拒绝连接，说明 Zotero 7 未运行或 Local API 未启用。启动并启用后应再次 smoke test，再评估阶段 4：增量 `since` 拉取、group library、stale 回收站或 HTML 审查工作台。真实 Vault 首次使用前仍应先备份并审查 dry-run。
+阶段 3 已完成，首次真实端到端验收也已通过：9 篇真实文献、13 个附件和 4 条 child notes 已同步到隔离测试 Vault；首次 apply 11 add，二次 apply 11 skip，人工区保留，generated 区篡改产生 conflict 并整轮零写入。真实样本没有 manual tags 和 PDF annotations，因此 topic MOC/Canvas 与非空 annotation 仍需补充真实数据验收。详细证据见 `docs/reports/2026-08-02-zotero-e2e-acceptance.md`。
 
 Git 治理：
 
@@ -333,7 +333,7 @@ fact / management / warnings / field_sources / decisions / ai_suggestions
 
 建议下一位 agent 优先做:
 
-1. 启动 Zotero 7 并启用 Local API 后，再做 `--limit 3` dry-run，验证真实 annotations 和 collection 行为；当前端口返回 connection refused。
+1. 给至少一篇 Zotero 测试文献增加 manual tag 和 PDF annotation，再补做 topic MOC/Canvas 与非空 annotation 的真实验收。
 2. 增加更多 Zotero 条目类型专用字段映射:
    - `Num Pages`
    - `Number Of Volumes`
