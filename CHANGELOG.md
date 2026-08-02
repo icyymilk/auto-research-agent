@@ -9,12 +9,14 @@
 - Pyzotero 1.x 只读接入 Zotero 7 Local API。
 - `zotero-lit-local-sync` / `python -m zotero_lit.zotero_obsidian_sync` 默认 dry-run CLI。
 - Zotero collections、manual/automatic tags、attachments、child notes 和 PDF annotations 映射。
-- ZotLit 常用 frontmatter 兼容别名、annotation PDF 深链和稳定 Obsidian block id。
+- ZotLit 常用 frontmatter 兼容别名、annotation 聚合概览和 Zotero 证据入口。
 - 根目录 `AGENTS.md` 外部项目文档工作规约，要求开工读取、完工回写。
+- 参考 `paper-analyze` 的两级科研笔记：默认研究阅读卡片与可选结构化深度分析。
 
 ### Fixed
 
 - Zotero Local API annotation 不再依赖 `children(PDF)`；改为单次查询并按 attachment `parentItem` 建索引，修复真实 PDF 标注漏抓。
+- Obsidian 不再逐条复制 highlight/ink/text annotation；只展示聚合概览、最多 5 条用户 comment 和证据入口。
 
 ### Safety
 
@@ -26,6 +28,7 @@
 
 - Zotero 9.0.6 真实库完成 47 篇文献、58 个附件、8 条 child notes 和 667 条 PDF annotation 的隔离 Vault 扩容测试。
 - 第二次 dry-run 49 个 managed artifact 全部 skip；Canvas、manifest、frontmatter、ownership marker 与 human 区保护校验通过。
+- 47 篇测试笔记迁移为阅读卡片：667 条源 annotation 保真统计，逐条 block 为 0，精选 comment 51 条，迁移后二次 dry-run 49 skip。
 
 ## 1.0.0 - 2026-08-02
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import Counter
 import hashlib
 import json
 from pathlib import Path
@@ -102,6 +103,18 @@ def _render_paper_note(record: NormalizedRecord) -> str:
     aliases = [title]
     if citation_key:
         aliases.insert(0, f"@{citation_key}")
+    annotations = list(record.management.get("annotations", []))
+    annotation_comments = [
+        annotation
+        for annotation in annotations
+        if str(annotation.get("comment") or "").strip()
+    ]
+    paper_analysis = record.management.get("paper_analysis")
+    analysis_status = (
+        str(paper_analysis.get("status") or "analyzed")
+        if isinstance(paper_analysis, dict) and paper_analysis
+        else "reading-card"
+    )
     frontmatter: dict[str, Any] = {
         "id": record.id,
         "zotero_key": zotero_key,
@@ -121,13 +134,20 @@ def _render_paper_note(record: NormalizedRecord) -> str:
         "tags": tag_names,
         "source": "zotero-lit",
         "generated_by": "zotero-lit",
+        "note_type": "paper-reading-card",
+        "analysis_status": analysis_status,
+        "annotation_count": len(annotations),
+        "annotation_comment_count": len(annotation_comments),
     }
+    if isinstance(paper_analysis, dict) and paper_analysis.get("quality_score"):
+        frontmatter["quality_score"] = paper_analysis["quality_score"]
     if zotero_key:
         frontmatter["zotero_uri"] = zotero_uri
         frontmatter["zoteroSelectURI"] = zotero_uri
 
     source_notes = _render_source_notes(record.management.get("notes"))
-    annotation_lines = _render_annotations(record.management.get("annotations", []))
+    annotation_lines = _render_annotation_overview(annotations)
+    analysis_lines = _render_paper_analysis(paper_analysis)
 
     lines = [
         "---",
@@ -137,7 +157,9 @@ def _render_paper_note(record: NormalizedRecord) -> str:
         f"# {title}",
         "",
         "<!-- zotero-lit:generated:start -->",
-        "## 文献事实",
+        "## 研究阅读卡片",
+        "",
+        "### 核心信息",
         "",
         f"- 作者：{'; '.join(authors) if authors else '缺失'}",
         f"- 年份：{fact.get('year') or '缺失'}",
@@ -146,15 +168,16 @@ def _render_paper_note(record: NormalizedRecord) -> str:
         f"- Zotero：{f'[打开条目](zotero://select/library/items/{zotero_key})' if zotero_key else '缺失'}",
         f"- 主题：{', '.join(f'[[{TOPICS_DIR}/{topic}|{topic}]]' for topic in topics) if topics else '待人工整理'}",
         "",
-        "## 摘要",
+        "### 摘要",
         "",
         str(fact.get("abstract_note") or "缺失；系统没有自动补写。"),
         "",
-        "## 原始笔记",
+        "### Zotero 阅读笔记",
         "",
         source_notes,
         "",
         *annotation_lines,
+        *analysis_lines,
         "## 整理证据",
         "",
         f"- Warning：{', '.join(warning.code for warning in record.warnings) if record.warnings else '无'}",
@@ -162,9 +185,11 @@ def _render_paper_note(record: NormalizedRecord) -> str:
         "<!-- zotero-lit:generated:end -->",
         "",
         "<!-- zotero-lit:human:start -->",
-        "## 我的笔记",
+        "## 我的理解",
         "",
         "## 研究启发",
+        "",
+        "## 与我的课题关系",
         "",
         "## 待验证问题",
         "<!-- zotero-lit:human:end -->",
@@ -186,8 +211,12 @@ def _render_source_notes(notes: Any) -> str:
     return "\n\n".join(rendered) if rendered else "无"
 
 
-def _render_annotations(annotations: list[dict[str, Any]]) -> list[str]:
-    lines = ["## Zotero Annotations", ""]
+def _render_annotation_overview(
+    annotations: list[dict[str, Any]],
+    *,
+    comment_limit: int = 5,
+) -> list[str]:
+    lines = ["## 阅读批注概览", ""]
     ordered = sorted(
         annotations,
         key=lambda annotation: (
@@ -196,48 +225,145 @@ def _render_annotations(annotations: list[dict[str, Any]]) -> list[str]:
         ),
     )
     if not ordered:
-        return [*lines, "无", ""]
+        return [
+            *lines,
+            "当前没有 Zotero PDF 批注；系统不会自动补写阅读结论。",
+            "",
+        ]
 
-    for annotation in ordered:
-        page = annotation.get("page_label") or "未知"
-        annotation_type = annotation.get("type") or "annotation"
-        lines.extend([f"### 第 {page} 页 · {annotation_type}", ""])
-        text = str(annotation.get("text") or "").strip()
-        if text:
-            lines.extend(_blockquote(text))
-            lines.append("")
-        comment = str(annotation.get("comment") or "").strip()
-        if comment:
-            lines.extend(["> [!note] 批注", *_blockquote(comment)])
-            lines.append("")
-        metadata = []
-        if annotation.get("color"):
-            metadata.append(f"颜色 `{annotation['color']}`")
-        tags = [str(tag) for tag in annotation.get("tags", []) if str(tag).strip()]
-        if tags:
-            metadata.append(f"标签 {', '.join(tags)}")
-        if metadata:
-            lines.extend([f"- {'；'.join(metadata)}", ""])
-        if annotation.get("zotero_uri"):
+    type_counts = Counter(
+        str(annotation.get("type") or "annotation")
+        for annotation in ordered
+    )
+    type_summary = "，".join(
+        f"{annotation_type} {count}"
+        for annotation_type, count in sorted(type_counts.items())
+    )
+    page_labels = list(
+        dict.fromkeys(
+            str(annotation.get("page_label"))
+            for annotation in ordered
+            if annotation.get("page_label")
+        )
+    )
+    shown_pages = "、".join(page_labels[:12]) or "未知"
+    if len(page_labels) > 12:
+        shown_pages += f" 等 {len(page_labels)} 页"
+
+    lines.extend(
+        [
+            f"- 共 {len(ordered)} 条：{type_summary}",
+            f"- 页码覆盖：{shown_pages}",
+            "- 原始高亮、文本与墨迹保留在 Zotero，不逐条复制到 Obsidian。",
+        ]
+    )
+    first_uri = next(
+        (
+            str(annotation.get("zotero_uri"))
+            for annotation in ordered
+            if annotation.get("zotero_uri")
+        ),
+        None,
+    )
+    if first_uri:
+        lines.append(f"- [在 Zotero PDF 中打开]({first_uri})")
+    lines.append("")
+
+    comments = sorted(
+        (
+            annotation
+            for annotation in ordered
+            if str(annotation.get("comment") or "").strip()
+        ),
+        key=lambda annotation: (
+            str(annotation.get("type") or "") == "highlight",
+            str(annotation.get("sort_index") or ""),
+            str(annotation.get("key") or ""),
+        ),
+    )
+    if comments:
+        lines.extend(["### 人工批注精选", ""])
+        for annotation in comments[:comment_limit]:
+            page = str(annotation.get("page_label") or "未知")
+            comment = _single_line(str(annotation.get("comment") or ""))
+            uri = annotation.get("zotero_uri")
+            evidence = f"[打开证据]({uri})" if uri else "无深链"
+            lines.append(f"- 第 {page} 页 · {evidence} — {comment}")
+        if len(comments) > comment_limit:
             lines.extend(
                 [
-                    f"- [在 Zotero PDF 中打开]({annotation['zotero_uri']})",
                     "",
+                    (
+                        f"> 仅展示 {comment_limit}/{len(comments)} 条人工批注；"
+                        "完整批注请在 Zotero 中查看。"
+                    ),
                 ]
             )
-        lines.extend([f"^{_annotation_block_id(annotation)}", ""])
+        lines.append("")
     return lines
 
 
-def _blockquote(value: str) -> list[str]:
-    return [f"> {line}" if line else ">" for line in value.splitlines()]
+def _render_paper_analysis(analysis: Any) -> list[str]:
+    lines = ["## 深度分析", ""]
+    if not isinstance(analysis, dict) or not analysis:
+        return [
+            *lines,
+            "> [!info] 待深度分析",
+            (
+                "> 当前只生成基于 Zotero 元数据、摘要和阅读批注的卡片。"
+                "方法、实验、贡献与局限需要读取论文全文后再写入。"
+            ),
+            "",
+        ]
+
+    sections = (
+        ("研究背景与动机", "background_motivation"),
+        ("核心研究问题", "research_problem"),
+        ("方法概述", "method"),
+        ("实验结果", "experiments"),
+        ("主要贡献", "contributions"),
+        ("局限性", "limitations"),
+        ("相关论文", "related_work"),
+        ("未来工作", "future_work"),
+        ("综合评价", "assessment"),
+    )
+    rendered_section = False
+    for heading, key in sections:
+        value = analysis.get(key)
+        if value in (None, "", []):
+            continue
+        rendered_section = True
+        lines.extend([f"### {heading}", "", *_render_analysis_value(value), ""])
+
+    if analysis.get("quality_score"):
+        rendered_section = True
+        lines.extend(
+            [
+                "### 分析评分",
+                "",
+                str(analysis["quality_score"]),
+                "",
+            ]
+        )
+    if not rendered_section:
+        lines.extend(
+            [
+                "> [!warning] 分析结果为空",
+                "> 已收到深度分析状态，但没有可验证的分析内容。",
+                "",
+            ]
+        )
+    return lines
 
 
-def _annotation_block_id(annotation: dict[str, Any]) -> str:
-    key = re.sub(r"[^a-zA-Z0-9-]", "-", str(annotation.get("key") or "").strip()).strip("-").lower()
-    if not key:
-        key = _stable_id(json.dumps(annotation, ensure_ascii=False, sort_keys=True))
-    return f"zotero-ann-{key}"
+def _render_analysis_value(value: Any) -> list[str]:
+    if isinstance(value, list):
+        return [f"- {_single_line(str(item))}" for item in value if str(item).strip()]
+    return str(value).strip().splitlines()
+
+
+def _single_line(value: str) -> str:
+    return " ".join(value.split())
 
 
 def _render_topic_moc(

@@ -52,6 +52,7 @@
 | D023 | active | main 稳定发布、feat/* 新阶段开发 |
 | D024 | completed-active | Pyzotero 本地只读 adapter 与 ZotLit/annotations 阶段 3 已实现 |
 | D025 | completed-active | annotation 改为全局查询并按 attachment `parentItem` 建索引 |
+| D026 | completed-active | Obsidian 改为阅读卡片 + 重点论文深度分析的两级笔记 |
 
 ## 4. 已稳定的项目原则
 
@@ -90,6 +91,7 @@
 | 2026-08-02 | 启动 Zotero 后完成 9 篇真实文献到隔离测试 Vault 的首次端到端验收 | completed-with-manual-tag-gap |
 | 2026-08-02 | 修复 `children(PDF)` 导致的 annotation 漏抓，24 条真实标注完成定向复验 | resolved-verified |
 | 2026-08-02 | Zotero 9.0.6 上完成 47 篇文献、667 条 annotation 的较大规模隔离 Vault 验收 | completed-verified |
+| 2026-08-02 | 参考 paper-analyze 将逐条 annotation 镜像改为两级科研笔记；47 篇测试 Vault 完成迁移 | completed-verified |
 
 ## 6. 当前可验证状态
 
@@ -103,7 +105,7 @@ conda run -n zotero-lit python -m zotero_lit.build 我的文库.csv --out dist_r
 最新测试结果：
 
 ```text
-55 passed
+56 passed
 ```
 
 真实 CSV build 摘要:

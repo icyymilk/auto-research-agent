@@ -24,7 +24,7 @@
 - 已核对 Pyzotero 使用 Blue Oak Model License 1.0.0；项目仅依赖调用，未复制源码。
 - 读取 collections、attachments、child notes；annotation 通过全局 `itemType=annotation` 查询后按 attachment `parentItem` 建索引。
 - manual tags 可作为确认主题，automatic tags 不进入主题图。
-- 文献笔记兼容 ZotLit 常用 frontmatter，并生成 annotation PDF 深链与稳定 block id。
+- 文献笔记兼容 ZotLit 常用 frontmatter，并采用参考 `paper-analyze` 的两级笔记：默认研究阅读卡片，重点论文结构化深度分析。
 - `zotero_obsidian_sync` 默认 dry-run，`--apply` 才写 Vault；阶段 3 不写 Zotero。
 
 开源路线：
@@ -37,6 +37,8 @@
 阶段 3 已完成，首次真实端到端验收也已通过：9 篇真实文献、13 个附件和 4 条 child notes 已同步到隔离测试 Vault；首次 apply 11 add，二次 apply 11 skip，人工区保留，generated 区篡改产生 conflict 并整轮零写入。后续发现旧 adapter 依赖 `children(PDF)` 导致 annotation 漏抓，现已改为单次查询 annotation 并按 `parentItem` 建索引；带标注文献的定向复验成功读取 24 条 annotation（19 highlight、5 text），24 个页码、PDF 深链和稳定 block id 均进入隔离 Vault。当前仅 manual tag → topic MOC/Canvas 仍缺真实数据验收。详细证据见 `docs/reports/2026-08-02-zotero-e2e-acceptance.md`。
 
 较大规模复验也已完成：在 Zotero 9.0.6 上，从最多 50 个 top-level item 得到 47 篇文献、58 个附件、8 条 child notes 和 667 条 annotation；首次扩容 38 add、3 update、8 skip、0 conflict，第二次 dry-run 为 49 skip。47 篇笔记 ownership/frontmatter 全部有效，Canvas 48 个文件节点无断链，human 区人工验收文字仍保留。详细证据见 `docs/reports/2026-08-02-large-zotero-vault-acceptance.md`。
+
+用户确认逐条复制 Zotero 原始标注对 Obsidian 没有阅读价值。当前 renderer 已参考 `paper-analyze` 改为两级模式：Level 1 对所有文献生成研究阅读卡片，只显示 annotation 类型/数量/页码聚合、最多 5 条用户 comment 和 Zotero 证据入口；Level 2 仅渲染显式提供的 `management.paper_analysis`，覆盖研究问题、方法、实验、贡献、局限、相关工作和评价。未读取全文时明确显示“待深度分析”，不得根据摘要或高亮编造。47 篇测试 Vault 已迁移，667 个逐条 block 降为 0，human 区保留，第二次 dry-run 49 skip。
 
 Git 治理：
 
@@ -113,7 +115,7 @@ Git 治理：
 - External resolver 骨架:Crossref DOI 查询,显式 `--resolve-external` 开启,request/response 日志进入 `evidence.json`,候选结果进入 `external_candidates`。
 - Zotero sync CLI:从 `records.normalized.json` 生成 `zotero.write_plan.json`;默认 dry-run,真实写入必须 `--sync-zotero --confirm-write`。
 - Pyzotero 本地只读 adapter：读取 Zotero 7 top-level items、collections、attachments、notes，并单次查询 PDF annotations 后按 `parentItem` 关联。
-- ZotLit 兼容 Obsidian frontmatter、annotation 深链和稳定 block id。
+- ZotLit 兼容 Obsidian frontmatter、聚合 annotation 概览和 Zotero 证据入口。
 - Zotero Local API → Obsidian 默认 dry-run CLI：`python -m zotero_lit.zotero_obsidian_sync --vault <vault>`。
 - 第三讲 bad diff 练习。
 
@@ -168,7 +170,7 @@ conda run -n zotero-lit python -m pytest
 最新已知测试结果:
 
 ```text
-55 passed
+56 passed
 ```
 
 真实 CSV 构建已通过:
@@ -335,7 +337,7 @@ fact / management / warnings / field_sources / decisions / ai_suggestions
 
 建议下一位 agent 优先做:
 
-1. 给至少一篇 Zotero 测试文献增加 manual tag，再补做 topic MOC/Canvas 的真实验收。
+1. 为选中的重点论文实现 PDF 全文读取、图片提取和 `paper_analysis` 生成，完成 Level 2 真实验收。
 2. 增加更多 Zotero 条目类型专用字段映射:
    - `Num Pages`
    - `Number Of Volumes`
@@ -375,7 +377,7 @@ id, date, status, decision, context, rationale, supersedes, overturned_by, histo
 ```text
 请先阅读 AGENTS.md，再按 docs/INDEX.md 的顺序阅读 HANDOFF.md、spec.md、problem.md、memory.md、docs/decisions.jsonl 和当前任务计划。
 
-当前项目是 Zotero → Obsidian 科研知识系统。真实 Zotero CSV `我的文库.csv` 已能只读构建到 `dist_real/`；阶段 3 已完成 Pyzotero Zotero 7 Local API 只读 adapter、ZotLit frontmatter 和 annotations，测试当前 55 passed。第三讲材料仅作为历史和工程实践资产。
+当前项目是 Zotero → Obsidian 科研知识系统。真实 Zotero CSV `我的文库.csv` 已能只读构建到 `dist_real/`；阶段 3 已完成 Pyzotero Local API 只读 adapter、ZotLit frontmatter 和 annotation 聚合阅读卡片，测试当前 56 passed。第三讲材料仅作为历史和工程实践资产。
 
 不要修改 `我的文库.csv`。不要接入真实 LLM 或 PDF 解析。不要真实写入 Zotero,除非用户明确要求并使用 `--sync-zotero --confirm-write`。Crossref 只能通过显式 `--resolve-external` 开关调用,且请求/响应日志必须进入 evidence。不要让 suggestion 或 external resolver 覆盖 fact 字段。
 

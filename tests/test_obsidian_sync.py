@@ -73,8 +73,8 @@ def test_update_preserves_human_region(tmp_path: Path):
     paper = _paper(vault)
     original = paper.read_text(encoding="utf-8")
     edited = original.replace(
-        "## 我的笔记\n\n## 研究启发",
-        "## 我的笔记\n\n这是我的长期阅读笔记。\n\n## 研究启发",
+        "## 我的理解\n\n## 研究启发",
+        "## 我的理解\n\n这是我的长期阅读笔记。\n\n## 研究启发",
     )
     paper.write_text(edited, encoding="utf-8")
 
@@ -233,8 +233,8 @@ def test_annotation_update_preserves_human_region(tmp_path: Path):
     paper = _paper(vault)
     paper.write_text(
         paper.read_text(encoding="utf-8").replace(
-            "## 我的笔记\n\n## 研究启发",
-            "## 我的笔记\n\n人工阅读结论。\n\n## 研究启发",
+            "## 我的理解\n\n## 研究启发",
+            "## 我的理解\n\n人工阅读结论。\n\n## 研究启发",
         ),
         encoding="utf-8",
     )

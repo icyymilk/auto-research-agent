@@ -60,7 +60,7 @@ Warning 分布：
 }
 ```
 
-## Annotation 能力
+## Annotation 读取能力
 
 667 条真实 annotation 的类型和字段覆盖：
 
@@ -73,10 +73,28 @@ Warning 分布：
 | 有评论 | 142 |
 | 有页码 | 667 |
 | 有颜色 | 667 |
-| PDF 深链 | 667 |
-| 稳定 Obsidian block ID | 667 |
+| 可构造 PDF 深链 | 667 |
 
-这批数据同时覆盖了高亮、手写/墨迹和文本批注。每条 annotation 都能在笔记中定位页码，并通过 Zotero URI 返回对应 PDF。
+这批数据同时覆盖了高亮、手写/墨迹和文本批注。Local API adapter 可以保真读取每条 annotation 的页码和 Zotero URI。
+
+## 阅读卡片展示修正
+
+较大规模验收后，用户确认逐条复制 667 条原始标注没有阅读价值。renderer 随后参考 `paper-analyze` 改为两级科研笔记，并重新迁移同一测试 Vault：
+
+| 当前展示指标 | 结果 |
+|---|---:|
+| 研究阅读卡片 | 47 |
+| 源 annotation 统计 | 667 |
+| 源 comment 统计 | 142 |
+| 阅读批注概览 | 47 |
+| 精选 comment | 51 |
+| PDF 概览入口 | 19 |
+| 逐条原文 annotation block | 0 |
+| 待深度分析 | 47 |
+
+原始 highlight、ink、text annotation 仍保留在 Zotero 和数据层，但不再逐条写入 Obsidian。每篇笔记最多显示 5 条用户 comment；方法、实验、贡献和局限只有在显式提供可信 `paper_analysis` 时才会出现。
+
+迁移计划为 47 update、2 skip、0 conflict；迁移后的第二次 dry-run 为 49 skip。Vault 磁盘占用从约 420 KB 降至约 260 KB，human 区人工验收文字仍保留。
 
 ## 同步过程与性能
 
@@ -125,7 +143,8 @@ wall time=2.34s
 
 - 从 Zotero Local API 只读获取多种文献类型及其元数据。
 - 保留 creators、摘要、DOI、出版信息、collections、attachments 和 child notes。
-- 将 highlight、ink、text annotation 生成带页码、颜色、评论、PDF 深链和稳定 block ID 的 Markdown。
+- 将 highlight、ink、text annotation 聚合为数量、类型和页码概览，只精选用户 comment 并链接回 Zotero。
+- 支持研究阅读卡片和结构化 `paper_analysis` 深度分析渲染。
 - 生成 ZotLit 常用 frontmatter、文献首页和 JSON Canvas 总览。
 - 使用 manifest 做增量同步，区分 add/update/skip/conflict/stale。
 - 保留 human 区；generated 区被人工修改时通过冲突闸门拒绝整轮写入。

@@ -318,7 +318,7 @@ raw input
 - 已用小规模联网测试验证 Crossref 成功路径和 Crossref 404 失败路径;失败响应也记录 status/header/body preview。
 - Zotero sync 已支持 dry-run 写入计划和显式确认后的 Web API create item 请求。
 - summary 已输出 `decision_counts` 和 `ai_suggestion_counts`。
-- 当前测试覆盖增强层、LLM stub、creator 映射、CSV bad cases、HTML evidence dashboard、external resolver、Zotero sync、Pyzotero 本地 adapter、ZotLit frontmatter/annotations、Obsidian exporter 和增量同步，最新已知结果为 `55 passed`。
+- 当前测试覆盖增强层、LLM stub、creator 映射、CSV bad cases、HTML evidence dashboard、external resolver、Zotero sync、Pyzotero 本地 adapter、ZotLit frontmatter、两级文献笔记、Obsidian exporter 和增量同步，最新已知结果为 `56 passed`。
 
 ## 8. Obsidian 阶段 1 输出契约
 
@@ -396,10 +396,30 @@ Zotero 7 Local API
 - manual tags 作为已确认 topic，automatic tags 只进入 tags，不创建 MOC 或 Canvas。
 - Zotero 原集合名保存在 `management.zotero_collections`；规则生成集合继续保存在 `management.collections`，两者不混写。
 - annotation 保存 Zotero key、attachment key、类型、原文、评论、颜色、页码、位置、排序、tags 和 PDF 深链。
-- annotation 按 `annotationSortIndex + key` 确定性输出，并生成稳定 Obsidian block id。
+- 原始 annotation 只保留在数据层和 Zotero；Obsidian 正文不得逐条复制 highlight、ink 或 text 原文。
+- 默认阅读卡片只输出 annotation 类型/数量/页码聚合、最多 5 条非空用户 comment 和 Zotero 证据入口。
 - 文献笔记保留 v1.0 frontmatter，同时提供 `citekey`、`item-type`、`publication-title`、`zotero-key`、`zoteroSelectURI`、`aliases` 和 `tags` 等 ZotLit 常用属性。
-- annotations 和 Zotero child notes 属于 generated 区；人工区仍由 manifest/human ownership 协议保护。
+- annotation 聚合、Zotero child notes 和可信 `paper_analysis` 属于 generated 区；人工区仍由 manifest/human ownership 协议保护。
 - Local API 不可用时 CLI 返回结构化错误和非零退出码；自动化测试使用 fake client，不依赖真实文库。
+
+### 8.3 两级科研文献笔记契约
+
+Level 1 研究阅读卡片对所有文献生成：
+
+- `note_type: paper-reading-card`；
+- `analysis_status: reading-card`；
+- 核心信息、摘要、Zotero 阅读笔记；
+- annotation 总数、comment 数量、类型和页码概览；
+- 最多 5 条高信号人工 comment；
+- 未分析时明确显示“待深度分析”。
+
+Level 2 只对显式提供 `management.paper_analysis` 的重点论文生成，可包含：
+
+- `research_problem`、`background_motivation`、`method`；
+- `experiments`、`contributions`、`limitations`；
+- `related_work`、`future_work`、`assessment`、`quality_score`。
+
+renderer 只渲染实际存在的可信字段，不生成空章节内容，不把摘要或 annotation 自动冒充全文分析。human 区面向“我的理解、研究启发、与我的课题关系、待验证问题”；既有 Vault 的旧 human 区必须原样保留。
 
 ## 9. 当前验收标准
 

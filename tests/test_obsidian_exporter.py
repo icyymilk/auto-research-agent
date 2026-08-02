@@ -145,7 +145,7 @@ def test_export_rejects_duplicate_note_paths(tmp_path: Path):
         export_obsidian_vault(records, tmp_path)
 
 
-def test_paper_note_has_zotlit_compatible_frontmatter_and_annotations(tmp_path: Path):
+def test_paper_note_has_zotlit_frontmatter_and_compact_reading_card(tmp_path: Path):
     record = _record()
     record.fact.update(
         {
@@ -187,6 +187,24 @@ def test_paper_note_has_zotlit_compatible_frontmatter_and_annotations(tmp_path: 
                     "tags": [],
                     "zotero_uri": "zotero://open-pdf/library/items/PDF1?page=2&annotation=ANN1",
                 },
+                *[
+                    {
+                        "key": f"ANN{index}",
+                        "attachment_key": "PDF1",
+                        "type": "highlight",
+                        "text": f"Raw highlight {index}",
+                        "comment": f"Reader comment {index}",
+                        "color": "#ffd400",
+                        "page_label": str(index),
+                        "sort_index": f"{index:05d}",
+                        "tags": [],
+                        "zotero_uri": (
+                            "zotero://open-pdf/library/items/"
+                            f"PDF1?page={index}&annotation=ANN{index}"
+                        ),
+                    }
+                    for index in range(3, 8)
+                ],
             ],
         }
     )
@@ -203,11 +221,56 @@ def test_paper_note_has_zotlit_compatible_frontmatter_and_annotations(tmp_path: 
     assert frontmatter["zoteroSelectURI"] == "zotero://select/library/items/ABCD1234"
     assert frontmatter["tags"] == ["agent debugging", "automatic-keyword"]
     assert frontmatter["zotero-collections"] == ["Research/Methods"]
+    assert frontmatter["note_type"] == "paper-reading-card"
+    assert frontmatter["analysis_status"] == "reading-card"
+    assert frontmatter["annotation_count"] == 7
+    assert frontmatter["annotation_comment_count"] == 7
 
-    assert "## Zotero Annotations" in note
-    assert note.index("第 2 页") < note.index("第 10 页")
-    assert "> Verified quotation\n> with two lines." in note
-    assert "> [!note] 批注" in note
+    assert "## 研究阅读卡片" in note
+    assert "## 阅读批注概览" in note
+    assert "共 7 条" in note
+    assert "highlight 6" in note
+    assert "note 1" in note
+    assert "### 人工批注精选" in note
+    assert "Important" in note
+    assert "Second thought" in note
+    assert "Reader comment 5" in note
+    assert "Reader comment 6" not in note
+    assert "Reader comment 7" not in note
+    assert "Verified quotation" not in note
+    assert "Raw highlight 3" not in note
     assert "[在 Zotero PDF 中打开](zotero://open-pdf/library/items/PDF1?page=2&annotation=ANN1)" in note
-    assert "^zotero-ann-ann1" in note
+    assert "^zotero-ann-ann1" not in note
     assert "<p>A Zotero note.</p>" in note
+    assert "## 深度分析" in note
+    assert "待深度分析" in note
+    assert "## 我的理解" in note
+    assert "## 与我的课题关系" in note
+
+
+def test_paper_note_renders_structured_deep_analysis_without_inventing_sections(
+    tmp_path: Path,
+):
+    record = _record()
+    record.management["paper_analysis"] = {
+        "status": "analyzed",
+        "research_problem": "如何让科研工作流保持可验证？",
+        "method": "使用证据边界和增量同步。",
+        "contributions": ["建立事实与建议分层。", "保护人工笔记。"],
+        "limitations": ["尚未解析 PDF 全文。"],
+        "quality_score": "8.2/10",
+    }
+
+    export_obsidian_vault([record], tmp_path)
+
+    note = (tmp_path / "10 文献" / "zotero-ABCD1234.md").read_text(encoding="utf-8")
+    frontmatter = yaml.safe_load(note.split("---", 2)[1])
+    assert frontmatter["analysis_status"] == "analyzed"
+    assert frontmatter["quality_score"] == "8.2/10"
+    assert "### 核心研究问题" in note
+    assert "如何让科研工作流保持可验证？" in note
+    assert "### 方法概述" in note
+    assert "### 主要贡献" in note
+    assert "- 建立事实与建议分层。" in note
+    assert "### 局限性" in note
+    assert "### 实验结果" not in note
