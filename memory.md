@@ -51,6 +51,7 @@
 | D022 | completed-active | manifest v1 与安全增量同步已实现 |
 | D023 | active | main 稳定发布、feat/* 新阶段开发 |
 | D024 | completed-active | Pyzotero 本地只读 adapter 与 ZotLit/annotations 阶段 3 已实现 |
+| D025 | completed-active | annotation 改为全局查询并按 attachment `parentItem` 建索引 |
 
 ## 4. 已稳定的项目原则
 
@@ -86,7 +87,8 @@
 | 2026-08-02 | 建立 v1.0.0、CHANGELOG 和 main/feat 分支治理 | active |
 | 2026-08-02 | 完成 Pyzotero 本地只读接入、ZotLit frontmatter 和 annotations 阶段 3 | completed-active |
 | 2026-08-02 | 首次 Local API 连接被拒；启动 Zotero 后复测成功 | resolved-environment |
-| 2026-08-02 | 启动 Zotero 后完成 9 篇真实文献到隔离测试 Vault 的首次端到端验收 | completed-with-coverage-gap |
+| 2026-08-02 | 启动 Zotero 后完成 9 篇真实文献到隔离测试 Vault 的首次端到端验收 | completed-with-manual-tag-gap |
+| 2026-08-02 | 修复 `children(PDF)` 导致的 annotation 漏抓，24 条真实标注完成定向复验 | resolved-verified |
 
 ## 6. 当前可验证状态
 

@@ -389,6 +389,7 @@ Zotero 7 Local API
 
 - 默认使用本地 user library `0`，可显式指定 library type/id、collection key 和 limit。
 - 只读取 top-level bibliographic items、collections、child notes、attachments 和 attachment annotations。
+- annotation 不依赖 `children(PDF)`；先收集本轮 attachment key，再单次分页查询 `items(itemType="annotation")`，只按 `parentItem` 关联本轮附件，避免漏抓与跨文献污染。
 - 不直接读取 Zotero SQLite，不在阶段 3 写入 Zotero。
 - Zotero creators 保留 `creatorType`；事实字段的 `field_sources` 使用 `zotero:<field>`。
 - manual tags 作为已确认 topic，automatic tags 只进入 tags，不创建 MOC 或 Canvas。

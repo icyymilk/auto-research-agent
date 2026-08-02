@@ -4,26 +4,23 @@
 
 ## 推荐阅读顺序
 
-1. [主会话交接文档](../HANDOFF.md)
-2. [项目问题定义](../problem.md)
+1. [Agent 项目工作规约](../AGENTS.md)
+2. [主会话交接文档](../HANDOFF.md)
 3. [目标 Spec](../spec.md)
-4. [项目记忆与决策索引](../memory.md)
-5. [决策 JSONL 日志](decisions.jsonl)
-6. [Mac 本地开发环境说明](mac-dev-environment.md)
-7. [历史 MVP 实现计划](plans/2026-07-23-zotero-literature-system.md)
-8. [Obsidian 阶段 1 实施计划](plans/2026-08-01-obsidian-vault-phase-1.md)
-9. [Obsidian 阶段 2 实施计划](plans/2026-08-02-obsidian-incremental-sync-phase-2.md)
-10. [Pyzotero / ZotLit 阶段 3 实施计划](plans/2026-08-02-pyzotero-zotlit-phase-3.md)
-11. [首次真实 Zotero 端到端验收](reports/2026-08-02-zotero-e2e-acceptance.md)
-12. [开源生态调研](research/2026-08-01-open-source-literature-landscape.md)
-13. [第 3 周讲义问题诊断与改造范式](../第3周_讲义问题诊断与改造范式.md)
-14. [第 3 周讲义 v4 详细版](../第3周_讲义_Debug_Test_Diff与人工判断.v4-detailed.md)
-15. [第 3 周讲义 v3](../第3周_讲义_Debug_Test_Diff与人工判断.v3-before-test-harness.md)
+4. [项目问题定义](../problem.md)
+5. [项目记忆与决策索引](../memory.md)
+6. [决策 JSONL 日志](decisions.jsonl)
+7. [Mac 本地开发环境说明](mac-dev-environment.md)
+8. [当前 annotation 索引修复计划](plans/2026-08-02-zotero-annotation-index-fix.md)
+9. [Pyzotero / ZotLit 阶段 3 实施计划](plans/2026-08-02-pyzotero-zotlit-phase-3.md)
+10. [首次真实 Zotero 端到端验收](reports/2026-08-02-zotero-e2e-acceptance.md)
+11. [开源生态调研](research/2026-08-01-open-source-literature-landscape.md)
 
 ## 项目定义类文档
 
 | 文档 | 作用 | 状态 |
 |---|---|---|
+| [AGENTS.md](../AGENTS.md) | 规定基于外部项目文档开工、实施、验收和完工回写的强制流程 | 最新 |
 | [problem.md](../problem.md) | 定义为什么做这个项目、解决什么用户问题和教学问题 | 已确认 |
 | [spec.md](../spec.md) | 定义输入、输出、字段映射、模块和验收标准 | 已确认 |
 | [HANDOFF.md](../HANDOFF.md) | 给主会话接手的当前状态、约束和下一步 | 最新 |
@@ -42,7 +39,8 @@
 | [docs/plans/2026-08-01-obsidian-vault-phase-1.md](plans/2026-08-01-obsidian-vault-phase-1.md) | Obsidian Markdown、MOC、JSON Canvas 阶段 1 | 已实施 |
 | [docs/plans/2026-08-02-obsidian-incremental-sync-phase-2.md](plans/2026-08-02-obsidian-incremental-sync-phase-2.md) | Obsidian manifest、dry-run、合并与冲突阶段 2 | 已实施 |
 | [docs/plans/2026-08-02-pyzotero-zotlit-phase-3.md](plans/2026-08-02-pyzotero-zotlit-phase-3.md) | Pyzotero 本地 API、ZotLit frontmatter 与 annotations 阶段 3 | 已实施 |
-| [docs/reports/2026-08-02-zotero-e2e-acceptance.md](reports/2026-08-02-zotero-e2e-acceptance.md) | 9 篇真实 Zotero 文献到隔离测试 Vault 的首次端到端验收证据 | 已通过，annotations/topics 待真实样本补测 |
+| [docs/plans/2026-08-02-zotero-annotation-index-fix.md](plans/2026-08-02-zotero-annotation-index-fix.md) | 修复 Local API annotation 索引并定向回归真实标注 | 已实施 |
+| [docs/reports/2026-08-02-zotero-e2e-acceptance.md](reports/2026-08-02-zotero-e2e-acceptance.md) | 9 篇真实 Zotero 文献及 annotation 修复后的定向端到端验收证据 | 已通过，manual tag 待补测 |
 | [docs/research/2026-08-01-open-source-literature-landscape.md](research/2026-08-01-open-source-literature-landscape.md) | GitHub 开源生态、复用和许可证策略 | 已完成 |
 
 ## 讲义与教学材料
@@ -94,6 +92,7 @@
 
 ## 文档维护规则
 
+- 所有 Agent 必须先遵守 [AGENTS.md](../AGENTS.md)；开工基于文档，完工回写文档。
 - 新增需求、范围或验收标准: 优先更新 [spec.md](../spec.md)。
 - 新增背景、用户痛点或教学目标: 优先更新 [problem.md](../problem.md)。
 - 新增开发环境、依赖或密钥配置: 更新 [docs/mac-dev-environment.md](mac-dev-environment.md)。

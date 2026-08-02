@@ -10,6 +10,11 @@
 - `zotero-lit-local-sync` / `python -m zotero_lit.zotero_obsidian_sync` 默认 dry-run CLI。
 - Zotero collections、manual/automatic tags、attachments、child notes 和 PDF annotations 映射。
 - ZotLit 常用 frontmatter 兼容别名、annotation PDF 深链和稳定 Obsidian block id。
+- 根目录 `AGENTS.md` 外部项目文档工作规约，要求开工读取、完工回写。
+
+### Fixed
+
+- Zotero Local API annotation 不再依赖 `children(PDF)`；改为单次查询并按 attachment `parentItem` 建索引，修复真实 PDF 标注漏抓。
 
 ### Safety
 

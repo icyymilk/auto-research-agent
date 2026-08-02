@@ -22,7 +22,7 @@
 - stale 只报告、不删除；add/update 使用原子替换。
 - Pyzotero 1.x 只读读取 Zotero 7 Local API。
 - 已核对 Pyzotero 使用 Blue Oak Model License 1.0.0；项目仅依赖调用，未复制源码。
-- 读取 collections、attachments、child notes 和 attachment annotations。
+- 读取 collections、attachments、child notes；annotation 通过全局 `itemType=annotation` 查询后按 attachment `parentItem` 建索引。
 - manual tags 可作为确认主题，automatic tags 不进入主题图。
 - 文献笔记兼容 ZotLit 常用 frontmatter，并生成 annotation PDF 深链与稳定 block id。
 - `zotero_obsidian_sync` 默认 dry-run，`--apply` 才写 Vault；阶段 3 不写 Zotero。
@@ -34,7 +34,7 @@
 - 保持 ZotLit frontmatter 兼容，未来插件化优先上游贡献或 MIT fork。
 - 不复制 GPL/AGPL 项目代码进入核心。
 
-阶段 3 已完成，首次真实端到端验收也已通过：9 篇真实文献、13 个附件和 4 条 child notes 已同步到隔离测试 Vault；首次 apply 11 add，二次 apply 11 skip，人工区保留，generated 区篡改产生 conflict 并整轮零写入。真实样本没有 manual tags 和 PDF annotations，因此 topic MOC/Canvas 与非空 annotation 仍需补充真实数据验收。详细证据见 `docs/reports/2026-08-02-zotero-e2e-acceptance.md`。
+阶段 3 已完成，首次真实端到端验收也已通过：9 篇真实文献、13 个附件和 4 条 child notes 已同步到隔离测试 Vault；首次 apply 11 add，二次 apply 11 skip，人工区保留，generated 区篡改产生 conflict 并整轮零写入。后续发现旧 adapter 依赖 `children(PDF)` 导致 annotation 漏抓，现已改为单次查询 annotation 并按 `parentItem` 建索引；带标注文献的定向复验成功读取 24 条 annotation（19 highlight、5 text），24 个页码、PDF 深链和稳定 block id 均进入隔离 Vault。当前仅 manual tag → topic MOC/Canvas 仍缺真实数据验收。详细证据见 `docs/reports/2026-08-02-zotero-e2e-acceptance.md`。
 
 Git 治理：
 
@@ -110,7 +110,7 @@ Git 治理：
 - HTML evidence dashboard 已支持 warning code 筛选、creator 类型展示、CSV column mapping 和 row format warnings 展示。
 - External resolver 骨架:Crossref DOI 查询,显式 `--resolve-external` 开启,request/response 日志进入 `evidence.json`,候选结果进入 `external_candidates`。
 - Zotero sync CLI:从 `records.normalized.json` 生成 `zotero.write_plan.json`;默认 dry-run,真实写入必须 `--sync-zotero --confirm-write`。
-- Pyzotero 本地只读 adapter：读取 Zotero 7 top-level items、collections、attachments、notes 和 PDF annotations。
+- Pyzotero 本地只读 adapter：读取 Zotero 7 top-level items、collections、attachments、notes，并单次查询 PDF annotations 后按 `parentItem` 关联。
 - ZotLit 兼容 Obsidian frontmatter、annotation 深链和稳定 block id。
 - Zotero Local API → Obsidian 默认 dry-run CLI：`python -m zotero_lit.zotero_obsidian_sync --vault <vault>`。
 - 第三讲 bad diff 练习。
@@ -333,7 +333,7 @@ fact / management / warnings / field_sources / decisions / ai_suggestions
 
 建议下一位 agent 优先做:
 
-1. 给至少一篇 Zotero 测试文献增加 manual tag 和 PDF annotation，再补做 topic MOC/Canvas 与非空 annotation 的真实验收。
+1. 给至少一篇 Zotero 测试文献增加 manual tag，再补做 topic MOC/Canvas 的真实验收。
 2. 增加更多 Zotero 条目类型专用字段映射:
    - `Num Pages`
    - `Number Of Volumes`
@@ -352,6 +352,8 @@ fact / management / warnings / field_sources / decisions / ai_suggestions
 
 ## 8. 文档维护规则
 
+所有 Agent 先遵守 [AGENTS.md](AGENTS.md)，以仓库文档作为跨会话项目记忆；每次开工必须读取文档，完工必须回写受影响文档。
+
 如果你改变项目方向或完成关键阶段:
 
 - 更新 [HANDOFF.md](HANDOFF.md): 当前事实、下一步、验收命令。
@@ -369,7 +371,7 @@ id, date, status, decision, context, rationale, supersedes, overturned_by, histo
 ## 9. 可直接复制给下一位 Agent 的提示词
 
 ```text
-请先阅读 HANDOFF.md、docs/INDEX.md、spec.md、memory.md 和 docs/decisions.jsonl。
+请先阅读 AGENTS.md，再按 docs/INDEX.md 的顺序阅读 HANDOFF.md、spec.md、problem.md、memory.md、docs/decisions.jsonl 和当前任务计划。
 
 当前项目是 Zotero → Obsidian 科研知识系统。真实 Zotero CSV `我的文库.csv` 已能只读构建到 `dist_real/`；阶段 3 已完成 Pyzotero Zotero 7 Local API 只读 adapter、ZotLit frontmatter 和 annotations，测试当前 55 passed。第三讲材料仅作为历史和工程实践资产。
 

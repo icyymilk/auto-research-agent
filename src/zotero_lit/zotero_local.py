@@ -13,6 +13,8 @@ CHILD_ITEM_TYPES = {"attachment", "note", "annotation"}
 
 
 class ZoteroReadClient(Protocol):
+    def items(self, **kwargs: Any) -> Any: ...
+
     def top(self, **kwargs: Any) -> Any: ...
 
     def collection_items_top(self, collection: str, **kwargs: Any) -> Any: ...
@@ -76,7 +78,10 @@ def _fetch_local_records(
     top_items = list(query) if limit is not None else list(zotero.everything(query))
 
     collection_names = _collection_names(zotero)
-    records: list[RawRecord] = []
+    prepared_items: list[
+        tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]]]
+    ] = []
+    attachment_keys: set[str] = set()
     attachment_count = 0
     note_count = 0
     annotation_count = 0
@@ -107,23 +112,27 @@ def _fetch_local_records(
             for child in children
             if _data(child).get("itemType") == "note"
         ]
-        annotations = [
-            _annotation(child, attachment_key=str(_data(child).get("parentItem") or ""))
-            for child in children
-            if _data(child).get("itemType") == "annotation"
-        ]
-        for attachment in attachments:
-            attachment_key = str(attachment.get("key") or "")
-            if not attachment_key:
-                continue
-            annotations.extend(
-                _annotation(child, attachment_key=attachment_key)
-                for child in _children(zotero, attachment_key)
-                if _data(child).get("itemType") == "annotation"
-            )
-
         attachments.sort(key=lambda value: str(value.get("key") or ""))
         notes.sort(key=lambda value: str(value.get("key") or ""))
+        attachment_keys.update(
+            str(attachment.get("key"))
+            for attachment in attachments
+            if attachment.get("key")
+        )
+        prepared_items.append((item_data, attachments, notes))
+
+    annotations_by_attachment = _annotation_index(zotero, attachment_keys)
+    records: list[RawRecord] = []
+    for item_data, attachments, notes in prepared_items:
+        key = str(item_data.get("key") or "")
+        annotations = [
+            annotation
+            for attachment in attachments
+            for annotation in annotations_by_attachment.get(
+                str(attachment.get("key") or ""),
+                [],
+            )
+        ]
         annotations.sort(key=_annotation_sort_key)
         raw_data = _bibliographic_data(
             item_data,
@@ -160,6 +169,29 @@ def _fetch_local_records(
             "collection": collection,
         },
     )
+
+
+def _annotation_index(
+    zotero: ZoteroReadClient,
+    attachment_keys: set[str],
+) -> dict[str, list[dict[str, Any]]]:
+    if not attachment_keys:
+        return {}
+
+    indexed: dict[str, list[dict[str, Any]]] = {}
+    annotations = zotero.everything(zotero.items(itemType="annotation"))
+    for item in annotations:
+        data = _data(item)
+        parent_item = str(data.get("parentItem") or "")
+        if parent_item not in attachment_keys:
+            continue
+        indexed.setdefault(parent_item, []).append(
+            _annotation(item, attachment_key=parent_item)
+        )
+
+    for values in indexed.values():
+        values.sort(key=_annotation_sort_key)
+    return indexed
 
 
 def _make_local_client(library_id: str | int, library_type: str) -> ZoteroReadClient:

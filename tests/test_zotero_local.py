@@ -8,6 +8,7 @@ from zotero_lit.zotero_local import fetch_local_records
 class FakeZotero:
     def __init__(self) -> None:
         self.children_calls: list[str] = []
+        self.items_calls: list[dict[str, str]] = []
 
     def top(self, **kwargs):
         assert kwargs == {}
@@ -26,6 +27,11 @@ class FakeZotero:
         assert kwargs == {}
         self.children_calls.append(item)
         return f"children:{item}"
+
+    def items(self, **kwargs):
+        self.items_calls.append(kwargs)
+        assert kwargs == {"itemType": "annotation"}
+        return "annotations-query"
 
     def everything(self, query):
         return {
@@ -55,7 +61,7 @@ class FakeZotero:
                     }
                 },
             ],
-            "children:PDF1": [
+            "annotations-query": [
                 {
                     "data": {
                         "key": "ANN2",
@@ -83,6 +89,19 @@ class FakeZotero:
                         "annotationPageLabel": "2",
                         "annotationSortIndex": "00002|000001|00000",
                         "annotationPosition": '{"pageIndex":1}',
+                        "tags": [],
+                    }
+                },
+                {
+                    "data": {
+                        "key": "UNRELATED",
+                        "itemType": "annotation",
+                        "parentItem": "OTHERPDF",
+                        "annotationType": "highlight",
+                        "annotationText": "Must not be attached to PAPER1",
+                        "annotationComment": "",
+                        "annotationPageLabel": "1",
+                        "annotationSortIndex": "00001|000001|00000",
                         "tags": [],
                     }
                 },
@@ -132,7 +151,8 @@ def test_fetches_local_items_children_and_annotations_deterministically():
     result = fetch_local_records(client=client)
 
     assert [record.data["zotero_key"] for record in result.records] == ["PAPER1", "PAPER2"]
-    assert client.children_calls == ["PAPER1", "PDF1", "PAPER2"]
+    assert client.children_calls == ["PAPER1", "PAPER2"]
+    assert client.items_calls == [{"itemType": "annotation"}]
     assert result.summary == {
         "items": 2,
         "attachments": 1,
