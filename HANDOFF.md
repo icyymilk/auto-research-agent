@@ -42,6 +42,19 @@
 
 文献文件名现与论文标题对齐。非法文件名/Obsidian 链接字符会转换为 `-`，stem 同时限制为 120 字符和 200 UTF-8 字节；清理后同名时才追加 Zotero Key 或 record id。同步器新增安全 move：优先用 frontmatter Zotero Key 匹配身份，无 Key 时回退 record id；先验证旧 managed hash 和 ownership marker，原子写入新路径后才移除旧路径。47 篇真实测试 Vault 已从旧 `zotero-KEY.md` 迁移为标题文件名，结果为 47 move、2 update、0 conflict、0 stale；旧命名为 0，Canvas 断链为 0，human 区保留，二次 dry-run 49 skip。
 
+frontmatter 重复属性已经修复：新笔记只写 `zotero-key` 和
+`zoteroSelectURI`，同步器仍兼容读取旧 `zotero_key`。47 篇隔离测试
+Vault 完成 47 update、0 conflict；复验 `zotero_key`/`zotero_uri` 均为
+0，human marker 为 47，二次 dry-run 49 skip。
+
+阶段 4 已完成本地实现：可按 Zotero Key 选择单篇重点论文，解析 attachment
+或 `~/Zotero/storage` 中的 PDF，提取全文、文本哈希和嵌入图片，并按模型
+返回页码渲染关键图表页；DeepSeek OpenAI-compatible `/chat/completions`
+使用 JSON Output，再通过 Pydantic 验证 paper-analyze 契约与五维评分。
+默认只做 source-check，`--run-api` 才付费调用，`--apply` 才写 Vault。
+真实目标论文本地检查为 35 页、111762 个文本字符；API 尚未调用，因为发送
+全文到第三方端点需要用户在知悉外传风险后明确授权。
+
 Git 治理：
 
 - `main` 对应稳定 `v1.0.0` 基线。
@@ -60,7 +73,9 @@ Git 治理：
   → 用真实测试和 Diff 作为讲义素材
 ```
 
-当前不是 Web App, 不接真实 LLM, 默认不联网查询 Crossref, 不解析 PDF 正文。Zotero 7 Local API 仅只读；Zotero Web API 写入仍需双重显式确认。核心原则是:
+当前不是 Web App；默认不联网查询 Crossref。阶段 4 仅对显式选择的单篇论文
+允许本地 PDF 解析和 DeepSeek compatible 分析，并具有独立的 API/写入门禁。
+Zotero Local API 仍只读；Zotero Web API 写入仍需双重显式确认。核心原则是:
 
 > CSV / Zotero 中已有事实字段优先。缺失就是缺失。AI 或程序不得编造事实字段。
 
@@ -172,7 +187,7 @@ conda run -n zotero-lit python -m pytest
 最新已知测试结果:
 
 ```text
-63 passed
+72 passed
 ```
 
 真实 CSV 构建已通过:
@@ -317,7 +332,7 @@ fact / management / warnings / field_sources / decisions / ai_suggestions
 - 当前不联网确认 DOI 是否真实存在。
 - 当前 external resolver 只有显式开关才联网,不在默认验证中启用。
 - 当前不会检查 DOI 与标题是否匹配。
-- 当前不会解析 PDF 首页或正文。
+- 默认同步不会解析 PDF；单篇 `paper_analyze` source-check 会本地解析全文。
 - 当前支持只读 CSV/YAML 和 Pyzotero Zotero 7 Local API。
 - 当前不会写入真实 Zotero library。
 - 当前 `Manual Tags` 被映射为 `topics`;真实文库里许多条目没有 manual tags, 所以 `missing_topics=184` 是最大 warning 来源。
@@ -328,7 +343,7 @@ fact / management / warnings / field_sources / decisions / ai_suggestions
 禁区:
 
 - 不要修改 `我的文库.csv` 原始文件。
-- 不要接入真实 LLM, 除非用户明确要求。
+- 真实模型只允许走 D030 的单篇、显式 `--run-api`、schema 验证和事实隔离边界。
 - 不要向真实 Zotero library 写入, 除非用户明确要求并通过既有双重确认。
 - 不要让 AI 或程序编造 DOI、摘要、作者、PDF 等事实字段。
 - 不要让 suggestion 覆盖 `fact`。
@@ -339,7 +354,8 @@ fact / management / warnings / field_sources / decisions / ai_suggestions
 
 建议下一位 agent 优先做:
 
-1. 为选中的重点论文实现 PDF 全文读取、图片提取和 `paper_analysis` 生成，完成 Level 2 真实验收。
+1. 在用户明确批准发送目标论文全文到 DeepSeek 后，完成一次
+   `--run-api --apply` Level 2 真实验收；检查图表页、LaTeX、评分和幂等性。
 2. 增加更多 Zotero 条目类型专用字段映射:
    - `Num Pages`
    - `Number Of Volumes`
@@ -379,17 +395,27 @@ id, date, status, decision, context, rationale, supersedes, overturned_by, histo
 ```text
 请先阅读 AGENTS.md，再按 docs/INDEX.md 的顺序阅读 HANDOFF.md、spec.md、problem.md、memory.md、docs/decisions.jsonl 和当前任务计划。
 
-当前项目是 Zotero → Obsidian 科研知识系统。真实 Zotero CSV `我的文库.csv` 已能只读构建到 `dist_real/`；阶段 3 已完成 Pyzotero Local API 只读 adapter、ZotLit frontmatter、annotation 聚合阅读卡片和标题文件名安全迁移，测试当前 63 passed。第三讲材料仅作为历史和工程实践资产。
+当前项目是 Zotero → Obsidian 科研知识系统。真实 Zotero CSV `我的文库.csv`
+已能只读构建到 `dist_real/`；阶段 3 已完成 Pyzotero Local API 只读
+adapter、ZotLit frontmatter、annotation 聚合阅读卡片和标题文件名安全迁移。
+阶段 4 已实现单篇 PDF source-check 与 DeepSeek compatible 分析边界，真实
+API 验收等待用户对论文全文外传的明确授权。测试当前 72 passed。第三讲材料
+仅作为历史和工程实践资产。
 
-不要修改 `我的文库.csv`。不要接入真实 LLM 或 PDF 解析。不要真实写入 Zotero,除非用户明确要求并使用 `--sync-zotero --confirm-write`。Crossref 只能通过显式 `--resolve-external` 开关调用,且请求/响应日志必须进入 evidence。不要让 suggestion 或 external resolver 覆盖 fact 字段。
+不要修改 `我的文库.csv`。PDF/真实模型仅允许按 D030 对用户显式选择的
+单篇论文执行；默认 source-check，只有 `--run-api` 才调用 DeepSeek
+compatible 端点，只有 `--apply` 才写 Vault。不要真实写入 Zotero,除非用户
+明确要求并使用 `--sync-zotero --confirm-write`。Crossref 只能通过显式
+`--resolve-external` 开关调用,且请求/响应日志必须进入 evidence。不要让
+suggestion、模型分析或 external resolver 覆盖 fact 字段。
 
 当前已完成 YAML/CSV loader、column mapping report、creator 类型映射、CSV bad cases、deterministic enhancement layer、本地 LLM advisor stub、CSL JSON/evidence/HTML/summary 输出。HTML evidence dashboard 已支持 warning code 筛选、creator 类型展示、CSV mapping 和 row format warnings 展示。External resolver 已有 Crossref DOI 查询骨架,默认关闭,显式 `--resolve-external` 时联网,请求/响应日志进入 evidence。Zotero sync 已支持 dry-run 写入计划和显式确认后的 Web API create item 请求。
 
 下一步优先:
-1. 先对真实 Zotero 7 文库运行 `--limit 3` dry-run smoke test。
+1. 获得用户对目标论文全文外传的明确授权后，完成阶段 4 单篇真实 API/Vault 验收。
 2. 评估增量 `since` 拉取、group library 和 stale 回收站。
 3. 增加会议、专利、法律、媒体类字段，或继续改进 HTML evidence dashboard。
-4. 后续再评估 external resolver 扩展、PDF 解析和真实 LLM。
+4. 后续再评估 external resolver 扩展。
 
 验收标准:
 conda run -n zotero-lit python -m pytest

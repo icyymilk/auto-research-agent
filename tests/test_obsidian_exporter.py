@@ -65,7 +65,13 @@ def test_export_creates_paper_note_topic_moc_and_canvases(tmp_path: Path):
     assert topic_canvas.exists()
 
     note = paper.read_text(encoding="utf-8")
-    assert "zotero_key: ABCD1234" in note
+    frontmatter = yaml.safe_load(note.split("---", 2)[1])
+    assert frontmatter["zotero-key"] == "ABCD1234"
+    assert frontmatter["zoteroSelectURI"] == (
+        "zotero://select/library/items/ABCD1234"
+    )
+    assert "zotero_key" not in frontmatter
+    assert "zotero_uri" not in frontmatter
     assert "zotero://select/library/items/ABCD1234" in note
     assert "[[20 主题/agent debugging|agent debugging]]" in note
     assert "<!-- zotero-lit:generated:start -->" in note
@@ -335,6 +341,15 @@ def test_paper_note_renders_structured_deep_analysis_without_inventing_sections(
             "writing_quality": {"score": 8, "reason": "表达清晰。"},
             "practical_value": {"score": 8, "reason": "可以直接使用。"},
         },
+        "figures": [
+            {
+                "page": 3,
+                "title": "Figure 1",
+                "caption": r"目标函数 \(L(\theta)\)。",
+                "relevance": "展示核心方法。",
+                "asset": "90 资源/ABCD1234/page-003.png",
+            }
+        ],
     }
 
     export_obsidian_vault([record], tmp_path)
@@ -365,5 +380,8 @@ def test_paper_note_renders_structured_deep_analysis_without_inventing_sections(
     assert "| 实验充分性 | 8/10 | 覆盖关键路径。 |" in note
     assert "| 写作质量 | 8/10 | 表达清晰。 |" in note
     assert "| 实用性 | 8/10 | 可以直接使用。 |" in note
+    assert "## 关键图表" in note
+    assert "![[90 资源/ABCD1234/page-003.png]]" in note
+    assert r"目标函数 $L(\theta)$。" in note
     assert "## 相关论文" in note
     assert "## 外部资源" in note

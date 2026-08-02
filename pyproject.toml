@@ -11,11 +11,17 @@ dependencies = [
   "pyyaml",
   "jinja2",
   "pyzotero>=1.13,<2",
+  "openai>=2,<3",
+  "pydantic>=2,<3",
+  "python-dotenv>=1,<2",
+  "pypdf>=5,<7",
+  "pymupdf>=1.25,<2",
 ]
 
 [project.scripts]
 zotero-lit-obsidian = "zotero_lit.obsidian_sync:main"
 zotero-lit-local-sync = "zotero_lit.zotero_obsidian_sync:main"
+zotero-lit-analyze = "zotero_lit.paper_analyze:main"
 
 [project.optional-dependencies]
 dev = [

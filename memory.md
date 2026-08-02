@@ -28,7 +28,7 @@
 | id | 状态 | 摘要 |
 |---|---|---|
 | D001 | active | 第一阶段采用本地 CLI pipeline, 不做 Web App |
-| D002 | active | 当前不接真实 LLM / PDF 解析 / Zotero API;Crossref 仅允许显式 resolver 开关 |
+| D002 | superseded | MVP 不接真实 LLM/PDF 的阶段限制已被 D030 的单篇显式分析边界替代 |
 | D003 | active | `我的文库.csv` 是真实 Zotero baseline / gold-ish sample |
 | D004 | superseded | 五产物限制已被 Obsidian 目录产品替代 |
 | D005 | active | spec 同时保留概念层和实现层数据结构映射 |
@@ -55,13 +55,16 @@
 | D026 | completed-active | Obsidian 改为阅读卡片 + 重点论文深度分析的两级笔记 |
 | D027 | completed-active | 对齐 paper-analyze 模板、五维评分、LaTeX 与合法 tags；人工 comment 不进入笔记 |
 | D028 | completed-active | 文献文件名对齐论文标题，并通过稳定身份执行 human-safe move |
+| D029 | completed-active | frontmatter 只写一套 ZotLit Zotero Key/URI，旧字段继续兼容读取 |
+| D030 | active | 单篇本地 PDF 证据 + DeepSeek compatible 分析阶段 4；真实外传待明确授权 |
 
 ## 4. 已稳定的项目原则
 
 - 本地优先,先可演示、可测试、可复现。
 - 缺失就是缺失,不能为了页面完整而编造。
 - CSV / Zotero 中已有事实字段优先, suggestion 不覆盖事实字段。
-- LLM 输出只能进入 `ai_suggestions` 或 evidence。
+- 通用建议型 LLM 输出只能进入 `ai_suggestions` 或 evidence；经全文、schema
+  和显式单篇门禁验证的重点论文分析可进入 `management.paper_analysis`。
 - Zotero 写入、覆盖、删除、合并必须人工确认。
 - 第三讲材料要从真实命令、测试、Diff、summary/evidence 中取例子。
 - 教学材料不再决定产品范围。
@@ -96,6 +99,8 @@
 | 2026-08-02 | 参考 paper-analyze 将逐条 annotation 镜像改为两级科研笔记；47 篇测试 Vault 完成迁移 | completed-verified |
 | 2026-08-02 | 修复 Obsidian 空格 tag、HTML/LaTeX、人工 comment 和 paper-analyze 五维评分一致性 | completed-verified |
 | 2026-08-02 | 47 篇测试 Vault 从 Zotero Key 文件名安全迁移为论文标题，Canvas 与 human 区复验通过 | completed-verified |
+| 2026-08-02 | 47 篇测试 Vault 移除重复 Zotero Key/URI，二次 dry-run 49 skip | completed-verified |
+| 2026-08-02 | 阶段 4 完成本地 PDF/图片证据与 DeepSeek compatible JSON 分析实现；真实目标论文 35 页 source-check 通过 | implemented-awaiting-api-approval |
 
 ## 6. 当前可验证状态
 
@@ -109,7 +114,7 @@ conda run -n zotero-lit python -m zotero_lit.build 我的文库.csv --out dist_r
 最新测试结果：
 
 ```text
-63 passed
+72 passed
 ```
 
 真实 CSV build 摘要:
@@ -146,5 +151,5 @@ conda run -n zotero-lit python -m zotero_lit.build 我的文库.csv --out dist_r
 - HTML evidence dashboard 是否进入下一阶段, 加入组合筛选、record detail、field_sources / ai_suggestions 展示。
 - 是否优先扩展 arXiv fallback resolver,再做 Semantic Scholar、OpenAlex resolver,以及 candidate promote / manual confirmation 流程。
 - 是否实现 Zotero PDF attachment 上传和 collection key 映射。
-- 未来 PDF / 真实 LLM 接入时, 如何保持当前 evidence 边界。
+- DeepSeek 真实单篇分析完成后，如何评审图表选择质量、公式和评分稳定性。
 - 是否为 group library、超大文库和增量 `since` 同步增加真实库性能测试。

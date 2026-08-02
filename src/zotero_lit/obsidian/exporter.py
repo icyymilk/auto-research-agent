@@ -157,7 +157,6 @@ def _render_paper_note(record: NormalizedRecord) -> str:
     )
     frontmatter: dict[str, Any] = {
         "id": record.id,
-        "zotero_key": zotero_key,
         "zotero-key": zotero_key,
         "citekey": citation_key,
         "title": title,
@@ -182,7 +181,6 @@ def _render_paper_note(record: NormalizedRecord) -> str:
     if isinstance(paper_analysis, dict) and paper_analysis.get("quality_score"):
         frontmatter["quality_score"] = paper_analysis["quality_score"]
     if zotero_key:
-        frontmatter["zotero_uri"] = zotero_uri
         frontmatter["zoteroSelectURI"] = zotero_uri
 
     source_notes = _render_source_notes(record.management.get("notes"))
@@ -382,6 +380,7 @@ def _render_paper_analysis(analysis: Any) -> list[str]:
         "未来工作建议",
         (("", analysis.get("future_work")),),
     )
+    _append_figure_section(lines, analysis.get("figures"))
 
     assessment = analysis.get("assessment")
     scores = analysis.get("scores")
@@ -423,6 +422,34 @@ def _render_paper_analysis(analysis: Any) -> list[str]:
             "",
         ]
     return lines
+
+
+def _append_figure_section(lines: list[str], figures: Any) -> None:
+    if not isinstance(figures, list):
+        return
+    available = [figure for figure in figures if isinstance(figure, dict)]
+    if not available:
+        return
+    lines.extend(["## 关键图表", ""])
+    for index, figure in enumerate(available, start=1):
+        title = _single_line(
+            str(figure.get("title") or f"关键图表 {index}")
+        )
+        lines.extend([f"### {title}", ""])
+        asset = str(figure.get("asset") or "").strip()
+        if asset:
+            lines.extend([f"![[{asset}]]", ""])
+        if figure.get("page"):
+            lines.append(f"- PDF 页码：{figure['page']}")
+        if figure.get("caption"):
+            lines.append(
+                f"- 图注：{_format_obsidian_markdown(str(figure['caption']))}"
+            )
+        if figure.get("relevance"):
+            lines.append(
+                f"- 研究意义：{_format_obsidian_markdown(str(figure['relevance']))}"
+            )
+        lines.append("")
 
 
 def _render_analysis_value(value: Any) -> list[str]:

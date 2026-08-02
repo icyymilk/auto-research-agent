@@ -33,4 +33,8 @@ dist_*/
 outputs/
 .env
 .env.*
+!.env.example
 *.log
+
+# 本地 PDF/模型分析证据与测试 Vault
+.zotero-lit/

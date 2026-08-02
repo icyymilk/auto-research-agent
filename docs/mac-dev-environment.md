@@ -77,6 +77,11 @@ conda deactivate
 | `pytest` | 本地测试和 CI 验证 | MVP 必需 |
 | `jinja2` | 渲染 HTML review page | MVP 建议 |
 | `pyzotero>=1.13,<2` | Zotero 7 Local API 只读 adapter | 阶段 3 必需 |
+| `openai>=2,<3` | 调用 DeepSeek OpenAI-compatible 端点 | 阶段 4 必需 |
+| `pydantic>=2,<3` | 严格验证 `paper_analysis` JSON | 阶段 4 必需 |
+| `python-dotenv>=1,<2` | 从本地 `.env` 加载 API 配置 | 阶段 4 必需 |
+| `pypdf>=5,<7` | 提取 PDF 全文与页码证据 | 阶段 4 必需 |
+| `pymupdf>=1.25,<2` | 提取图片并渲染关键图表页 | 阶段 4 必需 |
 
 安装:
 
@@ -99,6 +104,22 @@ python -m pip install -e .
 ```
 
 这样 `src/` 布局下的 CLI 才能用下面的形式运行。
+
+阶段 4 使用 DeepSeek 的 OpenAI-compatible API。复制模板：
+
+```bash
+cp .env.example .env
+```
+
+然后只在本机编辑项目根目录 `.env`：
+
+```dotenv
+DEEPSEEK_API_KEY=你的真实密钥
+OPENAI_BASE_URL=https://api.deepseek.com
+OPENAI_MODEL=deepseek-v4-pro
+```
+
+`.env` 已被 Git 忽略；不要把真实密钥提交、粘贴到聊天或写进命令历史。
 
 YAML smoke test:
 
@@ -210,6 +231,24 @@ python -m zotero_lit.zotero_obsidian_sync \
 ```
 
 需要保持 Zotero 7 正在运行，并在“设置 → 高级”中允许本机其他应用通信。首次审查输出计划，不加 `--apply`。
+
+单篇重点论文 PDF source-check（不调用 API、不写 Vault）：
+
+```bash
+python -m zotero_lit.paper_analyze \
+  --vault "/path/to/Research Vault" \
+  --zotero-key "ZOTERO_ITEM_KEY"
+```
+
+确认来源无误后，显式调用兼容 API 并写入隔离 Vault：
+
+```bash
+python -m zotero_lit.paper_analyze \
+  --vault "/path/to/Research Vault" \
+  --zotero-key "ZOTERO_ITEM_KEY" \
+  --run-api \
+  --apply
+```
 
 预期输出:
 

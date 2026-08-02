@@ -21,6 +21,8 @@
 15. [Pyzotero / ZotLit 阶段 3 实施计划](plans/2026-08-02-pyzotero-zotlit-phase-3.md)
 16. [首次真实 Zotero 端到端验收](reports/2026-08-02-zotero-e2e-acceptance.md)
 17. [开源生态调研](research/2026-08-01-open-source-literature-landscape.md)
+18. [阶段 4 PDF 与 DeepSeek 分析计划](plans/2026-08-02-openai-paper-analysis-phase-4.md)
+19. [阶段 4 PDF source-check 验收](reports/2026-08-02-phase-4-pdf-source-check.md)
 
 ## 项目定义类文档
 
@@ -53,6 +55,8 @@
 | [docs/plans/2026-08-02-two-tier-paper-notes-implementation.md](plans/2026-08-02-two-tier-paper-notes-implementation.md) | annotation 聚合、paper_analysis 契约和真实 Vault 迁移 | 已实施 |
 | [docs/plans/2026-08-02-paper-analyze-template-fidelity.md](plans/2026-08-02-paper-analyze-template-fidelity.md) | 合法 tags、HTML/LaTeX、无人工 comment 和五维评分一致性 | 已实施 |
 | [docs/plans/2026-08-02-title-based-paper-filenames-design.md](plans/2026-08-02-title-based-paper-filenames-design.md) | 标题文件名、同名消歧与 human 区安全迁移 | 已实施 |
+| [docs/plans/2026-08-02-openai-paper-analysis-phase-4.md](plans/2026-08-02-openai-paper-analysis-phase-4.md) | 单篇 PDF 证据、DeepSeek compatible JSON 分析与双门禁 | 实施中，真实 API 待授权 |
+| [docs/reports/2026-08-02-phase-4-pdf-source-check.md](reports/2026-08-02-phase-4-pdf-source-check.md) | 重复 frontmatter 迁移与真实目标 PDF source-check | 本地通过，真实 API 待授权 |
 | [docs/research/2026-08-01-open-source-literature-landscape.md](research/2026-08-01-open-source-literature-landscape.md) | GitHub 开源生态、复用和许可证策略 | 已完成 |
 
 ## 讲义与教学材料

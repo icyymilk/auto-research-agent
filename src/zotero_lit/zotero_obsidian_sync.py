@@ -9,6 +9,7 @@ from .classifier import classify_record, load_topic_map
 from .enhancer import enhance_records
 from .normalizer import normalize_record
 from .obsidian import sync_obsidian_vault
+from .paper_analysis import hydrate_cached_analyses
 from .validator import has_errors
 from .zotero_local import LocalZoteroError, fetch_local_records
 
@@ -34,6 +35,7 @@ def sync_local_library(
         for raw in fetched.records
     ]
     records = enhance_records(records)
+    hydrate_cached_analyses(records, vault)
     plan = sync_obsidian_vault(records, vault, apply=apply)
     error_records = sum(has_errors(record.warnings) for record in records)
     warning_count = sum(len(record.warnings) for record in records)

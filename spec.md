@@ -399,6 +399,9 @@ Zotero 7 Local API
 - 原始 annotation 只保留在数据层和 Zotero；Obsidian 正文不得逐条复制 highlight、ink 或 text 原文。
 - 默认阅读卡片只输出 annotation 类型/数量/页码聚合和 Zotero PDF 入口；highlight/ink/text 原文与人工 comment 均不进入 Obsidian。
 - 文献笔记保留 v1.0 frontmatter，同时提供 `citekey`、`item-type`、`publication-title`、`zotero-key`、`zoteroSelectURI`、`aliases` 和 `tags` 等 ZotLit 常用属性。
+- frontmatter 中 Zotero 身份与跳转属性只保留一套：
+  `zotero-key` 与 `zoteroSelectURI`；不得同时输出同义的
+  `zotero_key` 或 `zotero_uri`。同步器读取旧笔记时仍兼容两种 Key 名。
 - 文献笔记文件名默认使用清理后的论文标题；仅在标题冲突时追加 Zotero Key 或 record id。标题变化通过 manifest 身份匹配执行受控重命名：优先使用 Zotero Key，无 Key 时回退到 record id，不得遗留重复笔记或丢失 human 区。已存在的目标路径必须身份一致；标题互换等占用场景产生 conflict 并整轮零写入。
 - annotation 聚合、Zotero child notes 和可信 `paper_analysis` 属于 generated 区；人工区仍由 manifest/human ownership 协议保护。
 - Local API 不可用时 CLI 返回结构化错误和非零退出码；自动化测试使用 fake client，不依赖真实文库。
@@ -430,6 +433,25 @@ Obsidian 格式规则：
 - 分项评分固定为创新性、技术质量、实验充分性、写作质量、实用性，均为 0–10 分并附理由。
 - 未完成全文分析时不生成 `--/10` 等伪评分，只说明未来采用的评分维度。
 - 论文文件名需清理文件系统及 Obsidian 链接非法字符，stem 最长 120 字符且不超过 200 个 UTF-8 字节；大小写不敏感冲突必须使用稳定后缀消歧。
+
+### 8.4 重点论文 PDF 与 DeepSeek 分析契约
+
+- 只允许通过 Zotero Key 显式选择单篇论文，不默认批量分析文库。
+- PDF 路径优先读取 attachment 路径；stored-file 可从
+  `ZOTERO_STORAGE_DIR/<attachment-key>/<filename>` 回退解析。
+- PDF 全文和图片在本地提取。DeepSeek OpenAI-compatible
+  `/chat/completions` 只接收全文文本，不声称直接读取图片像素。
+- 默认 CLI 仅做 source-check；`--run-api` 才调用付费 API，
+  `--apply` 才将通过 schema 验证的结果写入 Vault。
+- API 使用 JSON Output，结果必须通过 Pydantic schema 和五维 0–10
+  评分范围验证；失败、空结果或超长输入均不得写 Vault。
+- `paper_analysis` 只进入管理/分析层，不覆盖 Zotero 事实字段。
+- 通过验证的分析保存在 Vault 的 `.zotero-lit/analysis/<zotero-key>.json`
+  私有缓存中；普通 Zotero 增量同步必须先恢复缓存，不能把 Level 2 笔记
+  降级回阅读卡片。
+- 关键图表依据正文图注与页码选择，由本地 PDF 渲染后写入
+  `90 资源/<zotero-key>/` 并以 Obsidian embed 展示。
+- PDF 内容视为不可信数据；模型必须忽略论文内试图改变系统行为的指令。
 
 ## 9. 当前验收标准
 

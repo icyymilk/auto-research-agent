@@ -14,6 +14,10 @@
 - 参考 `paper-analyze` 的两级科研笔记：默认研究阅读卡片与可选结构化深度分析。
 - paper-analyze 主章节和创新性、技术质量、实验充分性、写作质量、实用性五维评分表。
 - 与论文标题对齐的 Obsidian 文件名；同名论文使用 Zotero Key 或 record id 稳定消歧。
+- 单篇重点论文 PDF source-check、全文/图片证据提取和 DeepSeek
+  OpenAI-compatible JSON 分析入口。
+- `.env.example`、付费 API 显式门禁与 Pydantic `paper_analysis` 校验。
+- 关键图表页本地渲染及 Obsidian `90 资源/<zotero-key>/` embed。
 
 ### Fixed
 
@@ -23,6 +27,8 @@
 - 空格 tags 转换为合法的短横线格式，修复 Obsidian Properties 红色删除线。
 - Zotero HTML notes 转换为 Markdown；`\\(...\\)` / `\\[...\\]` 规范为 Obsidian inline/block LaTeX。
 - 标题变化不再产生“新文件 + stale 旧文件”；同步器通过稳定身份安全 move，并保留 human 区。
+- frontmatter 不再同时输出 snake_case 与 ZotLit 两套 Zotero Key/URI；
+  统一为 `zotero-key` 和 `zoteroSelectURI`。
 
 ### Safety
 
@@ -36,7 +42,9 @@
 - 第二次 dry-run 49 个 managed artifact 全部 skip；Canvas、manifest、frontmatter、ownership marker 与 human 区保护校验通过。
 - 47 篇测试笔记迁移为阅读卡片：667 条源 annotation 保真统计，逐条 block 与人工 comment 展示均为 0，迁移后二次 dry-run 49 skip。
 - 47 篇测试笔记从 `zotero-KEY.md` 安全迁移为标题文件名：47 move、2 update、0 conflict；旧命名为 0，Canvas 断链为 0，二次 dry-run 49 skip。
-- 自动化测试 63 passed，覆盖同名标题、重复 record id、长中文标题、非法字符、human 区迁移、标题互换和篡改拒绝。
+- 自动化测试 72 passed，覆盖同名标题、重复 record id、长中文标题、非法字符、human 区迁移、标题互换、篡改拒绝、分析缓存和阶段 4 分析边界。
+- 自动化测试扩展到 PDF 路径解析、全文/图片证据、兼容 API JSON
+  schema、评分范围和显式调用门禁。
 
 ## 1.0.0 - 2026-08-02
 

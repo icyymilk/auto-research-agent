@@ -9,3 +9,8 @@ dependencies:
       - pytest
       - jinja2
       - pyzotero>=1.13,<2
+      - openai>=2,<3
+      - pydantic>=2,<3
+      - python-dotenv>=1,<2
+      - pypdf>=5,<7
+      - pymupdf>=1.25,<2
