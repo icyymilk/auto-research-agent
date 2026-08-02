@@ -57,6 +57,10 @@ ZotLit 兼容的 `zotero-key` 与 `zoteroSelectURI`。
   只做学术分析。
 - JSON Output 先通过 Pydantic schema 验证，再转换为现有
   `management.paper_analysis` 契约。
+- API 返回的 usage 统计原样保存到 `source_evidence`，用于逐次核算输入、
+  输出与缓存 token 费用。
+- 图表标题要求保留论文原始 `Figure N` / `Table N` 标签；本地裁剪器按
+  caption block 和双栏坐标定位，避免整页回退。
 - 事实字段（DOI、作者、标题等）不由模型覆盖；模型输出只进入分析层。
 
 ### 4. 分析契约
@@ -119,4 +123,5 @@ ZotLit 兼容的 `zotero-key` 与 `zoteroSelectURI`。
 - [x] 实现默认 dry-run 的单篇分析 CLI。
 - [x] 完成 fake API 回归测试。
 - [x] 完成真实单篇 Level 2 验收。
+- [x] 完成第二篇 TRPO Flash 成本验收、usage 落盘与双栏图表复验。
 - [x] 更新 Spec、Decision、Memory、Handoff、Index、Changelog 和阶段性验收报告。

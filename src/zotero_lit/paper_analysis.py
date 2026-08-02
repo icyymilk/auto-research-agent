@@ -303,7 +303,11 @@ def render_figure_crops(
             if not 1 <= page_number <= len(document):
                 continue
             page = document[page_number - 1]
-            clip = _figure_clip(page, str(figure.get("title") or ""))
+            clip = _figure_clip(
+                page,
+                str(figure.get("title") or ""),
+                str(figure.get("caption") or ""),
+            )
             path = (
                 destination
                 / f"figure-{figure_index + 1:02d}-page-{page_number:03d}.png"
@@ -319,53 +323,107 @@ def render_figure_crops(
     return rendered
 
 
-def _figure_clip(page: Any, title: str) -> Any:
-    match = re.search(r"\bFigure\s*(\d+)\b", title, flags=re.IGNORECASE)
-    if not match:
-        return page.rect
-    number = match.group(1)
-    pattern = re.compile(
-        rf"\bFigure\s*{re.escape(number)}\s*[:.]",
+def _figure_clip(page: Any, title: str, caption: str = "") -> Any:
+    label = re.search(
+        r"\b(Figure|Table)\s*(\d+)\b",
+        f"{title}\n{caption}",
+        flags=re.IGNORECASE,
+    )
+    caption_pattern = re.compile(
+        r"\b(?:Figure|Table)\s*\d+\s*[:.]",
         flags=re.IGNORECASE,
     )
     caption_blocks = [
         block
         for block in page.get_text("blocks")
-        if pattern.search(str(block[4]))
+        if caption_pattern.match(str(block[4]).strip())
     ]
     if not caption_blocks:
         return page.rect
-    caption = min(
+    if label:
+        exact_pattern = re.compile(
+            rf"\b{re.escape(label.group(1))}\s*"
+            rf"{re.escape(label.group(2))}\s*[:.]",
+            flags=re.IGNORECASE,
+        )
+        exact = [
+            block
+            for block in caption_blocks
+            if exact_pattern.search(str(block[4]))
+        ]
+        if exact:
+            caption_blocks = exact
+    requested_tokens = {
+        token.casefold()
+        for token in re.findall(r"[A-Za-z][A-Za-z0-9-]{2,}", f"{title} {caption}")
+    }
+    selected_caption = max(
         caption_blocks,
         key=lambda block: (
-            0 if pattern.match(str(block[4]).strip()) else 1,
+            len(
+                requested_tokens
+                & {
+                    token.casefold()
+                    for token in re.findall(
+                        r"[A-Za-z][A-Za-z0-9-]{2,}",
+                        str(block[4]),
+                    )
+                }
+            ),
             block[1],
         ),
     )
-    caption_rect = pymupdf.Rect(*caption[:4])
+    caption_rect = pymupdf.Rect(*selected_caption[:4])
+    horizontal_margin = 10
+    column_rect = pymupdf.Rect(
+        max(page.rect.x0, caption_rect.x0 - horizontal_margin),
+        page.rect.y0,
+        min(page.rect.x1, caption_rect.x1 + horizontal_margin),
+        page.rect.y1,
+    )
+    maximum_graphic_width = (
+        page.rect.width
+        if len(caption_blocks) == 1
+        else column_rect.width * 1.75
+    )
     drawing_rects = [
         drawing["rect"]
         for drawing in page.get_drawings()
         if drawing.get("rect")
         and drawing["rect"].y1 <= caption_rect.y0 + 4
         and drawing["rect"].y1 >= caption_rect.y0 - page.rect.height * 0.45
+        and drawing["rect"].intersects(column_rect)
+        and drawing["rect"].width <= maximum_graphic_width
         and drawing["rect"].width > 5
         and drawing["rect"].height > 2
     ]
-    if drawing_rects:
-        bottom = max(rect.y1 for rect in drawing_rects)
+    image_rects = [
+        rect
+        for item in page.get_images(full=True)
+        for rect in page.get_image_rects(item)
+        if rect.y1 <= caption_rect.y0 + 4
+        and rect.y1 >= caption_rect.y0 - page.rect.height * 0.45
+        and rect.intersects(column_rect)
+    ]
+    graphic_rects = drawing_rects + image_rects
+    if graphic_rects:
+        bottom = max(rect.y1 for rect in graphic_rects)
         nearby = [
             rect
-            for rect in drawing_rects
+            for rect in graphic_rects
             if rect.y1 >= bottom - page.rect.height * 0.30
         ]
-        top = min(rect.y0 for rect in nearby) - 35
+        top = min(rect.y0 for rect in nearby) - 10
+        left = min(caption_rect.x0, *(rect.x0 for rect in nearby)) - 8
+        right = max(caption_rect.x1, *(rect.x1 for rect in nearby)) + 8
     else:
         top = caption_rect.y0 - page.rect.height * 0.24
+        left = column_rect.x0
+        right = column_rect.x1
     return pymupdf.Rect(
-        max(page.rect.x0, page.rect.x0 + 36),
+        max(page.rect.x0, left),
         max(page.rect.y0, top),
-        min(page.rect.x1, page.rect.x1 - 36),
+        min(page.rect.x1, right),
         min(page.rect.y1, caption_rect.y1 + 8),
     )
 
@@ -492,7 +550,7 @@ def generate_compatible_analysis(
     client: OpenAICompatibleClient | None = None,
     model: str | None = None,
     max_input_characters: int = DEFAULT_MAX_INPUT_CHARACTERS,
-) -> tuple[dict[str, Any], dict[str, str]]:
+) -> tuple[dict[str, Any], dict[str, Any]]:
     api_key = os.environ.get("DEEPSEEK_API_KEY") or os.environ.get(
         "OPENAI_API_KEY"
     )
@@ -540,13 +598,19 @@ def generate_compatible_analysis(
             raise PaperAnalysisError("模型未返回可验证的结构化分析。")
         parsed = PaperAnalysisResponse.model_validate(json.loads(content))
         analysis = parsed.to_management()
-        evidence = {
+        source_evidence: dict[str, Any] = {
             "provider": "deepseek-openai-compatible",
             "model": selected_model,
             "response_id": str(getattr(response, "id", "") or ""),
         }
-        analysis["source_evidence"] = evidence
-        return analysis, evidence
+        usage = getattr(response, "usage", None)
+        if usage is not None:
+            if hasattr(usage, "model_dump"):
+                usage = usage.model_dump(exclude_none=True)
+            if isinstance(usage, dict):
+                source_evidence["usage"] = dict(usage)
+        analysis["source_evidence"] = source_evidence
+        return analysis, source_evidence
     except PaperAnalysisError:
         raise
     except Exception as error:
@@ -588,6 +652,8 @@ def _analysis_prompt(record: NormalizedRecord) -> str:
         "不要包含 $ 或 $$ 分隔符，并准确给出 PDF 页码与解释。"
         "若论文至少有两个实质图表，应选择 2–6 个覆盖方法、主要结果和关键"
         "消融的图表页，避免只选择一张。"
+        "图表 title 必须以论文原始标签开头，例如 Figure 3 或 Table 1，"
+        "随后再写中文标题，以便从双栏 PDF 精确定位图注。"
         "你只能依据图注和正文描述选择图表，不得声称看到了图片像素。"
         "相关论文和外部资源只列出论文正文明确提及且可识别的项目。"
         f"\n\nJSON schema：{json.dumps(PaperAnalysisResponse.model_json_schema(), ensure_ascii=False)}"

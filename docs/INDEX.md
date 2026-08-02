@@ -56,7 +56,7 @@
 | [docs/plans/2026-08-02-paper-analyze-template-fidelity.md](plans/2026-08-02-paper-analyze-template-fidelity.md) | 合法 tags、HTML/LaTeX、无人工 comment 和五维评分一致性 | 已实施 |
 | [docs/plans/2026-08-02-title-based-paper-filenames-design.md](plans/2026-08-02-title-based-paper-filenames-design.md) | 标题文件名、同名消歧与 human 区安全迁移 | 已实施 |
 | [docs/plans/2026-08-02-openai-paper-analysis-phase-4.md](plans/2026-08-02-openai-paper-analysis-phase-4.md) | 单篇 PDF 证据、DeepSeek compatible JSON 分析与双门禁 | 已实施 |
-| [docs/reports/2026-08-02-phase-4-deepseek-acceptance.md](reports/2026-08-02-phase-4-deepseek-acceptance.md) | frontmatter 迁移、真实 PDF 与 DeepSeek Flash Level 2 验收 | 已通过 |
+| [docs/reports/2026-08-02-phase-4-deepseek-acceptance.md](reports/2026-08-02-phase-4-deepseek-acceptance.md) | frontmatter 迁移、两篇真实 PDF、Flash 用量成本与 Level 2 验收 | 已通过，2026-08-03 补充 |
 | [docs/research/2026-08-01-open-source-literature-landscape.md](research/2026-08-01-open-source-literature-landscape.md) | GitHub 开源生态、复用和许可证策略 | 已完成 |
 
 ## 讲义与教学材料

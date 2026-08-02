@@ -57,6 +57,7 @@
 | D028 | completed-active | 文献文件名对齐论文标题，并通过稳定身份执行 human-safe move |
 | D029 | completed-active | frontmatter 只写一套 ZotLit Zotero Key/URI，旧字段继续兼容读取 |
 | D030 | completed-active | 单篇本地 PDF 证据 + DeepSeek Flash 分析阶段 4 已真实验收 |
+| D031 | completed-active | 付费分析保存 API usage；Figure/Table 双栏裁剪不得以整页截图通过验收 |
 
 ## 4. 已稳定的项目原则
 
@@ -101,6 +102,7 @@
 | 2026-08-02 | 47 篇测试 Vault 从 Zotero Key 文件名安全迁移为论文标题，Canvas 与 human 区复验通过 | completed-verified |
 | 2026-08-02 | 47 篇测试 Vault 移除重复 Zotero Key/URI，二次 dry-run 49 skip | completed-verified |
 | 2026-08-02 | 阶段 4 完成 DeepSeek Flash 真实单篇分析：6 个公式、6 个裁剪图表、8.4/10，二次同步 186 skip | completed-verified |
+| 2026-08-03 | 第二篇 TRPO Flash 成本验收：22,597 tokens、约 0.032122 元；修复双栏 PDF 整页截图回退，4 张图表目检通过 | completed-verified |
 
 ## 6. 当前可验证状态
 
@@ -114,7 +116,7 @@ conda run -n zotero-lit python -m zotero_lit.build 我的文库.csv --out dist_r
 最新测试结果：
 
 ```text
-74 passed
+75 passed
 ```
 
 真实 CSV build 摘要:

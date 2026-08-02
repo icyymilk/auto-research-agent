@@ -445,6 +445,8 @@ Obsidian 格式规则：
   `--apply` 才将通过 schema 验证的结果写入 Vault。
 - API 使用 JSON Output，结果必须通过 Pydantic schema 和五维 0–10
   评分范围验证；失败、空结果或超长输入均不得写 Vault。
+- API 响应中的输入、输出、总 token 以及缓存命中/未命中 token（端点提供时）
+  必须原样进入 `source_evidence.usage` 和私有分析缓存，供成本审计使用。
 - `paper_analysis` 只进入管理/分析层，不覆盖 Zotero 事实字段。
 - 通过验证的分析保存在 Vault 的 `.zotero-lit/analysis/<zotero-key>.json`
   私有缓存中；普通 Zotero 增量同步必须先恢复缓存，不能把 Level 2 笔记
@@ -457,7 +459,9 @@ Obsidian 格式规则：
 - 深度分析包含 `key_equations[]`，每项记录页码、标题、LaTeX 本体和解释；
   renderer 必须输出独立 `$$...$$`，不得放入代码块。
 - 关键图表优先按 Figure 编号与图注位置裁剪，不使用整页截图；同页多个
-  Figure 必须生成不同资源，embed 统一使用 `|800` 宽度。
+  Figure 必须生成不同资源，Table 与双栏 caption 也必须定位到对应栏位；
+  模型图表标题应保留原始 `Figure N` / `Table N` 标签，embed 统一使用
+  `|800` 宽度。
 - 单篇分析同步以现有 manifest 中的文献身份为范围，并加入所选论文；
   不得因为读取完整 Zotero 文库而意外扩容已有 Vault。
 

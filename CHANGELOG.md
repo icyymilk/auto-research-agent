@@ -20,6 +20,8 @@
 - 关键图表页本地渲染及 Obsidian `90 资源/<zotero-key>/` embed。
 - 关键公式结构化提取与原生 Obsidian block LaTeX 渲染。
 - 基于 Figure 图注的矢量 PDF 图表裁剪，同页多图分别生成 800px embed。
+- DeepSeek API usage 审计：输入、输出、总 token 与缓存命中/未命中 token
+  写入 `source_evidence` 和 Vault 私有缓存。
 
 ### Fixed
 
@@ -33,6 +35,8 @@
   统一为 `zotero-key` 和 `zoteroSelectURI`。
 - 单篇分析同步现在沿用 Vault manifest 范围，不再意外把完整 Zotero 文库
   扩容进已有 Vault。
+- 双栏 PDF 图表定位不再把正文中的 Figure/Table 引用误当图注；图表按原始
+  Figure/Table 标签和栏位裁剪，避免退化为整页截图。
 
 ### Safety
 
@@ -46,11 +50,13 @@
 - 第二次 dry-run 49 个 managed artifact 全部 skip；Canvas、manifest、frontmatter、ownership marker 与 human 区保护校验通过。
 - 47 篇测试笔记迁移为阅读卡片：667 条源 annotation 保真统计，逐条 block 与人工 comment 展示均为 0，迁移后二次 dry-run 49 skip。
 - 47 篇测试笔记从 `zotero-KEY.md` 安全迁移为标题文件名：47 move、2 update、0 conflict；旧命名为 0，Canvas 断链为 0，二次 dry-run 49 skip。
-- 自动化测试 74 passed，覆盖同名标题、重复 record id、长中文标题、非法字符、human 区迁移、标题互换、篡改拒绝、分析缓存、单篇范围和图表裁剪。
+- 自动化测试 75 passed，覆盖同名标题、重复 record id、长中文标题、非法字符、human 区迁移、标题互换、篡改拒绝、分析缓存、单篇范围和双栏图表裁剪。
 - 真实 Flash 分析生成 6 个 LaTeX 公式、6 个关键图表，最终评分 8.4/10；
   二次完整同步为 186 skip、0 conflict。
 - 自动化测试扩展到 PDF 路径解析、全文/图片证据、兼容 API JSON
   schema、评分范围和显式调用门禁。
+- 第二篇 TRPO Flash 真实验收使用 22,597 tokens，核算费用约 0.0321 元；
+  生成 6 个公式和 4 个精准裁剪图表，二次同步 186 skip、0 conflict。
 
 ## 1.0.0 - 2026-08-02
 

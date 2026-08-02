@@ -1,7 +1,7 @@
 # 阶段 4 PDF 与 DeepSeek Flash 分析验收报告
 
-日期：2026-08-02  
-状态：真实 DeepSeek Flash Level 2 验收通过
+日期：2026-08-02，2026-08-03 补充成本复验
+状态：两篇真实 DeepSeek Flash Level 2 验收通过
 
 ## 范围
 
@@ -114,3 +114,55 @@ human test text:   preserved
 
 自动化测试为 `74 passed`。PyMuPDF 仍产生 5 条上游 SWIG
 `DeprecationWarning`，不影响测试结果。
+
+## 第二篇 Flash 用量与成本复验
+
+用户再次明确授权发送《Trust region policy optimization》全文。发送前
+source-check 与最终结果：
+
+```text
+页数:                 9
+提取文本字符:         41910
+嵌入图片对象:         4
+model:                deepseek-v4-flash
+quality_score:        8.6/10
+key_equations:        6
+figure/table assets:  4
+```
+
+API usage 已直接从响应写入 `source_evidence.usage`：
+
+```text
+prompt tokens:             13072
+prompt cache hit tokens:       0
+prompt cache miss tokens:  13072
+completion tokens:          9525
+reasoning tokens:           6319
+total tokens:              22597
+```
+
+按 2026-08-03 DeepSeek V4 Flash 人民币单价计算：缓存未命中输入
+`1 元/百万 token`，缓存命中输入 `0.02 元/百万 token`，输出
+`2 元/百万 token`。本次费用为：
+
+```text
+input:   13072 / 1,000,000 × 1 元 = 0.013072 元
+output:   9525 / 1,000,000 × 2 元 = 0.019050 元
+total:                              0.032122 元
+```
+
+即约 `0.0321 元`，约 `3.21 分`。这是依据 API usage 与官方单价计算的
+单请求成本；账单最终扣费以 DeepSeek 控制台为准。
+
+视觉复验发现模型返回的中文图表标题未携带原始 Figure/Table 编号，旧定位器
+因此对双栏 PDF 回退为整页截图。修复后：
+
+- API prompt 要求标题保留原始 `Figure N` / `Table N`；
+- caption 候选只接受以 Figure/Table 开头的真实图注 block，不再误把正文
+  中的引用当图注；
+- 裁剪按图注所在栏位限制 drawing/image 范围；
+- 当前缓存依据 PDF 原始图注核对为 Figure 1、Figure 2、Figure 4、Table 1；
+- 4 张资源已重新生成并人工目检，不再包含整页正文。
+
+最终普通同步为 `1 update / 185 skip / 0 conflict`，第二次 dry-run 为
+`186 skip / 0 conflict / 0 stale`。自动化测试更新为 `75 passed`。

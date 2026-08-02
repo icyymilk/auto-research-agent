@@ -1,6 +1,6 @@
 # 主会话交接文档
 
-日期: 2026-08-02
+日期: 2026-08-03
 
 ## 2026-08-01 产品升级（优先阅读）
 
@@ -56,7 +56,16 @@ Vault 完成 47 update、0 conflict；复验 `zotero_key`/`zotero_uri` 均为
 `deepseek-v4-flash` 结果为 8.4/10、6 个关键公式和 6 个裁剪图表，所有
 embed 有效。测试 Vault 扩展为 184 篇后，二次同步 186 skip、0 conflict，
 human 验收文字保留。单篇入口曾意外同步完整文库，现已按 manifest 限定
-现有 Vault 范围；74 个自动化测试通过。详细证据见阶段 4 验收报告。
+现有 Vault 范围。
+
+2026-08-03 又完成《Trust region policy optimization》成本复验：9 页、
+41910 个文本字符，`deepseek-v4-flash` 使用 13072 个输入 token 和 9525
+个输出 token，缓存命中 0，总计 22597 tokens；按当日人民币单价核算约
+0.032122 元。结果为 8.6/10、6 个关键公式和 4 个图表。真实视觉验收发现
+旧定位器在中文图表标题缺少原始编号时会退化为整页截图，现已要求模型保留
+`Figure N` / `Table N`，并修复双栏 caption block 定位。4 张资源重新生成
+并人工目检；最终 dry-run 为 186 skip、0 conflict、0 stale。API usage 已
+写入私有分析缓存，75 个自动化测试通过。详细证据见阶段 4 验收报告。
 
 Git 治理：
 

@@ -170,6 +170,34 @@ def test_renders_caption_based_figure_crop_instead_of_full_page(tmp_path: Path):
     assert image.width > image.height
 
 
+def test_renders_selected_column_when_page_has_multiple_captions(tmp_path: Path):
+    pdf = tmp_path / "two-column-figures.pdf"
+    document = pymupdf.open()
+    page = document.new_page()
+    page.draw_rect(pymupdf.Rect(60, 100, 280, 260))
+    page.insert_text((60, 280), "Figure 3: Network architecture.")
+    page.draw_rect(pymupdf.Rect(330, 100, 550, 260))
+    page.insert_text((330, 290), "Figure 4: Learning curves.")
+    document.save(pdf)
+    document.close()
+
+    rendered = render_figure_crops(
+        pdf,
+        [
+            {
+                "page": 1,
+                "title": "运动任务学习曲线",
+                "caption": "主要实验结果。",
+            }
+        ],
+        tmp_path / "column-crops",
+    )
+
+    image = pymupdf.Pixmap(rendered[0])
+    assert image.width < 900
+    assert image.height < 700
+
+
 class _FakeCompletions:
     def __init__(self, payload: dict):
         self.payload = payload
@@ -179,6 +207,15 @@ class _FakeCompletions:
         self.kwargs = kwargs
         return SimpleNamespace(
             id="response-1",
+            usage=SimpleNamespace(
+                model_dump=lambda **_: {
+                    "prompt_tokens": 1_200,
+                    "prompt_cache_hit_tokens": 200,
+                    "prompt_cache_miss_tokens": 1_000,
+                    "completion_tokens": 300,
+                    "total_tokens": 1_500,
+                }
+            ),
             choices=[
                 SimpleNamespace(
                     message=SimpleNamespace(
@@ -211,6 +248,13 @@ def test_deepseek_compatible_json_is_validated_and_mapped(tmp_path: Path):
         "provider": "deepseek-openai-compatible",
         "model": "deepseek-test",
         "response_id": "response-1",
+        "usage": {
+            "prompt_tokens": 1_200,
+            "prompt_cache_hit_tokens": 200,
+            "prompt_cache_miss_tokens": 1_000,
+            "completion_tokens": 300,
+            "total_tokens": 1_500,
+        },
     }
     assert completions.kwargs["response_format"] == {"type": "json_object"}
     assert "Page 1" in completions.kwargs["messages"][1]["content"]
@@ -256,6 +300,7 @@ def test_validated_analysis_cache_survives_future_syncs(tmp_path: Path):
     analysis["source_evidence"] = {
         "provider": "deepseek-openai-compatible",
         "model": "deepseek-test",
+        "usage": {"total_tokens": 1_500},
     }
     vault = tmp_path / "Vault"
 
@@ -269,3 +314,4 @@ def test_validated_analysis_cache_survives_future_syncs(tmp_path: Path):
     assert restored["quality_score"] == "8.0/10"
     assert restored["figures"][0]["asset"].endswith("page-002.png")
     assert restored["source_evidence"]["model"] == "deepseek-test"
+    assert restored["source_evidence"]["usage"]["total_tokens"] == 1_500
