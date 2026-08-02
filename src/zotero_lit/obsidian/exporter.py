@@ -92,20 +92,42 @@ def _render_paper_note(record: NormalizedRecord) -> str:
     topics = [str(item["name"]) for item in record.management.get("topics", []) if item.get("name")]
     authors = [_creator_name(creator) for creator in fact.get("creators", [])]
     zotero_key = fact.get("zotero_key")
+    citation_key = fact.get("citation_key")
+    zotero_uri = f"zotero://select/library/items/{zotero_key}" if zotero_key else None
+    tag_names = [
+        str(tag.get("name"))
+        for tag in record.management.get("tags", [])
+        if tag.get("name")
+    ]
+    aliases = [title]
+    if citation_key:
+        aliases.insert(0, f"@{citation_key}")
     frontmatter: dict[str, Any] = {
         "id": record.id,
         "zotero_key": zotero_key,
+        "zotero-key": zotero_key,
+        "citekey": citation_key,
         "title": title,
+        "aliases": aliases,
         "authors": authors,
         "year": fact.get("year"),
         "doi": fact.get("doi"),
+        "url": fact.get("url"),
+        "item-type": fact.get("item_type"),
+        "publication-title": fact.get("publication_title"),
         "topics": [f"[[{TOPICS_DIR}/{topic}|{topic}]]" for topic in topics],
         "collections": record.management.get("collections", []),
+        "zotero-collections": record.management.get("zotero_collections", []),
+        "tags": tag_names,
         "source": "zotero-lit",
         "generated_by": "zotero-lit",
     }
     if zotero_key:
-        frontmatter["zotero_uri"] = f"zotero://select/library/items/{zotero_key}"
+        frontmatter["zotero_uri"] = zotero_uri
+        frontmatter["zoteroSelectURI"] = zotero_uri
+
+    source_notes = _render_source_notes(record.management.get("notes"))
+    annotation_lines = _render_annotations(record.management.get("annotations", []))
 
     lines = [
         "---",
@@ -130,8 +152,9 @@ def _render_paper_note(record: NormalizedRecord) -> str:
         "",
         "## 原始笔记",
         "",
-        str(record.management.get("notes") or "无"),
+        source_notes,
         "",
+        *annotation_lines,
         "## 整理证据",
         "",
         f"- Warning：{', '.join(warning.code for warning in record.warnings) if record.warnings else '无'}",
@@ -148,6 +171,73 @@ def _render_paper_note(record: NormalizedRecord) -> str:
         "",
     ]
     return "\n".join(lines)
+
+
+def _render_source_notes(notes: Any) -> str:
+    if not notes:
+        return "无"
+    if not isinstance(notes, list):
+        return str(notes)
+    rendered = [
+        str(note.get("html") or "").strip()
+        for note in notes
+        if isinstance(note, dict) and str(note.get("html") or "").strip()
+    ]
+    return "\n\n".join(rendered) if rendered else "无"
+
+
+def _render_annotations(annotations: list[dict[str, Any]]) -> list[str]:
+    lines = ["## Zotero Annotations", ""]
+    ordered = sorted(
+        annotations,
+        key=lambda annotation: (
+            str(annotation.get("sort_index") or ""),
+            str(annotation.get("key") or ""),
+        ),
+    )
+    if not ordered:
+        return [*lines, "无", ""]
+
+    for annotation in ordered:
+        page = annotation.get("page_label") or "未知"
+        annotation_type = annotation.get("type") or "annotation"
+        lines.extend([f"### 第 {page} 页 · {annotation_type}", ""])
+        text = str(annotation.get("text") or "").strip()
+        if text:
+            lines.extend(_blockquote(text))
+            lines.append("")
+        comment = str(annotation.get("comment") or "").strip()
+        if comment:
+            lines.extend(["> [!note] 批注", *_blockquote(comment)])
+            lines.append("")
+        metadata = []
+        if annotation.get("color"):
+            metadata.append(f"颜色 `{annotation['color']}`")
+        tags = [str(tag) for tag in annotation.get("tags", []) if str(tag).strip()]
+        if tags:
+            metadata.append(f"标签 {', '.join(tags)}")
+        if metadata:
+            lines.extend([f"- {'；'.join(metadata)}", ""])
+        if annotation.get("zotero_uri"):
+            lines.extend(
+                [
+                    f"- [在 Zotero PDF 中打开]({annotation['zotero_uri']})",
+                    "",
+                ]
+            )
+        lines.extend([f"^{_annotation_block_id(annotation)}", ""])
+    return lines
+
+
+def _blockquote(value: str) -> list[str]:
+    return [f"> {line}" if line else ">" for line in value.splitlines()]
+
+
+def _annotation_block_id(annotation: dict[str, Any]) -> str:
+    key = re.sub(r"[^a-zA-Z0-9-]", "-", str(annotation.get("key") or "").strip()).strip("-").lower()
+    if not key:
+        key = _stable_id(json.dumps(annotation, ensure_ascii=False, sort_keys=True))
+    return f"zotero-ann-{key}"
 
 
 def _render_topic_moc(

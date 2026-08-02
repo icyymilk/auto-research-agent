@@ -8,4 +8,4 @@ dependencies:
       - pyyaml
       - pytest
       - jinja2
-
+      - pyzotero>=1.13,<2

@@ -76,12 +76,13 @@ conda deactivate
 | `pyyaml` | 读取 YAML 输入和 topic map | MVP 必需 |
 | `pytest` | 本地测试和 CI 验证 | MVP 必需 |
 | `jinja2` | 渲染 HTML review page | MVP 建议 |
+| `pyzotero>=1.13,<2` | Zotero 7 Local API 只读 adapter | 阶段 3 必需 |
 
 安装:
 
 ```bash
 conda activate zotero-lit
-python -m pip install pyyaml pytest jinja2
+python -m pip install pyyaml pytest jinja2 "pyzotero>=1.13,<2"
 ```
 
 如果后续添加 `pyproject.toml`, 可以改成:
@@ -120,7 +121,6 @@ python -m zotero_lit.build 我的文库.csv --out dist_real
 |---|---|---|
 | `pydantic` | 更严格的数据模型和错误消息 | 输入模型复杂后 |
 | `requests` 或 `httpx` | DOI / Crossref / Zotero Web API | 接外部 API 时 |
-| `pyzotero` | Zotero API 封装 | 需要真实写入 Zotero 时 |
 | `pypdf` 或 `pdfplumber` | PDF 文本抽取 | 需要读取 PDF 正文时 |
 | `ruff` | lint / format check | 准备加入 CI 质量闸口时 |
 | `mypy` | 类型检查 | 模块边界稳定后 |
@@ -128,7 +128,7 @@ python -m zotero_lit.build 我的文库.csv --out dist_real
 推荐后续安装命令:
 
 ```bash
-python -m pip install pydantic httpx pyzotero pypdf ruff mypy
+python -m pip install pydantic httpx pypdf ruff mypy
 ```
 
 ## 6. 环境文件建议
@@ -146,6 +146,7 @@ dependencies:
       - pyyaml
       - pytest
       - jinja2
+      - pyzotero>=1.13,<2
 ```
 
 创建环境:
@@ -199,6 +200,16 @@ conda env update -f environment.yml --prune
 python -m zotero_lit.build examples/good/minimal.yaml --out dist
 python -m zotero_lit.build 我的文库.csv --out dist_real
 ```
+
+Zotero 7 Local API → Obsidian dry-run：
+
+```bash
+python -m zotero_lit.zotero_obsidian_sync \
+  --vault "/path/to/Research Vault" \
+  --limit 10
+```
+
+需要保持 Zotero 7 正在运行，并在“设置 → 高级”中允许本机其他应用通信。首次审查输出计划，不加 `--apply`。
 
 预期输出:
 

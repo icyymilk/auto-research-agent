@@ -10,10 +10,12 @@ requires-python = ">=3.12"
 dependencies = [
   "pyyaml",
   "jinja2",
+  "pyzotero>=1.13,<2",
 ]
 
 [project.scripts]
 zotero-lit-obsidian = "zotero_lit.obsidian_sync:main"
+zotero-lit-local-sync = "zotero_lit.zotero_obsidian_sync:main"
 
 [project.optional-dependencies]
 dev = [

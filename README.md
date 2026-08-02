@@ -5,7 +5,7 @@
 当前项目方向:
 
 ```text
-Zotero CSV / YAML
+Zotero 7 本地 API / Zotero CSV / YAML
   → 规范化与 evidence
   → Zotero-ready 输出
   → HTML 审查页
@@ -20,7 +20,7 @@ Zotero CSV / YAML
 - [spec.md](spec.md): 目标 spec。
 - [docs/mac-dev-environment.md](docs/mac-dev-environment.md): Mac / Conda 本地开发环境。
 
-当前 CLI pipeline 已可运行，支持真实 Zotero CSV 构建、evidence dashboard、external resolver 日志、Zotero dry-run/write plan，以及确定性的 Obsidian Vault 导出。
+当前 CLI pipeline 已可运行，支持 Pyzotero 只读接入 Zotero 7 本地 API、真实 Zotero CSV 构建、evidence dashboard、external resolver 日志、Zotero dry-run/write plan，以及确定性的 Obsidian Vault 导出。
 
 运行：
 
@@ -56,3 +56,15 @@ conda run -n zotero-lit python -m zotero_lit.obsidian_sync \
 ```
 
 同步器使用 `.zotero-lit/manifest.json` 识别程序管理内容。遇到任何 conflict 时，本轮 apply 零写入；stale 文件只报告、不删除。
+
+直接从 Zotero 7 同步时，先在 Zotero 的“设置 → 高级”中启用“允许此计算机上的其他应用程序与 Zotero 通信”，并保持 Zotero 正在运行。首次只做 dry-run：
+
+```bash
+conda run -n zotero-lit python -m zotero_lit.zotero_obsidian_sync \
+  --vault "/path/to/Research Vault" \
+  --limit 10
+```
+
+输出会列出 Pyzotero 读取的文献、附件、笔记、annotations 数量和 Obsidian `add/update/skip/conflict/stale` 计划。审查无误后再添加 `--apply`。可用 `--collection <Zotero collection key>` 限定集合。
+
+阶段 3 生成的文献笔记同时保留 v1.0 snake_case 属性，并增加 ZotLit 常用的 `citekey`、`item-type`、`publication-title`、`zotero-key`、`zoteroSelectURI`、`aliases`、`tags` 等 frontmatter。PDF annotations 位于 generated 区，人工笔记仍由 human 区保护。

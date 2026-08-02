@@ -4,7 +4,18 @@
 
 ## Unreleased
 
-暂无。
+### Added
+
+- Pyzotero 1.x 只读接入 Zotero 7 Local API。
+- `zotero-lit-local-sync` / `python -m zotero_lit.zotero_obsidian_sync` 默认 dry-run CLI。
+- Zotero collections、manual/automatic tags、attachments、child notes 和 PDF annotations 映射。
+- ZotLit 常用 frontmatter 兼容别名、annotation PDF 深链和稳定 Obsidian block id。
+
+### Safety
+
+- 本地 API adapter 只执行读取；阶段 3 不写 Zotero。
+- automatic tags 不进入主题 MOC/Canvas。
+- annotations 属于 generated 区，更新继续经过 manifest 冲突检测；human 区原样保留。
 
 ## 1.0.0 - 2026-08-02
 

@@ -16,7 +16,7 @@
 
 | 项目 | 价值 | 采用结论 |
 |---|---|---|
-| [Pyzotero](https://github.com/urschrei/pyzotero) | Python Zotero API、本地 API、notes、attachments、fulltext | 后续作为依赖 |
+| [Pyzotero](https://github.com/urschrei/pyzotero) | Python Zotero API、本地 API、notes、attachments、fulltext；Blue Oak Model License 1.0.0 | 阶段 3 已作为依赖引入，未复制源码 |
 | [JSON Canvas](https://github.com/obsidianmd/jsoncanvas) | MIT 开放 Canvas 格式 | 阶段 1 直接遵循 |
 | [ZotLit](https://github.com/PKM-er/obsidian-zotlit) | Zotero + Obsidian 双端集成，MIT | 保持 frontmatter 兼容，后续优先扩展 |
 | [Obsidian Zotero Integration](https://github.com/mgmeyers/obsidian-zotero-integration) | annotations、模板、persist 区域 | 借鉴协议，不复制 GPL 代码 |

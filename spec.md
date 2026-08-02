@@ -318,7 +318,7 @@ raw input
 - 已用小规模联网测试验证 Crossref 成功路径和 Crossref 404 失败路径;失败响应也记录 status/header/body preview。
 - Zotero sync 已支持 dry-run 写入计划和显式确认后的 Web API create item 请求。
 - summary 已输出 `decision_counts` 和 `ai_suggestion_counts`。
-- 当前测试覆盖增强层、LLM stub、creator 映射、CSV bad cases、HTML evidence dashboard、external resolver、Zotero sync、Obsidian exporter 和增量同步，最新已知结果为 `49 passed`。
+- 当前测试覆盖增强层、LLM stub、creator 映射、CSV bad cases、HTML evidence dashboard、external resolver、Zotero sync、Pyzotero 本地 adapter、ZotLit frontmatter/annotations、Obsidian exporter 和增量同步，最新已知结果为 `55 passed`。
 
 ## 8. Obsidian 阶段 1 输出契约
 
@@ -365,6 +365,39 @@ python -m zotero_lit.obsidian_sync records.normalized.json --vault <vault> --app
 - 数据源中消失的已管理文件标记为 stale，阶段 2 不自动删除。
 - add/update 使用同目录临时文件和原子替换；manifest 最后写入。
 - CLI 遇到 conflict 返回非零退出码。
+
+### 8.2 阶段 3 Zotero 7 本地 API 与 ZotLit 兼容契约
+
+本地同步入口：
+
+```bash
+python -m zotero_lit.zotero_obsidian_sync --vault <vault>
+python -m zotero_lit.zotero_obsidian_sync --vault <vault> --apply
+```
+
+数据流：
+
+```text
+Zotero 7 Local API
+  → Pyzotero read-only adapter
+  → RawRecord(source_format=zotero)
+  → normalizer / classifier / enhancer
+  → Obsidian sync plan
+```
+
+规则：
+
+- 默认使用本地 user library `0`，可显式指定 library type/id、collection key 和 limit。
+- 只读取 top-level bibliographic items、collections、child notes、attachments 和 attachment annotations。
+- 不直接读取 Zotero SQLite，不在阶段 3 写入 Zotero。
+- Zotero creators 保留 `creatorType`；事实字段的 `field_sources` 使用 `zotero:<field>`。
+- manual tags 作为已确认 topic，automatic tags 只进入 tags，不创建 MOC 或 Canvas。
+- Zotero 原集合名保存在 `management.zotero_collections`；规则生成集合继续保存在 `management.collections`，两者不混写。
+- annotation 保存 Zotero key、attachment key、类型、原文、评论、颜色、页码、位置、排序、tags 和 PDF 深链。
+- annotation 按 `annotationSortIndex + key` 确定性输出，并生成稳定 Obsidian block id。
+- 文献笔记保留 v1.0 frontmatter，同时提供 `citekey`、`item-type`、`publication-title`、`zotero-key`、`zoteroSelectURI`、`aliases` 和 `tags` 等 ZotLit 常用属性。
+- annotations 和 Zotero child notes 属于 generated 区；人工区仍由 manifest/human ownership 协议保护。
+- Local API 不可用时 CLI 返回结构化错误和非零退出码；自动化测试使用 fake client，不依赖真实文库。
 
 ## 9. 当前验收标准
 

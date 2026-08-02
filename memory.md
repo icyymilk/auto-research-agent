@@ -50,6 +50,7 @@
 | D021 | active | 组合式开源采用策略 |
 | D022 | completed-active | manifest v1 与安全增量同步已实现 |
 | D023 | active | main 稳定发布、feat/* 新阶段开发 |
+| D024 | completed-active | Pyzotero 本地只读 adapter 与 ZotLit/annotations 阶段 3 已实现 |
 
 ## 4. 已稳定的项目原则
 
@@ -83,6 +84,8 @@
 | 2026-08-01 | 实现 Obsidian 文献笔记、主题 MOC 和 Canvas 阶段 1 | completed-active |
 | 2026-08-02 | 实现 manifest、dry-run、人工区保护、冲突和 stale 检测 | completed-active |
 | 2026-08-02 | 建立 v1.0.0、CHANGELOG 和 main/feat 分支治理 | active |
+| 2026-08-02 | 完成 Pyzotero 本地只读接入、ZotLit frontmatter 和 annotations 阶段 3 | completed-active |
+| 2026-08-02 | 真实 Local API dry-run 已尝试；localhost 直连被拒，待 Zotero 7 启动并启用通信后复测 | open-environment |
 
 ## 6. 当前可验证状态
 
@@ -96,7 +99,7 @@ conda run -n zotero-lit python -m zotero_lit.build 我的文库.csv --out dist_r
 最新测试结果：
 
 ```text
-49 passed
+55 passed
 ```
 
 真实 CSV build 摘要:
@@ -127,8 +130,6 @@ conda run -n zotero-lit python -m zotero_lit.build 我的文库.csv --out dist_r
 
 ## 7. 后续开放问题
 
-- 何时采用 Pyzotero 读取本地 Zotero 7 API。
-- 如何兼容 ZotLit 常用 frontmatter 和 annotations 数据。
 - stale 文件的删除/归档是否需要独立确认计划和回收站。
 - manifest 损坏时如何提供备份恢复与重建审计。
 - 是否扩展更多 Zotero 条目类型专用字段,如会议、专利、法律、媒体类字段。
@@ -136,3 +137,4 @@ conda run -n zotero-lit python -m zotero_lit.build 我的文库.csv --out dist_r
 - 是否优先扩展 arXiv fallback resolver,再做 Semantic Scholar、OpenAlex resolver,以及 candidate promote / manual confirmation 流程。
 - 是否实现 Zotero PDF attachment 上传和 collection key 映射。
 - 未来 PDF / 真实 LLM 接入时, 如何保持当前 evidence 边界。
+- 是否为 group library、超大文库和增量 `since` 同步增加真实库性能测试。

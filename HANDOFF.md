@@ -6,7 +6,7 @@
 
 用户已明确项目不再以教程为目标，而是长期维护的 Zotero → Obsidian 科研知识系统。旧教学描述仅作为历史背景。
 
-阶段 1 和阶段 2 已完成：
+阶段 1、阶段 2 和阶段 3 已完成：
 
 - `build` 新增 `obsidian/` Vault 输出。
 - 每篇记录生成稳定 Markdown 文献笔记。
@@ -20,6 +20,12 @@
 - 自动区、frontmatter 或 ownership marker 被修改时产生 conflict。
 - 任意 conflict 会阻止整轮 apply。
 - stale 只报告、不删除；add/update 使用原子替换。
+- Pyzotero 1.x 只读读取 Zotero 7 Local API。
+- 已核对 Pyzotero 使用 Blue Oak Model License 1.0.0；项目仅依赖调用，未复制源码。
+- 读取 collections、attachments、child notes 和 attachment annotations。
+- manual tags 可作为确认主题，automatic tags 不进入主题图。
+- 文献笔记兼容 ZotLit 常用 frontmatter，并生成 annotation PDF 深链与稳定 block id。
+- `zotero_obsidian_sync` 默认 dry-run，`--apply` 才写 Vault；阶段 3 不写 Zotero。
 
 开源路线：
 
@@ -28,7 +34,7 @@
 - 保持 ZotLit frontmatter 兼容，未来插件化优先上游贡献或 MIT fork。
 - 不复制 GPL/AGPL 项目代码进入核心。
 
-当前下一步建议是阶段 3：采用 Pyzotero 读取 Zotero 7 本地 API，并兼容 ZotLit frontmatter/annotations。真实 Vault 首次使用前仍应先备份并审查 dry-run。
+阶段 3 已完成。已尝试真实 `--limit 3` dry-run；adapter 正确绕过 localhost 系统代理，但当前本机 `localhost:23119` 拒绝连接，说明 Zotero 7 未运行或 Local API 未启用。启动并启用后应再次 smoke test，再评估阶段 4：增量 `since` 拉取、group library、stale 回收站或 HTML 审查工作台。真实 Vault 首次使用前仍应先备份并审查 dry-run。
 
 Git 治理：
 
@@ -48,7 +54,7 @@ Git 治理：
   → 用真实测试和 Diff 作为讲义素材
 ```
 
-当前不是 Web App, 不接真实 LLM, 默认不联网查询 Crossref, 不解析 PDF 正文, 不写 Zotero API。核心原则是:
+当前不是 Web App, 不接真实 LLM, 默认不联网查询 Crossref, 不解析 PDF 正文。Zotero 7 Local API 仅只读；Zotero Web API 写入仍需双重显式确认。核心原则是:
 
 > CSV / Zotero 中已有事实字段优先。缺失就是缺失。AI 或程序不得编造事实字段。
 
@@ -104,6 +110,9 @@ Git 治理：
 - HTML evidence dashboard 已支持 warning code 筛选、creator 类型展示、CSV column mapping 和 row format warnings 展示。
 - External resolver 骨架:Crossref DOI 查询,显式 `--resolve-external` 开启,request/response 日志进入 `evidence.json`,候选结果进入 `external_candidates`。
 - Zotero sync CLI:从 `records.normalized.json` 生成 `zotero.write_plan.json`;默认 dry-run,真实写入必须 `--sync-zotero --confirm-write`。
+- Pyzotero 本地只读 adapter：读取 Zotero 7 top-level items、collections、attachments、notes 和 PDF annotations。
+- ZotLit 兼容 Obsidian frontmatter、annotation 深链和稳定 block id。
+- Zotero Local API → Obsidian 默认 dry-run CLI：`python -m zotero_lit.zotero_obsidian_sync --vault <vault>`。
 - 第三讲 bad diff 练习。
 
 已创建的关键代码:
@@ -121,6 +130,8 @@ Git 治理：
 - [src/zotero_lit/resolver.py](src/zotero_lit/resolver.py): external metadata resolver, 当前支持 Crossref DOI 查询骨架和网络日志。
 - [src/zotero_lit/zotero_sync.py](src/zotero_lit/zotero_sync.py): Zotero Web API dry-run/write CLI。
 - [src/zotero_lit/build.py](src/zotero_lit/build.py): CLI pipeline 入口。
+- [src/zotero_lit/zotero_local.py](src/zotero_lit/zotero_local.py): Pyzotero Local API 只读 adapter。
+- [src/zotero_lit/zotero_obsidian_sync.py](src/zotero_lit/zotero_obsidian_sync.py): 本地 Zotero → Obsidian 安全同步 CLI。
 
 样例和教学材料:
 
@@ -155,7 +166,7 @@ conda run -n zotero-lit python -m pytest
 最新已知测试结果:
 
 ```text
-49 passed
+55 passed
 ```
 
 真实 CSV 构建已通过:
@@ -301,7 +312,7 @@ fact / management / warnings / field_sources / decisions / ai_suggestions
 - 当前 external resolver 只有显式开关才联网,不在默认验证中启用。
 - 当前不会检查 DOI 与标题是否匹配。
 - 当前不会解析 PDF 首页或正文。
-- 当前默认只读 CSV/YAML；后续计划通过 Pyzotero 读取 Zotero 7 本地 API。
+- 当前支持只读 CSV/YAML 和 Pyzotero Zotero 7 Local API。
 - 当前不会写入真实 Zotero library。
 - 当前 `Manual Tags` 被映射为 `topics`;真实文库里许多条目没有 manual tags, 所以 `missing_topics=184` 是最大 warning 来源。
 - 当前 HTML evidence dashboard 已能展示 warning 筛选、creator 类型、CSV column mapping、row format warnings, 但还不是完整人工审查工作台。
@@ -312,7 +323,7 @@ fact / management / warnings / field_sources / decisions / ai_suggestions
 
 - 不要修改 `我的文库.csv` 原始文件。
 - 不要接入真实 LLM, 除非用户明确要求。
-- 不要接入真实 Zotero API, 除非用户明确要求。
+- 不要向真实 Zotero library 写入, 除非用户明确要求并通过既有双重确认。
 - 不要让 AI 或程序编造 DOI、摘要、作者、PDF 等事实字段。
 - 不要让 suggestion 覆盖 `fact`。
 - 不要让 external resolver 覆盖 `fact`;只能写 `external_candidates`、network logs、warning / summary。
@@ -322,16 +333,17 @@ fact / management / warnings / field_sources / decisions / ai_suggestions
 
 建议下一位 agent 优先做:
 
-1. 增加更多 Zotero 条目类型专用字段映射:
+1. 启动 Zotero 7 并启用 Local API 后，再做 `--limit 3` dry-run，验证真实 annotations 和 collection 行为；当前端口返回 connection refused。
+2. 增加更多 Zotero 条目类型专用字段映射:
    - `Num Pages`
    - `Number Of Volumes`
    - `Type`
    - 会议、专利、法律、媒体类字段。
-2. 继续改进 HTML evidence dashboard:
+3. 继续改进 HTML evidence dashboard:
    - 按 warning / error / collection 做组合筛选。
    - 增加 record detail 展开区。
    - 显示 field_sources / ai_suggestions 的更完整审查视图。
-3. 后续再考虑:
+4. 后续再考虑:
    - 扩展 external resolver:优先 arXiv fallback, 再考虑 Semantic Scholar、OpenAlex。
    - 设计 candidate promote / manual confirmation 流程。
    - Zotero PDF attachment 上传和 collection key 映射。
@@ -359,17 +371,17 @@ id, date, status, decision, context, rationale, supersedes, overturned_by, histo
 ```text
 请先阅读 HANDOFF.md、docs/INDEX.md、spec.md、memory.md 和 docs/decisions.jsonl。
 
-当前项目是 Zotero → Obsidian 科研知识系统。真实 Zotero CSV `我的文库.csv` 已能只读构建到 `dist_real/`，测试当前 49 passed。第三讲材料仅作为历史和工程实践资产。
+当前项目是 Zotero → Obsidian 科研知识系统。真实 Zotero CSV `我的文库.csv` 已能只读构建到 `dist_real/`；阶段 3 已完成 Pyzotero Zotero 7 Local API 只读 adapter、ZotLit frontmatter 和 annotations，测试当前 55 passed。第三讲材料仅作为历史和工程实践资产。
 
 不要修改 `我的文库.csv`。不要接入真实 LLM 或 PDF 解析。不要真实写入 Zotero,除非用户明确要求并使用 `--sync-zotero --confirm-write`。Crossref 只能通过显式 `--resolve-external` 开关调用,且请求/响应日志必须进入 evidence。不要让 suggestion 或 external resolver 覆盖 fact 字段。
 
 当前已完成 YAML/CSV loader、column mapping report、creator 类型映射、CSV bad cases、deterministic enhancement layer、本地 LLM advisor stub、CSL JSON/evidence/HTML/summary 输出。HTML evidence dashboard 已支持 warning code 筛选、creator 类型展示、CSV mapping 和 row format warnings 展示。External resolver 已有 Crossref DOI 查询骨架,默认关闭,显式 `--resolve-external` 时联网,请求/响应日志进入 evidence。Zotero sync 已支持 dry-run 写入计划和显式确认后的 Web API create item 请求。
 
 下一步优先:
-1. 增加更多 Zotero 条目类型专用字段映射, 如会议、专利、法律、媒体类字段。
-2. 继续改进 HTML evidence dashboard, 支持组合筛选、record detail、field_sources / ai_suggestions 展示。
-3. 扩展 external resolver:arXiv、Semantic Scholar、OpenAlex;设计 candidate promote / manual confirmation。
-4. 后续再评估 PDF attachment 上传、PDF 解析、真实 LLM。
+1. 先对真实 Zotero 7 文库运行 `--limit 3` dry-run smoke test。
+2. 评估增量 `since` 拉取、group library 和 stale 回收站。
+3. 增加会议、专利、法律、媒体类字段，或继续改进 HTML evidence dashboard。
+4. 后续再评估 external resolver 扩展、PDF 解析和真实 LLM。
 
 验收标准:
 conda run -n zotero-lit python -m pytest

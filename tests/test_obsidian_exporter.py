@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
+import yaml
 
 from zotero_lit.model import NormalizedRecord
 from zotero_lit.obsidian import export_obsidian_vault
@@ -142,3 +143,71 @@ def test_export_rejects_duplicate_note_paths(tmp_path: Path):
 
     with pytest.raises(ValueError, match="paper note path collision"):
         export_obsidian_vault(records, tmp_path)
+
+
+def test_paper_note_has_zotlit_compatible_frontmatter_and_annotations(tmp_path: Path):
+    record = _record()
+    record.fact.update(
+        {
+            "item_type": "journalArticle",
+            "citation_key": "Lovelace2026Reliable",
+            "url": "https://example.test/paper",
+        }
+    )
+    record.management.update(
+        {
+            "zotero_collections": ["Research/Methods"],
+            "tags": [
+                {"name": "agent debugging", "source": "manual"},
+                {"name": "automatic-keyword", "source": "automatic"},
+            ],
+            "notes": [{"key": "NOTE1", "html": "<p>A Zotero note.</p>"}],
+            "annotations": [
+                {
+                    "key": "ANN2",
+                    "attachment_key": "PDF1",
+                    "type": "note",
+                    "text": "",
+                    "comment": "Second thought",
+                    "color": "#ffd400",
+                    "page_label": "10",
+                    "sort_index": "00010",
+                    "tags": ["question"],
+                    "zotero_uri": "zotero://open-pdf/library/items/PDF1?page=10&annotation=ANN2",
+                },
+                {
+                    "key": "ANN1",
+                    "attachment_key": "PDF1",
+                    "type": "highlight",
+                    "text": "Verified quotation\nwith two lines.",
+                    "comment": "Important",
+                    "color": "#2ea8e5",
+                    "page_label": "2",
+                    "sort_index": "00002",
+                    "tags": [],
+                    "zotero_uri": "zotero://open-pdf/library/items/PDF1?page=2&annotation=ANN1",
+                },
+            ],
+        }
+    )
+
+    export_obsidian_vault([record], tmp_path)
+
+    note = (tmp_path / "10 文献" / "zotero-ABCD1234.md").read_text(encoding="utf-8")
+    frontmatter = yaml.safe_load(note.split("---", 2)[1])
+    assert frontmatter["citekey"] == "Lovelace2026Reliable"
+    assert frontmatter["aliases"] == ["@Lovelace2026Reliable", "A Reliable Research Workflow"]
+    assert frontmatter["item-type"] == "journalArticle"
+    assert frontmatter["publication-title"] == "Reliable Systems"
+    assert frontmatter["zotero-key"] == "ABCD1234"
+    assert frontmatter["zoteroSelectURI"] == "zotero://select/library/items/ABCD1234"
+    assert frontmatter["tags"] == ["agent debugging", "automatic-keyword"]
+    assert frontmatter["zotero-collections"] == ["Research/Methods"]
+
+    assert "## Zotero Annotations" in note
+    assert note.index("第 2 页") < note.index("第 10 页")
+    assert "> Verified quotation\n> with two lines." in note
+    assert "> [!note] 批注" in note
+    assert "[在 Zotero PDF 中打开](zotero://open-pdf/library/items/PDF1?page=2&annotation=ANN1)" in note
+    assert "^zotero-ann-ann1" in note
+    assert "<p>A Zotero note.</p>" in note

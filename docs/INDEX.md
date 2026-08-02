@@ -13,10 +13,11 @@
 7. [历史 MVP 实现计划](plans/2026-07-23-zotero-literature-system.md)
 8. [Obsidian 阶段 1 实施计划](plans/2026-08-01-obsidian-vault-phase-1.md)
 9. [Obsidian 阶段 2 实施计划](plans/2026-08-02-obsidian-incremental-sync-phase-2.md)
-10. [开源生态调研](research/2026-08-01-open-source-literature-landscape.md)
-11. [第 3 周讲义问题诊断与改造范式](../第3周_讲义问题诊断与改造范式.md)
-12. [第 3 周讲义 v4 详细版](../第3周_讲义_Debug_Test_Diff与人工判断.v4-detailed.md)
-13. [第 3 周讲义 v3](../第3周_讲义_Debug_Test_Diff与人工判断.v3-before-test-harness.md)
+10. [Pyzotero / ZotLit 阶段 3 实施计划](plans/2026-08-02-pyzotero-zotlit-phase-3.md)
+11. [开源生态调研](research/2026-08-01-open-source-literature-landscape.md)
+12. [第 3 周讲义问题诊断与改造范式](../第3周_讲义问题诊断与改造范式.md)
+13. [第 3 周讲义 v4 详细版](../第3周_讲义_Debug_Test_Diff与人工判断.v4-detailed.md)
+14. [第 3 周讲义 v3](../第3周_讲义_Debug_Test_Diff与人工判断.v3-before-test-harness.md)
 
 ## 项目定义类文档
 
@@ -39,6 +40,7 @@
 | [docs/plans/2026-07-23-zotero-literature-system.md](plans/2026-07-23-zotero-literature-system.md) | 历史 MVP 实现计划, 已被真实 CSV / enhancement 主线替代 | 历史归档 |
 | [docs/plans/2026-08-01-obsidian-vault-phase-1.md](plans/2026-08-01-obsidian-vault-phase-1.md) | Obsidian Markdown、MOC、JSON Canvas 阶段 1 | 已实施 |
 | [docs/plans/2026-08-02-obsidian-incremental-sync-phase-2.md](plans/2026-08-02-obsidian-incremental-sync-phase-2.md) | Obsidian manifest、dry-run、合并与冲突阶段 2 | 已实施 |
+| [docs/plans/2026-08-02-pyzotero-zotlit-phase-3.md](plans/2026-08-02-pyzotero-zotlit-phase-3.md) | Pyzotero 本地 API、ZotLit frontmatter 与 annotations 阶段 3 | 已实施 |
 | [docs/research/2026-08-01-open-source-literature-landscape.md](research/2026-08-01-open-source-literature-landscape.md) | GitHub 开源生态、复用和许可证策略 | 已完成 |
 
 ## 讲义与教学材料
@@ -72,6 +74,8 @@
 | [src/zotero_lit/obsidian/exporter.py](../src/zotero_lit/obsidian/exporter.py) | Obsidian Markdown、主题 MOC 与 JSON Canvas 导出 | 已新增 |
 | [src/zotero_lit/obsidian/sync.py](../src/zotero_lit/obsidian/sync.py) | manifest、同步规划、人工区合并、冲突与原子写入 | 已新增 |
 | [src/zotero_lit/obsidian_sync.py](../src/zotero_lit/obsidian_sync.py) | 默认 dry-run 的 Obsidian 同步 CLI | 已新增 |
+| [src/zotero_lit/zotero_local.py](../src/zotero_lit/zotero_local.py) | Pyzotero 只读本地 API adapter、附件/笔记/annotations 映射 | 已新增 |
+| [src/zotero_lit/zotero_obsidian_sync.py](../src/zotero_lit/zotero_obsidian_sync.py) | Zotero 7 Local API → Obsidian 默认 dry-run CLI | 已新增 |
 | [examples/good/minimal.yaml](../examples/good/minimal.yaml) | 成功样例输入 | 已创建 |
 | [examples/bad/invalid-doi.yaml](../examples/bad/invalid-doi.yaml) | 失败样例输入, 用于复现 invalid DOI / missing PDF | 已创建 |
 | [examples/good/crossref-known.yaml](../examples/good/crossref-known.yaml) | 已知 Crossref DOI 样例, 用于小规模 external resolver 测试 | 已创建 |
@@ -137,6 +141,8 @@ dist_real/
 - Obsidian exporter 只使用可信事实和已确认主题，生成内容具有确定性。
 - Canvas 文件节点全部引用真实存在的 Vault 文件。
 - 真实 Vault 默认 dry-run；manifest 管理增量更新，conflict 零写入，stale 不删除。
+- Zotero 7 Local API 只读接入；manual tags 可进入主题图，automatic tags 不进入。
+- ZotLit 常用 frontmatter 与 PDF annotations 可确定性生成，human 区更新时保留。
 
 ## 后续重点
 

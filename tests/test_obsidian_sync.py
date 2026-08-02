@@ -212,3 +212,38 @@ def test_cli_defaults_to_dry_run_and_apply_writes(tmp_path: Path, capsys):
     conflict_output = json.loads(capsys.readouterr().out)
     assert conflict_output["counts"]["conflict"] == 1
     assert conflict_output["applied"] is False
+
+
+def test_annotation_update_preserves_human_region(tmp_path: Path):
+    vault = tmp_path / "Vault"
+    record = _record()
+    record.management["annotations"] = [
+        {
+            "key": "ANN1",
+            "attachment_key": "PDF1",
+            "type": "highlight",
+            "text": "First highlight",
+            "comment": "",
+            "page_label": "2",
+            "sort_index": "00002",
+            "zotero_uri": "zotero://open-pdf/library/items/PDF1?page=2&annotation=ANN1",
+        }
+    ]
+    sync_obsidian_vault([record], vault, apply=True)
+    paper = _paper(vault)
+    paper.write_text(
+        paper.read_text(encoding="utf-8").replace(
+            "## 我的笔记\n\n## 研究启发",
+            "## 我的笔记\n\n人工阅读结论。\n\n## 研究启发",
+        ),
+        encoding="utf-8",
+    )
+
+    record.management["annotations"][0]["comment"] = "New Zotero comment"
+    plan = sync_obsidian_vault([record], vault, apply=True)
+
+    assert plan.counts["conflict"] == 0
+    assert plan.applied is True
+    updated = paper.read_text(encoding="utf-8")
+    assert "New Zotero comment" in updated
+    assert "人工阅读结论。" in updated
