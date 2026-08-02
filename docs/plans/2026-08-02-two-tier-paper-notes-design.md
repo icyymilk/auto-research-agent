@@ -8,6 +8,8 @@
 
 参考 `paper-analyze` skill，Obsidian 应承载“理解、评价、关联和后续行动”，Zotero 继续承载原始 PDF 与逐条标注证据。
 
+> 后续修正：最初设计的“最多 5 条用户 comment”已被 D027 替代。当前人工 comment 完全不进入 Obsidian。
+
 ## 方案选择
 
 采用两级模式：
@@ -20,7 +22,7 @@
 - 摘要与快速理解入口；
 - Zotero child notes；
 - annotation 类型、数量、页码覆盖的聚合统计；
-- 最多 5 条用户显式 comment，保留页码和 Zotero PDF 深链；
+- annotation 聚合统计和一个 Zotero PDF 入口；
 - 深度分析状态与缺失说明；
 - 用户维护的理解、启发、课题关系和待验证问题。
 
@@ -50,6 +52,6 @@
 ## 安全与回退
 
 - 没有深度分析结果时显示“待深度分析”，不生成空洞的伪分析。
-- comment 只展示最多 5 条，剩余内容仍保留在 Zotero。
+- 人工 comment 不写入 Obsidian，完整内容仅保留在 Zotero。
 - 原始 annotation 继续保存在内存数据模型中，便于未来分析，但不写入 Obsidian 正文。
 - 继续使用 manifest、默认 dry-run、冲突零写入和 human 区保护。

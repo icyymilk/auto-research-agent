@@ -40,3 +40,5 @@
 - [x] 47 篇真实测试笔记完成迁移：667 个逐条 block 降为 0，展示 51 条精选 comment。
 - [x] 原有 human 区验收文字保留；迁移后二次 dry-run 为 49 skip。
 - [x] 自动化测试增加到 56 passed。
+
+> 后续修正：D027 取消了“最多 5 条 comment”展示，当前人工 comment 完全不进入 Obsidian；模板、评分、tags 与 LaTeX 规则见 `2026-08-02-paper-analyze-template-fidelity.md`。

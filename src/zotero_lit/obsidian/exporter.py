@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections import Counter
 import hashlib
+import html
 import json
 from pathlib import Path
 import re
@@ -96,19 +97,16 @@ def _render_paper_note(record: NormalizedRecord) -> str:
     citation_key = fact.get("citation_key")
     zotero_uri = f"zotero://select/library/items/{zotero_key}" if zotero_key else None
     tag_names = [
-        str(tag.get("name"))
+        normalized_tag
         for tag in record.management.get("tags", [])
         if tag.get("name")
+        and (normalized_tag := _obsidian_tag(str(tag["name"])))
     ]
+    tag_names = list(dict.fromkeys(tag_names))
     aliases = [title]
     if citation_key:
         aliases.insert(0, f"@{citation_key}")
     annotations = list(record.management.get("annotations", []))
-    annotation_comments = [
-        annotation
-        for annotation in annotations
-        if str(annotation.get("comment") or "").strip()
-    ]
     paper_analysis = record.management.get("paper_analysis")
     analysis_status = (
         str(paper_analysis.get("status") or "analyzed")
@@ -136,8 +134,8 @@ def _render_paper_note(record: NormalizedRecord) -> str:
         "generated_by": "zotero-lit",
         "note_type": "paper-reading-card",
         "analysis_status": analysis_status,
+        "status": analysis_status,
         "annotation_count": len(annotations),
-        "annotation_comment_count": len(annotation_comments),
     }
     if isinstance(paper_analysis, dict) and paper_analysis.get("quality_score"):
         frontmatter["quality_score"] = paper_analysis["quality_score"]
@@ -170,7 +168,9 @@ def _render_paper_note(record: NormalizedRecord) -> str:
         "",
         "### 摘要",
         "",
-        str(fact.get("abstract_note") or "缺失；系统没有自动补写。"),
+        _format_obsidian_markdown(
+            str(fact.get("abstract_note") or "缺失；系统没有自动补写。")
+        ),
         "",
         "### Zotero 阅读笔记",
         "",
@@ -202,9 +202,9 @@ def _render_source_notes(notes: Any) -> str:
     if not notes:
         return "无"
     if not isinstance(notes, list):
-        return str(notes)
+        return _format_obsidian_markdown(str(notes))
     rendered = [
-        str(note.get("html") or "").strip()
+        _html_to_obsidian_markdown(str(note.get("html") or ""))
         for note in notes
         if isinstance(note, dict) and str(note.get("html") or "").strip()
     ]
@@ -213,8 +213,6 @@ def _render_source_notes(notes: Any) -> str:
 
 def _render_annotation_overview(
     annotations: list[dict[str, Any]],
-    *,
-    comment_limit: int = 5,
 ) -> list[str]:
     lines = ["## 阅读批注概览", ""]
     ordered = sorted(
@@ -268,98 +266,220 @@ def _render_annotation_overview(
     if first_uri:
         lines.append(f"- [在 Zotero PDF 中打开]({first_uri})")
     lines.append("")
-
-    comments = sorted(
-        (
-            annotation
-            for annotation in ordered
-            if str(annotation.get("comment") or "").strip()
-        ),
-        key=lambda annotation: (
-            str(annotation.get("type") or "") == "highlight",
-            str(annotation.get("sort_index") or ""),
-            str(annotation.get("key") or ""),
-        ),
-    )
-    if comments:
-        lines.extend(["### 人工批注精选", ""])
-        for annotation in comments[:comment_limit]:
-            page = str(annotation.get("page_label") or "未知")
-            comment = _single_line(str(annotation.get("comment") or ""))
-            uri = annotation.get("zotero_uri")
-            evidence = f"[打开证据]({uri})" if uri else "无深链"
-            lines.append(f"- 第 {page} 页 · {evidence} — {comment}")
-        if len(comments) > comment_limit:
-            lines.extend(
-                [
-                    "",
-                    (
-                        f"> 仅展示 {comment_limit}/{len(comments)} 条人工批注；"
-                        "完整批注请在 Zotero 中查看。"
-                    ),
-                ]
-            )
-        lines.append("")
     return lines
 
 
 def _render_paper_analysis(analysis: Any) -> list[str]:
-    lines = ["## 深度分析", ""]
     if not isinstance(analysis, dict) or not analysis:
         return [
-            *lines,
+            "## 深度分析",
+            "",
             "> [!info] 待深度分析",
             (
-                "> 当前只生成基于 Zotero 元数据、摘要和阅读批注的卡片。"
+                "> 当前只生成基于 Zotero 元数据与摘要的阅读卡片。"
                 "方法、实验、贡献与局限需要读取论文全文后再写入。"
+            ),
+            (
+                "> 完成后将按创新性、技术质量、实验充分性、"
+                "写作质量和实用性五个维度评分。"
             ),
             "",
         ]
 
-    sections = (
-        ("研究背景与动机", "background_motivation"),
-        ("核心研究问题", "research_problem"),
-        ("方法概述", "method"),
-        ("实验结果", "experiments"),
-        ("主要贡献", "contributions"),
-        ("局限性", "limitations"),
-        ("相关论文", "related_work"),
-        ("未来工作", "future_work"),
-        ("综合评价", "assessment"),
+    lines: list[str] = []
+    _append_analysis_section(
+        lines,
+        "摘要翻译",
+        (
+            ("中文翻译", analysis.get("abstract_translation")),
+            ("核心要点提炼", analysis.get("key_points")),
+        ),
     )
-    rendered_section = False
-    for heading, key in sections:
-        value = analysis.get(key)
-        if value in (None, "", []):
-            continue
-        rendered_section = True
-        lines.extend([f"### {heading}", "", *_render_analysis_value(value), ""])
+    _append_analysis_section(
+        lines,
+        "研究背景与动机",
+        (("", analysis.get("background_motivation")),),
+    )
+    _append_analysis_section(
+        lines,
+        "研究问题",
+        (("核心研究问题", analysis.get("research_problem")),),
+    )
+    _append_analysis_section(
+        lines,
+        "方法概述",
+        (("核心思想与方法框架", analysis.get("method")),),
+    )
+    _append_analysis_section(
+        lines,
+        "实验结果",
+        (("", analysis.get("experiments")),),
+    )
+    _append_analysis_section(
+        lines,
+        "深度分析",
+        (
+            ("研究价值与主要贡献", analysis.get("contributions")),
+            ("局限性分析", analysis.get("limitations")),
+            ("适用性与场景分析", analysis.get("applicability")),
+            ("其他分析", analysis.get("deep_analysis")),
+        ),
+    )
+    _append_analysis_section(
+        lines,
+        "与相关论文对比",
+        (("", analysis.get("related_work")),),
+    )
+    _append_analysis_section(
+        lines,
+        "技术路线定位",
+        (("", analysis.get("technical_roadmap")),),
+    )
+    _append_analysis_section(
+        lines,
+        "未来工作建议",
+        (("", analysis.get("future_work")),),
+    )
 
-    if analysis.get("quality_score"):
-        rendered_section = True
-        lines.extend(
-            [
-                "### 分析评分",
-                "",
-                str(analysis["quality_score"]),
-                "",
-            ]
-        )
-    if not rendered_section:
-        lines.extend(
-            [
-                "> [!warning] 分析结果为空",
-                "> 已收到深度分析状态，但没有可验证的分析内容。",
-                "",
-            ]
-        )
+    assessment = analysis.get("assessment")
+    scores = analysis.get("scores")
+    quality_score = analysis.get("quality_score")
+    if assessment not in (None, "", []) or isinstance(scores, dict) or quality_score:
+        lines.extend(["## 我的综合评价", ""])
+        if quality_score:
+            lines.extend(
+                [
+                    "### 总体评分",
+                    "",
+                    f"**{_single_line(str(quality_score))}**",
+                    "",
+                ]
+            )
+        if assessment not in (None, "", []):
+            lines.extend(_render_analysis_value(assessment))
+            lines.append("")
+        if isinstance(scores, dict):
+            lines.extend(["### 分项评分", "", *_render_score_table(scores), ""])
+
+    _append_analysis_section(
+        lines,
+        "相关论文",
+        (("", analysis.get("related_papers")),),
+    )
+    _append_analysis_section(
+        lines,
+        "外部资源",
+        (("", analysis.get("external_resources")),),
+    )
+
+    if not lines:
+        return [
+            "## 深度分析",
+            "",
+            "> [!warning] 分析结果为空",
+            "> 已收到深度分析状态，但没有可验证的分析内容。",
+            "",
+        ]
     return lines
 
 
 def _render_analysis_value(value: Any) -> list[str]:
     if isinstance(value, list):
-        return [f"- {_single_line(str(item))}" for item in value if str(item).strip()]
-    return str(value).strip().splitlines()
+        return [
+            f"- {_format_obsidian_markdown(str(item))}"
+            for item in value
+            if str(item).strip()
+        ]
+    return _format_obsidian_markdown(str(value)).splitlines()
+
+
+def _append_analysis_section(
+    lines: list[str],
+    section: str,
+    subsections: tuple[tuple[str, Any], ...],
+) -> None:
+    available = [
+        (heading, value)
+        for heading, value in subsections
+        if value not in (None, "", [])
+    ]
+    if not available:
+        return
+    lines.extend([f"## {section}", ""])
+    for heading, value in available:
+        if heading:
+            lines.extend([f"### {heading}", ""])
+        lines.extend(_render_analysis_value(value))
+        lines.append("")
+
+
+def _render_score_table(scores: dict[str, Any]) -> list[str]:
+    dimensions = (
+        ("创新性", "innovation"),
+        ("技术质量", "technical_quality"),
+        ("实验充分性", "experimental_rigor"),
+        ("写作质量", "writing_quality"),
+        ("实用性", "practical_value"),
+    )
+    lines = [
+        "| 评分维度 | 分数 | 评分理由 |",
+        "|---|---:|---|",
+    ]
+    for label, key in dimensions:
+        item = scores.get(key)
+        if isinstance(item, dict):
+            score = item.get("score", "--")
+            reason = _single_line(str(item.get("reason") or "--"))
+        else:
+            score = item if item not in (None, "") else "--"
+            reason = "--"
+        score_text = f"{score}/10" if score != "--" else "--"
+        lines.append(f"| {label} | {score_text} | {reason} |")
+    return lines
+
+
+def _obsidian_tag(value: str) -> str:
+    value = html.unescape(value).strip().lstrip("#").strip()
+    value = re.sub(r"\s+", "-", value)
+    value = re.sub(r"-{2,}", "-", value)
+    value = re.sub(r"/{2,}", "/", value)
+    return value.strip("-/")
+
+
+def _html_to_obsidian_markdown(value: str) -> str:
+    value = html.unescape(value)
+    value = re.sub(r"<br\s*/?>", "\n", value, flags=re.IGNORECASE)
+    value = re.sub(r"<li(?:\s[^>]*)?>", "- ", value, flags=re.IGNORECASE)
+    value = re.sub(r"</li\s*>", "\n", value, flags=re.IGNORECASE)
+    value = re.sub(r"</p\s*>", "\n\n", value, flags=re.IGNORECASE)
+    value = re.sub(r"<p(?:\s[^>]*)?>", "", value, flags=re.IGNORECASE)
+    value = re.sub(r"</?(?:ul|ol|div|span)(?:\s[^>]*)?>", "", value, flags=re.IGNORECASE)
+    value = re.sub(r"<\/?[A-Za-z][^>]*>", "", value)
+    return _format_obsidian_markdown(value)
+
+
+def _format_obsidian_markdown(value: str) -> str:
+    value = html.unescape(value).strip()
+    value = re.sub(
+        r"\\\[(.*?)\\\]",
+        lambda match: f"$$\n{match.group(1).strip()}\n$$",
+        value,
+        flags=re.DOTALL,
+    )
+    value = re.sub(
+        r"\$\$\s*(.*?)\s*\$\$",
+        lambda match: f"\n\n$$\n{match.group(1).strip()}\n$$\n\n",
+        value,
+        flags=re.DOTALL,
+    )
+    value = re.sub(
+        r"\\\((.*?)\\\)",
+        lambda match: f"${match.group(1).strip()}$",
+        value,
+        flags=re.DOTALL,
+    )
+    value = re.sub(r"\n{3,}", "\n\n", value)
+    return value.strip()
 
 
 def _single_line(value: str) -> str:

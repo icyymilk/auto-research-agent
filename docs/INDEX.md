@@ -16,9 +16,10 @@
 10. [较大规模真实 Vault 验收报告](reports/2026-08-02-large-zotero-vault-acceptance.md)
 11. [两级科研文献笔记设计](plans/2026-08-02-two-tier-paper-notes-design.md)
 12. [两级科研文献笔记实施计划](plans/2026-08-02-two-tier-paper-notes-implementation.md)
-13. [Pyzotero / ZotLit 阶段 3 实施计划](plans/2026-08-02-pyzotero-zotlit-phase-3.md)
-14. [首次真实 Zotero 端到端验收](reports/2026-08-02-zotero-e2e-acceptance.md)
-15. [开源生态调研](research/2026-08-01-open-source-literature-landscape.md)
+13. [Paper Analyze 模板与格式修正](plans/2026-08-02-paper-analyze-template-fidelity.md)
+14. [Pyzotero / ZotLit 阶段 3 实施计划](plans/2026-08-02-pyzotero-zotlit-phase-3.md)
+15. [首次真实 Zotero 端到端验收](reports/2026-08-02-zotero-e2e-acceptance.md)
+16. [开源生态调研](research/2026-08-01-open-source-literature-landscape.md)
 
 ## 项目定义类文档
 
@@ -49,6 +50,7 @@
 | [docs/reports/2026-08-02-large-zotero-vault-acceptance.md](reports/2026-08-02-large-zotero-vault-acceptance.md) | 较大规模真实同步、性能、幂等性、Canvas 与 manifest 证据 | 已通过，manual tag 待补测 |
 | [docs/plans/2026-08-02-two-tier-paper-notes-design.md](plans/2026-08-02-two-tier-paper-notes-design.md) | 参考 paper-analyze 的阅读卡片与重点论文深度分析设计 | 已确认 |
 | [docs/plans/2026-08-02-two-tier-paper-notes-implementation.md](plans/2026-08-02-two-tier-paper-notes-implementation.md) | annotation 聚合、paper_analysis 契约和真实 Vault 迁移 | 已实施 |
+| [docs/plans/2026-08-02-paper-analyze-template-fidelity.md](plans/2026-08-02-paper-analyze-template-fidelity.md) | 合法 tags、HTML/LaTeX、无人工 comment 和五维评分一致性 | 已实施 |
 | [docs/research/2026-08-01-open-source-literature-landscape.md](research/2026-08-01-open-source-literature-landscape.md) | GitHub 开源生态、复用和许可证策略 | 已完成 |
 
 ## 讲义与教学材料

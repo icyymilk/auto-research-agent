@@ -38,7 +38,7 @@
 
 较大规模复验也已完成：在 Zotero 9.0.6 上，从最多 50 个 top-level item 得到 47 篇文献、58 个附件、8 条 child notes 和 667 条 annotation；首次扩容 38 add、3 update、8 skip、0 conflict，第二次 dry-run 为 49 skip。47 篇笔记 ownership/frontmatter 全部有效，Canvas 48 个文件节点无断链，human 区人工验收文字仍保留。详细证据见 `docs/reports/2026-08-02-large-zotero-vault-acceptance.md`。
 
-用户确认逐条复制 Zotero 原始标注对 Obsidian 没有阅读价值。当前 renderer 已参考 `paper-analyze` 改为两级模式：Level 1 对所有文献生成研究阅读卡片，只显示 annotation 类型/数量/页码聚合、最多 5 条用户 comment 和 Zotero 证据入口；Level 2 仅渲染显式提供的 `management.paper_analysis`，覆盖研究问题、方法、实验、贡献、局限、相关工作和评价。未读取全文时明确显示“待深度分析”，不得根据摘要或高亮编造。47 篇测试 Vault 已迁移，667 个逐条 block 降为 0，human 区保留，第二次 dry-run 49 skip。
+用户确认逐条复制 Zotero 原始标注对 Obsidian 没有阅读价值。当前 renderer 已参考 `paper-analyze` 改为两级模式：Level 1 对所有文献生成研究阅读卡片，只显示 annotation 类型/数量/页码聚合和 Zotero PDF 入口，人工 comment 也完全不进入 Obsidian；Level 2 仅渲染显式提供的 `management.paper_analysis`，采用摘要翻译、研究背景、研究问题、方法、实验、深度分析、相关论文对比、技术路线、未来工作、综合评价、相关论文和外部资源结构，并使用创新性、技术质量、实验充分性、写作质量、实用性五维评分。未读取全文时明确显示“待深度分析”，不得根据摘要或高亮编造。tags 中空格统一转为短横线；Zotero HTML notes 和 `\\(...\\)` / `\\[...\\]` 公式会转换为 Obsidian Markdown/LaTeX。47 篇测试 Vault 已迁移，人工 comment 展示为 0，human 区保留，第二次 dry-run 49 skip。
 
 Git 治理：
 

@@ -85,16 +85,16 @@ Warning 分布：
 |---|---:|
 | 研究阅读卡片 | 47 |
 | 源 annotation 统计 | 667 |
-| 源 comment 统计 | 142 |
+| 源 comment 统计（仅保留在 Zotero/数据层） | 142 |
 | 阅读批注概览 | 47 |
-| 精选 comment | 51 |
+| Obsidian 人工 comment | 0 |
 | PDF 概览入口 | 19 |
 | 逐条原文 annotation block | 0 |
 | 待深度分析 | 47 |
 
-原始 highlight、ink、text annotation 仍保留在 Zotero 和数据层，但不再逐条写入 Obsidian。每篇笔记最多显示 5 条用户 comment；方法、实验、贡献和局限只有在显式提供可信 `paper_analysis` 时才会出现。
+原始 highlight、ink、text annotation 和人工 comment 仍保留在 Zotero 和数据层，但不写入 Obsidian。方法、实验、贡献和局限只有在显式提供可信 `paper_analysis` 时才会出现。
 
-迁移计划为 47 update、2 skip、0 conflict；迁移后的第二次 dry-run 为 49 skip。Vault 磁盘占用从约 420 KB 降至约 260 KB，human 区人工验收文字仍保留。
+最新格式修正还完成了空格 tag → 短横线、Zotero HTML → Markdown 和 LaTeX 规范化。真实 Vault 中 45 个 tags 的 whitespace 数量为 0，comment property/章节/链接均为 0；迁移后的第二次 dry-run 为 49 skip。Vault 磁盘占用约 248 KB，human 区人工验收文字仍保留。
 
 ## 同步过程与性能
 
@@ -143,7 +143,7 @@ wall time=2.34s
 
 - 从 Zotero Local API 只读获取多种文献类型及其元数据。
 - 保留 creators、摘要、DOI、出版信息、collections、attachments 和 child notes。
-- 将 highlight、ink、text annotation 聚合为数量、类型和页码概览，只精选用户 comment 并链接回 Zotero。
+- 将 highlight、ink、text annotation 聚合为数量、类型和页码概览，不展示人工 comment，并链接回 Zotero。
 - 支持研究阅读卡片和结构化 `paper_analysis` 深度分析渲染。
 - 生成 ZotLit 常用 frontmatter、文献首页和 JSON Canvas 总览。
 - 使用 manifest 做增量同步，区分 add/update/skip/conflict/stale。

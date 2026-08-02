@@ -397,7 +397,7 @@ Zotero 7 Local API
 - Zotero 原集合名保存在 `management.zotero_collections`；规则生成集合继续保存在 `management.collections`，两者不混写。
 - annotation 保存 Zotero key、attachment key、类型、原文、评论、颜色、页码、位置、排序、tags 和 PDF 深链。
 - 原始 annotation 只保留在数据层和 Zotero；Obsidian 正文不得逐条复制 highlight、ink 或 text 原文。
-- 默认阅读卡片只输出 annotation 类型/数量/页码聚合、最多 5 条非空用户 comment 和 Zotero 证据入口。
+- 默认阅读卡片只输出 annotation 类型/数量/页码聚合和 Zotero PDF 入口；highlight/ink/text 原文与人工 comment 均不进入 Obsidian。
 - 文献笔记保留 v1.0 frontmatter，同时提供 `citekey`、`item-type`、`publication-title`、`zotero-key`、`zoteroSelectURI`、`aliases` 和 `tags` 等 ZotLit 常用属性。
 - annotation 聚合、Zotero child notes 和可信 `paper_analysis` 属于 generated 区；人工区仍由 manifest/human ownership 协议保护。
 - Local API 不可用时 CLI 返回结构化错误和非零退出码；自动化测试使用 fake client，不依赖真实文库。
@@ -409,8 +409,7 @@ Level 1 研究阅读卡片对所有文献生成：
 - `note_type: paper-reading-card`；
 - `analysis_status: reading-card`；
 - 核心信息、摘要、Zotero 阅读笔记；
-- annotation 总数、comment 数量、类型和页码概览；
-- 最多 5 条高信号人工 comment；
+- annotation 总数、类型和页码概览；
 - 未分析时明确显示“待深度分析”。
 
 Level 2 只对显式提供 `management.paper_analysis` 的重点论文生成，可包含：
@@ -420,6 +419,15 @@ Level 2 只对显式提供 `management.paper_analysis` 的重点论文生成，�
 - `related_work`、`future_work`、`assessment`、`quality_score`。
 
 renderer 只渲染实际存在的可信字段，不生成空章节内容，不把摘要或 annotation 自动冒充全文分析。human 区面向“我的理解、研究启发、与我的课题关系、待验证问题”；既有 Vault 的旧 human 区必须原样保留。
+
+Obsidian 格式规则：
+
+- frontmatter tags 中 whitespace 必须转为 `-`，并去重；例如 `Monte Carlo` → `Monte-Carlo`。
+- Zotero HTML notes 必须转换为 Markdown，不直接输出 `<p>` 等展示标签。
+- `\\(...\\)` 转换为 `$...$`；`\\[...\\]` 转换为独立行的 `$$...$$`。
+- 完整 `paper_analysis` 主章节与 `paper-analyze` 对齐。
+- 分项评分固定为创新性、技术质量、实验充分性、写作质量、实用性，均为 0–10 分并附理由。
+- 未完成全文分析时不生成 `--/10` 等伪评分，只说明未来采用的评分维度。
 
 ## 9. 当前验收标准
 

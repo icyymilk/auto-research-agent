@@ -152,16 +152,27 @@ def test_paper_note_has_zotlit_frontmatter_and_compact_reading_card(tmp_path: Pa
             "item_type": "journalArticle",
             "citation_key": "Lovelace2026Reliable",
             "url": "https://example.test/paper",
+            "abstract_note": (
+                r"The objective is \(L(\theta)\). "
+                r"The main result is \[E = mc^2\]."
+            ),
         }
     )
     record.management.update(
         {
             "zotero_collections": ["Research/Methods"],
             "tags": [
-                {"name": "agent debugging", "source": "manual"},
-                {"name": "automatic-keyword", "source": "automatic"},
+                {"name": "Diffusion", "source": "manual"},
+                {"name": "Monte Carlo", "source": "automatic"},
+                {"name": "Sequential  Monte Carlo", "source": "automatic"},
             ],
-            "notes": [{"key": "NOTE1", "html": "<p>A Zotero note.</p>"}],
+            "notes": [
+                {
+                    "key": "NOTE1",
+                    "html": r"<p>A Zotero note with \(q_\phi(z)\).</p>"
+                    r"<p>\[x = y + z\]</p>",
+                }
+            ],
             "annotations": [
                 {
                     "key": "ANN2",
@@ -219,29 +230,37 @@ def test_paper_note_has_zotlit_frontmatter_and_compact_reading_card(tmp_path: Pa
     assert frontmatter["publication-title"] == "Reliable Systems"
     assert frontmatter["zotero-key"] == "ABCD1234"
     assert frontmatter["zoteroSelectURI"] == "zotero://select/library/items/ABCD1234"
-    assert frontmatter["tags"] == ["agent debugging", "automatic-keyword"]
+    assert frontmatter["tags"] == [
+        "Diffusion",
+        "Monte-Carlo",
+        "Sequential-Monte-Carlo",
+    ]
     assert frontmatter["zotero-collections"] == ["Research/Methods"]
     assert frontmatter["note_type"] == "paper-reading-card"
     assert frontmatter["analysis_status"] == "reading-card"
     assert frontmatter["annotation_count"] == 7
-    assert frontmatter["annotation_comment_count"] == 7
+    assert "annotation_comment_count" not in frontmatter
 
     assert "## 研究阅读卡片" in note
     assert "## 阅读批注概览" in note
     assert "共 7 条" in note
     assert "highlight 6" in note
     assert "note 1" in note
-    assert "### 人工批注精选" in note
-    assert "Important" in note
-    assert "Second thought" in note
-    assert "Reader comment 5" in note
-    assert "Reader comment 6" not in note
-    assert "Reader comment 7" not in note
+    assert "### 人工批注精选" not in note
+    assert "Important" not in note
+    assert "Second thought" not in note
+    assert "Reader comment 5" not in note
     assert "Verified quotation" not in note
     assert "Raw highlight 3" not in note
     assert "[在 Zotero PDF 中打开](zotero://open-pdf/library/items/PDF1?page=2&annotation=ANN1)" in note
     assert "^zotero-ann-ann1" not in note
-    assert "<p>A Zotero note.</p>" in note
+    assert "<p>" not in note
+    assert r"$q_\phi(z)$" in note
+    assert "$$\nx = y + z\n$$" in note
+    assert r"$L(\theta)$" in note
+    assert "$$\nE = mc^2\n$$" in note
+    assert r"\(" not in note
+    assert r"\[" not in note
     assert "## 深度分析" in note
     assert "待深度分析" in note
     assert "## 我的理解" in note
@@ -254,11 +273,31 @@ def test_paper_note_renders_structured_deep_analysis_without_inventing_sections(
     record = _record()
     record.management["paper_analysis"] = {
         "status": "analyzed",
+        "abstract_translation": "本文研究可验证科研工作流。",
+        "key_points": [
+            "研究背景：自动同步容易破坏人工内容。",
+            "核心方法：建立明确的所有权边界。",
+        ],
+        "background_motivation": "现有同步工具缺少证据边界。",
         "research_problem": "如何让科研工作流保持可验证？",
-        "method": "使用证据边界和增量同步。",
+        "method": r"使用证据边界并最小化 \(L(\theta)\)。",
+        "experiments": "使用冲突注入与幂等同步测试。",
         "contributions": ["建立事实与建议分层。", "保护人工笔记。"],
         "limitations": ["尚未解析 PDF 全文。"],
+        "related_work": ["[[Related_Paper|Related Paper]]"],
+        "technical_roadmap": "规则同步 → 证据同步 → 深度分析",
+        "future_work": ["增加 PDF 全文解析。"],
+        "assessment": "结构清晰，安全边界明确。",
+        "related_papers": ["[[Related_Paper|Related Paper]]"],
+        "external_resources": ["[项目主页](https://example.test)"],
         "quality_score": "8.2/10",
+        "scores": {
+            "innovation": {"score": 8, "reason": "组合具有新意。"},
+            "technical_quality": {"score": 9, "reason": "方法严谨。"},
+            "experimental_rigor": {"score": 8, "reason": "覆盖关键路径。"},
+            "writing_quality": {"score": 8, "reason": "表达清晰。"},
+            "practical_value": {"score": 8, "reason": "可以直接使用。"},
+        },
     }
 
     export_obsidian_vault([record], tmp_path)
@@ -266,11 +305,26 @@ def test_paper_note_renders_structured_deep_analysis_without_inventing_sections(
     note = (tmp_path / "10 文献" / "zotero-ABCD1234.md").read_text(encoding="utf-8")
     frontmatter = yaml.safe_load(note.split("---", 2)[1])
     assert frontmatter["analysis_status"] == "analyzed"
+    assert frontmatter["status"] == "analyzed"
     assert frontmatter["quality_score"] == "8.2/10"
-    assert "### 核心研究问题" in note
+    assert "## 摘要翻译" in note
+    assert "### 中文翻译" in note
+    assert "## 研究背景与动机" in note
+    assert "## 研究问题" in note
     assert "如何让科研工作流保持可验证？" in note
-    assert "### 方法概述" in note
-    assert "### 主要贡献" in note
+    assert "## 方法概述" in note
+    assert r"$L(\theta)$" in note
+    assert "## 实验结果" in note
+    assert "## 深度分析" in note
     assert "- 建立事实与建议分层。" in note
-    assert "### 局限性" in note
-    assert "### 实验结果" not in note
+    assert "## 与相关论文对比" in note
+    assert "## 技术路线定位" in note
+    assert "## 未来工作建议" in note
+    assert "## 我的综合评价" in note
+    assert "| 创新性 | 8/10 | 组合具有新意。 |" in note
+    assert "| 技术质量 | 9/10 | 方法严谨。 |" in note
+    assert "| 实验充分性 | 8/10 | 覆盖关键路径。 |" in note
+    assert "| 写作质量 | 8/10 | 表达清晰。 |" in note
+    assert "| 实用性 | 8/10 | 可以直接使用。 |" in note
+    assert "## 相关论文" in note
+    assert "## 外部资源" in note

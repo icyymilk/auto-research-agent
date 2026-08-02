@@ -214,7 +214,9 @@ def test_cli_defaults_to_dry_run_and_apply_writes(tmp_path: Path, capsys):
     assert conflict_output["applied"] is False
 
 
-def test_annotation_update_preserves_human_region(tmp_path: Path):
+def test_annotation_comment_change_stays_in_zotero_and_preserves_human_region(
+    tmp_path: Path,
+):
     vault = tmp_path / "Vault"
     record = _record()
     record.management["annotations"] = [
@@ -245,5 +247,6 @@ def test_annotation_update_preserves_human_region(tmp_path: Path):
     assert plan.counts["conflict"] == 0
     assert plan.applied is True
     updated = paper.read_text(encoding="utf-8")
-    assert "New Zotero comment" in updated
+    assert plan.counts["update"] == 0
+    assert "New Zotero comment" not in updated
     assert "人工阅读结论。" in updated
