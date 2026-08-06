@@ -116,7 +116,7 @@ conda run -n zotero-lit python -m zotero_lit.build 我的文库.csv --out dist_r
 最新测试结果：
 
 ```text
-75 passed
+80 passed
 ```
 
 真实 CSV build 摘要:
@@ -135,7 +135,7 @@ conda run -n zotero-lit python -m zotero_lit.build 我的文库.csv --out dist_r
     "missing_topics": 184
   },
   "decision_counts": {
-    "deterministic_enhancement:suggested_field": 2
+    "deterministic_enhancement:suggested_field": 62
   },
   "ai_suggestion_counts": {
     "missing_field_explanation": 184,

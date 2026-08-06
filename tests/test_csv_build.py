@@ -14,7 +14,7 @@ def test_csv_build_generates_artifacts_and_mapping_report():
         assert summary["input"]["format"] == "csv"
         assert summary["input"]["column_mapping"]["DOI"] == "doi"
         assert summary["warning_counts"] == {"missing_pdf": 2}
-        assert summary["decision_counts"]["deterministic_enhancement:suggested_field"] == 1
+        assert summary["decision_counts"]["deterministic_enhancement:suggested_field"] == 3
         assert summary["ai_suggestion_counts"]["summary_suggestion"] == 2
         assert summary["input"]["column_mapping"]["Editor"] == "editors"
         assert "Editor" not in summary["input"]["unmapped_columns"]

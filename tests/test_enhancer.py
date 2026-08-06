@@ -101,6 +101,118 @@ def test_warns_for_invalid_issn_and_date_year_mismatch():
     assert "date_year_mismatch" in codes
 
 
+def test_normalizes_issn_separators_and_uppercases_check_digit():
+    record = normalize_record(
+        RawRecord(
+            data={
+                "title": "ISSN Norm",
+                "authors": ["Doe, Jane"],
+                "doi": "10.5555/example",
+                "issn": "08856125, 1234-567x",
+                "topics": ["software testing"],
+            },
+            source_path="inline.yaml",
+        )
+    )
+
+    enhanced = enhance_records([record])[0]
+
+    assert enhanced.fact["issn"] == "0885-6125, 1234-567X"
+    assert enhanced.field_sources["issn"].endswith(":normalized_issn")
+    issn_decisions = [
+        d for d in enhanced.decisions if d.kind == "fact_enhancement" and d.value.get("field") == "issn"
+    ]
+    assert issn_decisions
+    assert issn_decisions[0].value["value"] == "0885-6125, 1234-567X"
+
+
+def test_issn_unchanged_produces_no_normalization_decision():
+    record = normalize_record(
+        RawRecord(
+            data={
+                "title": "ISSN Already Normal",
+                "authors": ["Doe, Jane"],
+                "doi": "10.5555/example",
+                "issn": "0885-6125, 1573-0565",
+                "topics": ["software testing"],
+            },
+            source_path="inline.yaml",
+        )
+    )
+
+    enhanced = enhance_records([record])[0]
+
+    assert enhanced.fact["issn"] == "0885-6125, 1573-0565"
+    assert not [d for d in enhanced.decisions if d.kind == "fact_enhancement"]
+
+
+def test_extracts_arxiv_id_from_url_as_suggestion_without_writing_fact():
+    record = normalize_record(
+        RawRecord(
+            data={
+                "title": "ArXiv Paper",
+                "authors": ["Doe, Jane"],
+                "url": "https://arxiv.org/abs/2405.12345",
+                "topics": ["software testing"],
+            },
+            source_path="inline.yaml",
+        )
+    )
+
+    enhanced = enhance_records([record])[0]
+
+    arxiv = [
+        d for d in enhanced.decisions
+        if d.kind == "suggested_field" and d.value.get("field") == "arxiv_id"
+    ]
+    assert arxiv
+    assert arxiv[0].value["value"] == "2405.12345"
+    assert "arxiv_id" not in enhanced.fact
+
+
+def test_extracts_arxiv_id_from_arxiv_doi():
+    record = normalize_record(
+        RawRecord(
+            data={
+                "title": "ArXiv DOI",
+                "authors": ["Doe, Jane"],
+                "doi": "10.48550/arXiv.2405.12345",
+                "topics": ["software testing"],
+            },
+            source_path="inline.yaml",
+        )
+    )
+
+    enhanced = enhance_records([record])[0]
+
+    arxiv = [
+        d for d in enhanced.decisions
+        if d.kind == "suggested_field" and d.value.get("field") == "arxiv_id"
+    ]
+    assert arxiv
+    assert arxiv[0].value["value"] == "2405.12345"
+
+
+def test_non_arxiv_url_produces_no_arxiv_suggestion():
+    record = normalize_record(
+        RawRecord(
+            data={
+                "title": "Regular URL",
+                "authors": ["Doe, Jane"],
+                "doi": "10.5555/example",
+                "url": "https://link.springer.com/article/10.1007/xyz",
+                "topics": ["software testing"],
+            },
+            source_path="inline.yaml",
+        )
+    )
+
+    enhanced = enhance_records([record])[0]
+
+    arxiv = [d for d in enhanced.decisions if d.value.get("field") == "arxiv_id"]
+    assert not arxiv
+
+
 def test_preserves_volume_issue_pages_as_strings():
     raw = RawRecord(
         data={

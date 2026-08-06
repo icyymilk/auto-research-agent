@@ -65,7 +65,7 @@ human 验收文字保留。单篇入口曾意外同步完整文库，现已按 m
 旧定位器在中文图表标题缺少原始编号时会退化为整页截图，现已要求模型保留
 `Figure N` / `Table N`，并修复双栏 caption block 定位。4 张资源重新生成
 并人工目检；最终 dry-run 为 186 skip、0 conflict、0 stale。API usage 已
-写入私有分析缓存，75 个自动化测试通过。详细证据见阶段 4 验收报告。
+写入私有分析缓存，80 个自动化测试通过。详细证据见阶段 4 验收报告。
 
 Git 治理：
 
@@ -199,7 +199,7 @@ conda run -n zotero-lit python -m pytest
 最新已知测试结果:
 
 ```text
-74 passed
+80 passed
 ```
 
 真实 CSV 构建已通过:
@@ -224,7 +224,7 @@ conda run -n zotero-lit python -m zotero_lit.build 我的文库.csv --out dist_r
     "missing_topics": 184
   },
   "decision_counts": {
-    "deterministic_enhancement:suggested_field": 2
+    "deterministic_enhancement:suggested_field": 62
   },
   "ai_suggestion_counts": {
     "missing_field_explanation": 184,
@@ -409,7 +409,7 @@ id, date, status, decision, context, rationale, supersedes, overturned_by, histo
 已能只读构建到 `dist_real/`；阶段 3 已完成 Pyzotero Local API 只读
 adapter、ZotLit frontmatter、annotation 聚合阅读卡片和标题文件名安全迁移。
 阶段 4 已完成单篇 PDF source-check、DeepSeek Flash 全文分析、关键公式与
-图表裁剪的真实验收。测试当前 74 passed。第三讲材料仅作为历史和工程实践资产。
+图表裁剪的真实验收。测试当前 80 passed。第三讲材料仅作为历史和工程实践资产。
 
 不要修改 `我的文库.csv`。PDF/真实模型仅允许按 D030 对用户显式选择的
 单篇论文执行；默认 source-check，只有 `--run-api` 才调用 DeepSeek

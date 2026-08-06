@@ -36,7 +36,7 @@ conda env create -f environment.yml
 conda activate zotero-lit
 python -m pip install -e .
 
-# 全量测试（最新已知结果 75 passed）
+# 全量测试（最新已知结果 80 passed）
 conda run -n zotero-lit python -m pytest
 
 # 单个测试文件 / 单个用例
