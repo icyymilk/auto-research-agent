@@ -36,7 +36,7 @@ conda env create -f environment.yml
 conda activate zotero-lit
 python -m pip install -e .
 
-# 全量测试（最新已知结果 95 passed）
+# 全量测试（最新已知结果 128 passed）
 conda run -n zotero-lit python -m pytest
 
 # 单个测试文件 / 单个用例
@@ -83,7 +83,18 @@ conda run -n zotero-lit python -m zotero_lit.zotero_obsidian_sync --vault <vault
 # 默认仅 source-check；--run-api 才调用付费端点，--apply 才写 Vault
 conda run -n zotero-lit python -m zotero_lit.paper_analyze --vault <vault> --zotero-key <KEY> \
   [--storage-dir ~/Zotero/storage] [--run-api] [--apply]
+
+# 交互面板（Flask）：调关键词词表 / 增强策略 / 主题映射，预览聚类，build / sync
+conda run -n zotero-lit python -m zotero_lit.panel \
+  [--config-dir config] [--records dist_vault_demo/records.normalized.json] [--vault <vault>]
+# 浏览器打开 http://127.0.0.1:8787
 ```
+
+配置文件（都在 `config/`，均可选，缺失时用内置默认）：
+
+- `config/topic_map.yaml`：主题 → collection 映射（迷你 YAML，列表项缩进两格）。文件缺失 → 空。
+- `config/enhance.yaml`：增强策略安全旋钮，**逐条规则 patch 覆盖**默认，缺省回落默认。schema：`rules: {<规则名>: {enabled: bool}}`，参数仅 `check_duplicate_dois.min_group`(int)、`record_string_preservation.fields`(list[str])。不暴露正则。
+- `config/keywords.yaml`：关键词词表，**文件存在则整体替换**内置词表。schema：`lexicon: {<主题>: [{label, phrases}]}` + `min_cluster_size` / `max_per_topic` / `max_per_paper`。
 
 每条 build 输出固定 5 个文件加一个 `obsidian/` 目录到 `--out`：`records.normalized.json`、`zotero.csl.json`、`evidence.json`、`index.html`、`summary.json`、`obsidian/`。默认不联网时 `summary.external_resolution` 应为 `{enabled: false, requests: 0, candidates: 0, errors: 0}`。
 
@@ -95,7 +106,7 @@ CSV/YAML 主入口在 `src/zotero_lit/build.py:build()`，pipeline 是固定的�
 load_records(input)            # loader.py: 调度 YAML / CSV，CSV 走 Zotero column mapping
   → normalize_record(raw)     # normalizer.py: Zotero 元数据规范化、creator 类型拆分
   → classify_record(norm, map) # classifier.py: topic → collection 规则，topic_map 来自 config/topic_map.yaml
-  → enhance_records(records)  # enhancer.py: DOI/URL/ISSN/date-year/重复 DOI 等 deterministic 派生，只派生可证明字段
+  → enhance_records(records, config)  # enhancer.py: DOI/URL/ISSN/date-year/重复 DOI 等 deterministic 派生，只派生可证明字段；config 来自 config/enhance.yaml，可开关规则
   → resolve_external_candidates(records, enabled)  # resolver.py: Crossref DOI 查询骨架，默认禁用
   → attach_stub_suggestions   # llm_advisor.py: 本地 deterministic stub，只写 ai_suggestions
   → 写五类产物 + obsidian/ + summary + evidence
@@ -105,11 +116,12 @@ load_records(input)            # loader.py: 调度 YAML / CSV，CSV 走 Zotero c
 
 - `zotero_local.py`：Pyzotero 只读 adapter，读取 Zotero Local API 的 items、collections、attachments、child notes 与 annotations。
 - `zotero_obsidian_sync.py`：Local API → Obsidian 同步 CLI，默认 dry-run。
-- `obsidian/exporter.py` + `obsidian/sync.py`：Obsidian 导出（Markdown/MOC/JSON Canvas）与 manifest 增量同步（人工区保护、conflict、stale）。
+- `obsidian/exporter.py` + `obsidian/sync.py`：Obsidian 导出（Markdown/MOC/JSON Canvas）与 manifest 增量同步（人工区保护、conflict、stale）。导出时会**去重**（按规范化标题 + DOI/首作者身份判重，真重复只保留一个规范笔记并把被去重条目的 zotero_key 写入 canonical 的 `duplicate_keys` frontmatter，源 records 不变）并生成**关系图谱分层结构**：首页只链主题 + 重点文献（不做全文献星形单核）；主题 MOC 下挂**关键词子核**（`30 关键词/<topic>/<label>.md`，标题子串聚类，size≥min_cluster_size 才建、每主题≤max_per_topic、每篇≤max_per_paper），关键词再链文献，层次为 home→topic→keyword→paper；主题内文献互链、跨主题关键词桥、主题 MOC 互链，使 Obsidian 关系图谱呈现带主次与距离感的细胞状簇。只保留每主题一个 Canvas，不生成总览 Canvas。词表与阈值来自 `config/keywords.yaml`（`load_keywords_config`），文件缺失用内置 `DEFAULT_KEYWORD_LEXICON`；`preview_keyword_clusters` 提供只读聚类预览。
 - `obsidian_sync.py`：`records.normalized.json` → Obsidian 的默认 dry-run 同步 CLI。
 - `paper_analysis.py` + `paper_analyze.py`：单篇本地 PDF 证据（全文、哈希、关键公式与图表裁剪）、DeepSeek OpenAI-compatible JSON 分析、Pydantic schema 验证与五维评分、私有分析缓存。
 - `exporters/zotero_api.py`：normalized records → Zotero Web API item payload。
 - `zotero_sync.py`：Zotero Web API CLI——create（新建）与 `--update`（按 `fact.zotero_key` 批量 `PATCH /items` 写回增强字段 + 整理 tags），写回前批量 GET 保存修改字段原值 + version 到 `zotero.rollback.json`（write-ahead），并提供 `--rollback` 恢复。
+- `panel.py` + `panel_html.py`：Flask 交互面板（console script `zotero-lit-panel`）。配置区三 tab（关键词词表 / 增强策略 / 主题映射，PUT 原子写 `config/*.yaml`）、预览区（`POST /api/preview/keywords` 只读聚类）、动作区（`POST /api/build`、`POST /api/sync`、`GET /api/summary`）。面板只写 `config/`、build 输出目录与 Vault，绝不写真实 Zotero。
 
 数据模型在 `model.py`：`NormalizedRecord` 是核心，字段是 `fact / management / warnings / field_sources / decisions / ai_suggestions / external_candidates`。重点论文分析经全文、schema 与单篇门禁验证后进入 `management.paper_analysis`。
 
@@ -133,9 +145,10 @@ load_records(input)            # loader.py: 调度 YAML / CSV，CSV 走 Zotero c
 - 不要默认写入、覆盖、删除或合并 Zotero 条目。Zotero sync 默认 dry-run；真实写入必须同时给 `--sync-zotero` 和 `--confirm-write`。API key 不能进入写入日志或 plan 明文。
 - Zotero 写回（`--update`）只按 `zotero_key` 更新同一条目，绝不 fallback 为 create（无 key 只跳过并警告）。只写回 deterministic 增强字段（derived DOI、normalized ISSN）与整理 tags，suggestion（arxiv_id、DOI→url、主题猜测）一律不写回。payload 含 tags 时必须 `--confirm-tags`。写回前必须先落盘 `zotero.rollback.json` 再 PATCH；任一目标 GET 失败整轮零写入；回滚用 `--rollback`（同样需 `--confirm-write`），不要手工改 Zotero 来"撤销"。
 - Zotero Local API 只读；Obsidian 同步默认 dry-run，`--apply` 才写真实 Vault。任意 conflict 会阻止整轮 apply；stale 只报告不删除；human 区在更新时原样保留；逐条 annotation 原文不进入 Obsidian。
+- 面板只写 `config/`、build 输出目录与 Vault，绝不写真实 Zotero；改配置后必须重新 build 才生效（预览不落盘）。关键词词表文件整体替换（文件为权威），增强配置是 patch 覆盖（缺省回落默认）。
 - 不要让 AI 或程序编造 DOI、摘要、作者、PDF 等缺失事实字段来消除 warning。
 - 不要修改测试文件以让构建通过——测试本身是教学素材，`exercises/bad-diff/patch.diff` 演示的就是"含硬编码、吞 warning、削弱测试的坏 Diff"。
 
 ## 测试约定
 
-`tests/` 下按模块分文件，已覆盖：loader、csv_loader、csv_bad_cases、csv_build、real_csv_contract、build、validator、normalizer、enhancer、classifier、llm_advisor、resolver、external_build、render_html、zotero_export、zotero_update、obsidian_exporter、obsidian_sync、zotero_local、zotero_obsidian_sync、paper_analysis、paper_analyze。CSV bad cases 包括无标题、非法 DOI、重复 DOI、错位 CSV、缺核心列（在 `examples/bad/` 下）。新增功能按相同分层补测试；负例和回归用例与正例同等重要。
+`tests/` 下按模块分文件，已覆盖：loader、csv_loader、csv_bad_cases、csv_build、real_csv_contract、build、validator、normalizer、enhancer、enhance_config、classifier、llm_advisor、resolver、external_build、render_html、zotero_export、zotero_update、obsidian_exporter、obsidian_sync、zotero_local、zotero_obsidian_sync、paper_analysis、paper_analyze、panel。CSV bad cases 包括无标题、非法 DOI、重复 DOI、错位 CSV、缺核心列（在 `examples/bad/` 下）。新增功能按相同分层补测试；负例和回归用例与正例同等重要。操作系统的技能沉淀在 `.claude/skills/zotero-ops/SKILL.md`（`/zotero-ops` 调用）。

@@ -14,3 +14,4 @@ dependencies:
       - python-dotenv>=1,<2
       - pypdf>=5,<7
       - pymupdf>=1.25,<2
+      - flask>=3,<4

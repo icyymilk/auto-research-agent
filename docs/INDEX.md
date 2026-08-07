@@ -23,6 +23,8 @@
 17. [开源生态调研](research/2026-08-01-open-source-literature-landscape.md)
 18. [阶段 4 PDF 与 DeepSeek 分析计划](plans/2026-08-02-openai-paper-analysis-phase-4.md)
 19. [阶段 4 DeepSeek Flash 验收](reports/2026-08-02-phase-4-deepseek-acceptance.md)
+20. [系统交互面板 + 沉淀操作系统 Skill 计划](plans/2026-08-07-control-panel-and-zotero-ops-skill.md)
+21. [zotero-ops Skill](../.claude/skills/zotero-ops/SKILL.md) — `/zotero-ops` 操作系统的命令配方、配置 schema 与禁区
 
 ## 项目定义类文档
 
@@ -57,6 +59,7 @@
 | [docs/plans/2026-08-02-title-based-paper-filenames-design.md](plans/2026-08-02-title-based-paper-filenames-design.md) | 标题文件名、同名消歧与 human 区安全迁移 | 已实施 |
 | [docs/plans/2026-08-02-openai-paper-analysis-phase-4.md](plans/2026-08-02-openai-paper-analysis-phase-4.md) | 单篇 PDF 证据、DeepSeek compatible JSON 分析与双门禁 | 已实施 |
 | [docs/reports/2026-08-02-phase-4-deepseek-acceptance.md](reports/2026-08-02-phase-4-deepseek-acceptance.md) | frontmatter 迁移、两篇真实 PDF、Flash 用量成本与 Level 2 验收 | 已通过，2026-08-03 补充 |
+| [docs/plans/2026-08-07-control-panel-and-zotero-ops-skill.md](plans/2026-08-07-control-panel-and-zotero-ops-skill.md) | Flask 交互面板、关键词词表/增强策略配置数据化、沉淀 zotero-ops skill | 已实施 |
 | [docs/research/2026-08-01-open-source-literature-landscape.md](research/2026-08-01-open-source-literature-landscape.md) | GitHub 开源生态、复用和许可证策略 | 已完成 |
 
 ## 讲义与教学材料
@@ -87,11 +90,14 @@
 | [src/zotero_lit/resolver.py](../src/zotero_lit/resolver.py) | External resolver, 支持显式 Crossref DOI 查询和 request/response 日志 | 已新增 |
 | [src/zotero_lit/exporters/zotero_api.py](../src/zotero_lit/exporters/zotero_api.py) | Zotero Web API item payload 映射 | 已新增 |
 | [src/zotero_lit/zotero_sync.py](../src/zotero_lit/zotero_sync.py) | Zotero sync dry-run/write + 按 Key 更新写回 + 回滚 CLI | 已新增 |
-| [src/zotero_lit/obsidian/exporter.py](../src/zotero_lit/obsidian/exporter.py) | Obsidian Markdown、主题 MOC 与 JSON Canvas 导出 | 已新增 |
+| [src/zotero_lit/obsidian/exporter.py](../src/zotero_lit/obsidian/exporter.py) | Obsidian Markdown、主题 MOC、关键词子核、去重与关系图谱分层导出；每主题 Canvas | 已新增 |
 | [src/zotero_lit/obsidian/sync.py](../src/zotero_lit/obsidian/sync.py) | manifest、同步规划、人工区合并、冲突与原子写入 | 已新增 |
 | [src/zotero_lit/obsidian_sync.py](../src/zotero_lit/obsidian_sync.py) | 默认 dry-run 的 Obsidian 同步 CLI | 已新增 |
 | [src/zotero_lit/zotero_local.py](../src/zotero_lit/zotero_local.py) | Pyzotero 只读本地 API adapter、附件/笔记/annotations 映射 | 已新增 |
 | [src/zotero_lit/zotero_obsidian_sync.py](../src/zotero_lit/zotero_obsidian_sync.py) | Zotero 7 Local API → Obsidian 默认 dry-run CLI | 已新增 |
+| [src/zotero_lit/panel.py](../src/zotero_lit/panel.py) | Flask 交互面板（配置/预览/build/sync/summary API），console script `zotero-lit-panel` | 已新增 |
+| [src/zotero_lit/panel_html.py](../src/zotero_lit/panel_html.py) | 面板单页前端（HTML+CSS+JS 字符串） | 已新增 |
+| [.claude/skills/zotero-ops/SKILL.md](../.claude/skills/zotero-ops/SKILL.md) | Claude Code 操作系统 skill（`/zotero-ops`）：命令配方、配置 schema、标准工作流、禁区 | 已新增 |
 | [examples/good/minimal.yaml](../examples/good/minimal.yaml) | 成功样例输入 | 已创建 |
 | [examples/bad/invalid-doi.yaml](../examples/bad/invalid-doi.yaml) | 失败样例输入, 用于复现 invalid DOI / missing PDF | 已创建 |
 | [examples/good/crossref-known.yaml](../examples/good/crossref-known.yaml) | 已知 Crossref DOI 样例, 用于小规模 external resolver 测试 | 已创建 |
@@ -122,6 +128,7 @@
 ```bash
 conda run -n zotero-lit python -m pytest
 conda run -n zotero-lit python -m zotero_lit.build 我的文库.csv --out dist_real
+conda run -n zotero-lit python -m zotero_lit.panel  # 交互面板 http://127.0.0.1:8787
 ```
 
 生成:

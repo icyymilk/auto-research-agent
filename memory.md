@@ -59,6 +59,9 @@
 | D030 | completed-active | 单篇本地 PDF 证据 + DeepSeek Flash 分析阶段 4 已真实验收 |
 | D031 | completed-active | 付费分析保存 API usage；Figure/Table 双栏裁剪不得以整页截图通过验收 |
 | D032 | completed-active | Zotero 写回按 zotero_key 批量 PATCH（不新建重复项）；tags 需 --confirm-tags；写前快照 zotero.rollback.json + --rollback 恢复 |
+| D033 | completed-active | Obsidian 导出加细胞式关系图谱链接（主题内互链 + 跨主题桥 + MOC 互链）与库内去重（标题+DOI/首作者身份判重，canonical 记 duplicate_keys） |
+| D034 | completed-active | 消除单核：首页只链主题+重点文献、移除总览 Canvas、新增关键词子核 note（home→topic→keyword→paper 分层，size≥2 才建、纯展示层不回流 Zotero） |
+| D035 | completed-active | Flask 交互面板 + 配置数据化（安全旋钮）：config/keywords.yaml 词表整体替换、config/enhance.yaml 规则 patch 覆盖、build 接 config_dir；沉淀 .claude/skills/zotero-ops skill |
 
 ## 4. 已稳定的项目原则
 
@@ -106,6 +109,8 @@
 | 2026-08-02 | 阶段 4 完成 DeepSeek Flash 真实单篇分析：6 个公式、6 个裁剪图表、8.4/10，二次同步 186 skip | completed-verified |
 | 2026-08-03 | 第二篇 TRPO Flash 成本验收：22,597 tokens、约 0.032122 元；修复双栏 PDF 整页截图回退，4 张图表目检通过 | completed-verified |
 | 2026-08-07 | 实现 Zotero 按 Key 更新写回（--update）+ 写前快照回滚（--rollback）；全量 95 passed；真实 baseline 离线 dry-run 184 条全 no_changes | completed-verified |
+| 2026-08-07 | 关键词子核 note + 首页去中心 + 移除总览 Canvas，真实 Vault 重新生成；全量 102 passed | completed-verified |
+| 2026-08-07 | Flask 交互面板 + 关键词词表/增强策略配置数据化 + 沉淀 zotero-ops skill；全量 128 passed，build 回归与现状一致 | completed-verified |
 
 ## 6. 当前可验证状态
 
@@ -119,7 +124,7 @@ conda run -n zotero-lit python -m zotero_lit.build 我的文库.csv --out dist_r
 最新测试结果：
 
 ```text
-95 passed
+128 passed
 ```
 
 真实 CSV build 摘要:

@@ -16,12 +16,14 @@ dependencies = [
   "python-dotenv>=1,<2",
   "pypdf>=5,<7",
   "pymupdf>=1.25,<2",
+  "flask>=3,<4",
 ]
 
 [project.scripts]
 zotero-lit-obsidian = "zotero_lit.obsidian_sync:main"
 zotero-lit-local-sync = "zotero_lit.zotero_obsidian_sync:main"
 zotero-lit-analyze = "zotero_lit.paper_analyze:main"
+zotero-lit-panel = "zotero_lit.panel:main"
 
 [project.optional-dependencies]
 dev = [

@@ -1,6 +1,38 @@
 # 主会话交接文档
 
-日期: 2026-08-03
+日期: 2026-08-07
+
+## 2026-08-07 交互面板 + 配置数据化 + 沉淀 zotero-ops skill（优先阅读）
+
+- 新增 Flask 交互面板 `zotero_lit.panel`（console script `zotero-lit-panel`），启动：
+  `conda run -n zotero-lit python -m zotero_lit.panel [--config-dir config] [--records dist_vault_demo/records.normalized.json] [--vault <vault>]`，浏览器打开 http://127.0.0.1:8787。
+- 面板三块：①配置区（关键词词表 / 增强策略 / 主题映射 三 tab）；②预览区（改完词表点“预览聚类”，只读不落盘，看每个子核覆盖篇数）；③动作区（build / sync dry-run / apply / 最近 summary）。API 全 JSON，PUT 用原子写（temp file + rename）。
+- 配置数据化（安全旋钮，不暴露正则）：
+  - `config/keywords.yaml`（词表 + min_cluster_size/max_per_topic/max_per_paper）：文件存在则整体替换内置词表（文件为权威），缺失→内置默认。`obsidian/exporter.py` 新增 `load_keywords_config` / `preview_keyword_clusters`，`render_obsidian_vault(records, keywords_config=...)`。
+  - `config/enhance.yaml`（9 条增强规则 enabled 开关 + 两个安全参数）：逐条规则 patch 覆盖默认，缺省回落默认。`enhancer.py` 新增 `DEFAULT_ENHANCE_CONFIG` / `load_enhance_config`；`enhance_records(records, config=None)` 纯默认不读文件，旧调用不变。
+  - `config/topic_map.yaml` 沿用已有 `load_topic_map`；`build()` 新增 `config_dir` 参数，`main()` 新增 `--config-dir`（默认 config）。
+- 面板只写 config/、build 输出目录与 Vault，绝不写真实 Zotero；改配置后必须重新 build 才生效（预览不落盘）。
+- 沉淀 Claude Code skill `.claude/skills/zotero-ops/SKILL.md`（`/zotero-ops` 调用），含命令配方、三个配置文件 schema、标准工作流（改配置→预览→build→sync→看 Vault）与禁区。
+- 新依赖 flask（pyproject.toml + environment.yml 已加；已执行 `pip install -e .`）。
+- 决策见 `docs/decisions.jsonl` D035。全量测试 128 passed；真实 CSV build 回归与现状完全一致（184 条 / 368 warnings）；面板真实启动后 /、/api/config、/api/preview/keywords、/api/summary 均 200。
+
+## 2026-08-07 关键词子核 + 首页去中心 + 移除总览 Canvas（历史）
+
+- 用户进一步反馈图谱"很散、像单核、没有主题词、子核划分不开、缺主次和距离感"，并要求去掉重复的"文献知识库"首页与"文献知识纵览"Canvas 之一。
+- 根因：首页 `00 首页/文献知识库.md` 此前列出全部 168 篇文献，形成 home→all-papers 星型单核。已改为首页只链 **6 个主题 + 重点文献（有 paper_analysis 的深度分析论文）**，不再链接全部文献。
+- 新增**主题内关键词子核**（`30 关键词/<topic>/<label>.md`）：`KEYWORD_LEXICON` 按主题给出关键词与标题子串匹配，聚类 size ≥ 2 才建子核，每主题最多 6 个、每篇最多 3 个关键词。层次变为 home → topic → keyword → paper，关系图谱由此呈现"主次 + 距离"。
+- 移除**总览 Canvas**（`90 地图/文献知识总览.canvas`）：只保留每主题一个 Canvas（`canvases == topics`），首页不再重复承担"知识纵览"。summary 新增 `keywords` 计数。
+- 真实 Vault 已重新生成：15 add（关键词子核）、175 update、0 conflict；删除 `90 地图/文献知识总览.canvas`。关系图谱分析：0 个节点回链首页，首页只链 6 主题 + 3 重点文献；15 个关键词子核（2–40 篇/簇），生成目录内 0 断链。
+- 决策见 `docs/decisions.jsonl` D034。全量测试 128 passed。
+
+## 2026-08-07 Obsidian 关系图谱 + 去重（历史）
+
+- 用户反馈 Canvas 思维导图"没有逻辑"，要求参考 claudian 用 Obsidian 关系图谱做出"细胞般"的图；同时指出库里有一批重复文献要去重。
+- `obsidian/exporter.py` 现会在导出时生成**关系图谱链接**：主题内文献互链（每篇 4 篇）、跨主题标题关键词桥（每篇 1 篇）、主题 MOC 互链；Obsidian 关系图谱由此呈现细胞状簇。
+- 导出时同时**去重**：按规范化标题 + DOI/首作者身份判重，真重复只保留一个规范笔记（优先 paper_analysis/DOI/附件/年份），被去重条目的 zotero_key 写入 canonical 笔记 `duplicate_keys` frontmatter；源 `records.normalized.json` 始终完整。
+- 真实 Vault（184 条 → 168 篇笔记）已应用：15 move / 151 update / 0 conflict / 16 stale；删除 16 篇重复生成笔记。4 个 Canvas 因旧 manifest hash 失配曾产生 conflict，经校验为未人工修改的旧生成布局后 reconcile manifest 再应用。
+- 打开 Obsidian 关系图谱即可看到细胞状簇；孤立节点 = 尚未人工整理主题的文献（如 URL/错误页等噪声条目）。
+- 决策见 `docs/decisions.jsonl` D033。
 
 ## 2026-08-01 产品升级（优先阅读）
 
@@ -202,7 +234,7 @@ conda run -n zotero-lit python -m pytest
 最新已知测试结果:
 
 ```text
-95 passed
+128 passed
 ```
 
 真实 CSV 构建已通过:

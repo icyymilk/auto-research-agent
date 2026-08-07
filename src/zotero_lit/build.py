@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from .classifier import classify_record, load_topic_map
-from .enhancer import enhance_records
+from .enhancer import enhance_records, load_enhance_config
 from .exporters.csl_json import export_csl_json
 from .llm_advisor import attach_stub_suggestions
 from .loader import load_records
@@ -19,14 +19,22 @@ from .resolver import ResolverResult, resolve_external_candidates
 from .validator import has_errors
 
 
-def build(input_path: str | Path, out_dir: str | Path, *, resolve_external: bool = False) -> dict[str, Any]:
+def build(
+    input_path: str | Path,
+    out_dir: str | Path,
+    *,
+    resolve_external: bool = False,
+    config_dir: str | Path = "config",
+) -> dict[str, Any]:
     output = Path(out_dir)
     output.mkdir(parents=True, exist_ok=True)
+    config_path = Path(config_dir)
 
-    topic_map = load_topic_map()
+    topic_map = load_topic_map(config_path / "topic_map.yaml")
+    enhance_config = load_enhance_config(config_path / "enhance.yaml")
     raw_records = load_records(input_path)
     records = [classify_record(normalize_record(raw), topic_map) for raw in raw_records]
-    records = enhance_records(records)
+    records = enhance_records(records, enhance_config)
     resolver_result = resolve_external_candidates(records, enabled=resolve_external)
     records = attach_stub_suggestions(records)
 
@@ -159,8 +167,18 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Enable external metadata lookup. Requests and response previews are logged in evidence.json.",
     )
+    parser.add_argument(
+        "--config-dir",
+        default="config",
+        help="Directory holding topic_map.yaml / enhance.yaml. Default: config.",
+    )
     args = parser.parse_args(argv)
-    summary = build(args.input, args.out, resolve_external=args.resolve_external)
+    summary = build(
+        args.input,
+        args.out,
+        resolve_external=args.resolve_external,
+        config_dir=args.config_dir,
+    )
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     obsidian_conflicts = summary.get("obsidian", {}).get("sync", {}).get("conflict", 0)
     return 1 if summary["errors"] or obsidian_conflicts else 0

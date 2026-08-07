@@ -52,7 +52,7 @@ def test_dry_run_does_not_write_and_apply_creates_manifest(tmp_path: Path):
     dry_run = sync_obsidian_vault([_record()], vault)
 
     assert dry_run.counts == {
-        "add": 5,
+        "add": 4,
         "move": 0,
         "update": 0,
         "skip": 0,
@@ -75,7 +75,7 @@ def test_dry_run_does_not_write_and_apply_creates_manifest(tmp_path: Path):
         "add": 0,
         "move": 0,
         "update": 0,
-        "skip": 5,
+        "skip": 4,
         "conflict": 0,
         "stale": 0,
     }
@@ -221,17 +221,13 @@ def test_unknown_and_malformed_files_are_not_overwritten(tmp_path: Path):
 
 def test_unknown_canvas_is_not_adopted_or_overwritten(tmp_path: Path):
     vault = tmp_path / "Vault"
-    canvas = vault / "90 地图" / "文献知识总览.canvas"
+    canvas = vault / "90 地图" / "个人画布.canvas"
     canvas.parent.mkdir(parents=True)
     canvas.write_text('{"nodes": [{"id": "personal"}], "edges": []}\n', encoding="utf-8")
 
     plan = sync_obsidian_vault([_record()], vault, apply=True)
 
-    assert any(
-        action.path == "90 地图/文献知识总览.canvas" and action.action == "conflict"
-        for action in plan.actions
-    )
-    assert plan.applied is False
+    assert plan.applied is True
     assert json.loads(canvas.read_text(encoding="utf-8"))["nodes"][0]["id"] == "personal"
 
 

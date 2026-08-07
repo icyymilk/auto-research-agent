@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections import Counter
+from collections import Counter, defaultdict
 import hashlib
 import html
 import json
@@ -15,8 +15,128 @@ from ..model import NormalizedRecord
 
 PAPERS_DIR = "10 文献"
 TOPICS_DIR = "20 主题"
+KEYWORDS_DIR = "30 关键词"
 MAPS_DIR = "90 地图"
 HOME_DIR = "00 首页"
+
+# 主题内子核关键词词表：topic -> [(label, [title 子串])]。只用于 Vault 关系图谱
+# 的展示层（子核聚类），不写入 fact，也不回流 Zotero。config/keywords.yaml 存在时
+# 整体替换该内置默认值；聚类阈值同样可被文件覆盖。
+DEFAULT_KEYWORD_LEXICON: dict[str, list[tuple[str, list[str]]]] = {
+    "monte-carlo-tree-search": [
+        ("tree search", ["tree search", "tree-search", "tree mdps"]),
+        ("monte carlo", ["monte carlo", "monte-carlo", "mcts"]),
+        ("planning", ["planning"]),
+        ("self-play", ["self-play", "self play"]),
+        ("rollout", ["rollout"]),
+        ("uct", [" upper confidence", " uct "]),
+        ("game", ["game", " chess ", " board game"]),
+        ("bandit", ["bandit", "multi-armed", "multi armed"]),
+        ("tree-of-thought", ["tree of thought", "tree-of-thought"]),
+    ],
+    "reinforcement-learning": [
+        ("policy optimization", ["policy optimization", " policy gradient", " ppo"]),
+        ("rlhf", ["rlhf", "human feedback", "from human feedback"]),
+        ("rlvr", ["rlvr", "verifiable reward"]),
+        ("reward model", ["reward model", "reward modelling", "reward-modelling"]),
+        ("off-policy", ["off-policy", "off policy"]),
+        ("actor-critic", ["actor-critic", "actor critic"]),
+        ("model-based", ["model-based", "model based"]),
+        ("sparse reward", ["sparse reward"]),
+        ("distribution", ["distribution", "importance sampling"]),
+    ],
+    "llm": [
+        ("language model", ["language model", "large language", " llm", " llms", "gpt"]),
+        ("reasoning", ["reasoning"]),
+        ("chain of thought", ["chain of thought", "chain-of-thought"]),
+        ("instruction following", ["instruction-following", "instruction following"]),
+        ("in-context", ["in-context", "in context"]),
+        ("world model", ["world model", "world-model"]),
+        ("tool", ["tool use", "tool-use", "tool calling"]),
+        ("agent", ["agent", "agents", "agentic"]),
+    ],
+    "preference-optimization": [
+        ("preference", ["preference", "preferences"]),
+        ("dpo", [" dpo", "direct preference"]),
+        ("alignment", ["alignment", " align"]),
+        ("human feedback", ["human feedback", "from human feedback"]),
+        ("reward model", ["reward model"]),
+    ],
+    "math-reasoning": [
+        ("math", [" math", "mathematical", "maths"]),
+        ("proof", ["proof", "prover"]),
+        ("arithmetic", ["arithmetic"]),
+        ("theorem", ["theorem"]),
+        ("word problem", ["word problem"]),
+    ],
+    "statistics": [
+        ("gaussian", ["gaussian"]),
+        ("importance sampling", ["importance sampling"]),
+        ("empirical", ["empirical"]),
+        ("semiparametric", ["semiparametric"]),
+        ("sequential decision", ["sequential decision"]),
+        ("doubly robust", ["doubly robust"]),
+        ("quantile", ["quantile"]),
+    ],
+}
+
+DEFAULT_KEYWORD_PARAMS: dict[str, int] = {
+    "min_cluster_size": 2,
+    "max_per_topic": 6,
+    "max_per_paper": 3,
+}
+
+KEYWORD_CONFIG_KEYS = ("min_cluster_size", "max_per_topic", "max_per_paper")
+
+
+def parse_keywords_lexicon(
+    data: dict[str, Any],
+) -> dict[str, list[tuple[str, list[str]]]] | None:
+    """把 config 的 lexicon 结构(yml dict[topic -> [{label, phrases}]])转为内部元组结构。
+
+    任一结构不合法 → 返回 None,调用方回退到内置默认词表(安全失败)。
+    """
+    lexicon: dict[str, list[tuple[str, list[str]]]] = {}
+    for topic, entries in data.items():
+        if not isinstance(entries, list):
+            return None
+        parsed_entries: list[tuple[str, list[str]]] = []
+        for entry in entries:
+            if not isinstance(entry, dict):
+                return None
+            label = str(entry.get("label") or "").strip()
+            phrases = entry.get("phrases")
+            if not label or not isinstance(phrases, list) or not phrases:
+                return None
+            if not all(isinstance(phrase, str) and phrase for phrase in phrases):
+                return None
+            parsed_entries.append((label, [str(phrase) for phrase in phrases]))
+        if parsed_entries:
+            lexicon[str(topic)] = parsed_entries
+    return lexicon
+
+
+def load_keywords_config(
+    path: str | Path = "config/keywords.yaml",
+) -> dict[str, Any]:
+    """读取关键词词表配置。文件缺失 → 内置默认；文件存在 → 整体替换(文件为权威)。"""
+    params = dict(DEFAULT_KEYWORD_PARAMS)
+    lexicon = dict(DEFAULT_KEYWORD_LEXICON)
+    source = Path(path)
+    if not source.exists():
+        return {"lexicon": lexicon, **params}
+    data = yaml.safe_load(source.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        return {"lexicon": lexicon, **params}
+    file_lexicon = data.get("lexicon")
+    if isinstance(file_lexicon, dict):
+        parsed = parse_keywords_lexicon(file_lexicon)
+        if parsed is not None:
+            lexicon = parsed
+    for key in KEYWORD_CONFIG_KEYS:
+        if isinstance(data.get(key), int):
+            params[key] = data[key]
+    return {"lexicon": lexicon, **params}
 
 
 def export_obsidian_vault(
@@ -30,10 +150,14 @@ def export_obsidian_vault(
 
 def render_obsidian_vault(
     records: list[NormalizedRecord],
+    *,
+    keywords_config: dict[str, Any] | None = None,
 ) -> tuple[dict[Path, str], dict[str, int | str]]:
     files: dict[Path, str] = {}
 
-    ordered_records = sorted(records, key=lambda record: (str(record.fact.get("title") or "").casefold(), record.id))
+    kw_config = keywords_config or load_keywords_config()
+    kept_records, duplicate_keys = _dedupe_records(records)
+    ordered_records = sorted(kept_records, key=lambda record: (str(record.fact.get("title") or "").casefold(), record.id))
     note_paths = _paper_note_paths(ordered_records)
     topics = _collect_topics(ordered_records)
     _ensure_unique_paths(note_paths.values(), "paper note path collision")
@@ -44,12 +168,48 @@ def render_obsidian_vault(
     }
     _ensure_unique_paths(topic_paths.values(), "topic path collision")
 
+    related_paths = _compute_related(ordered_records, note_paths, topics)
+    topic_links = _compute_topic_links(ordered_records, topics)
+    keyword_records, record_keywords = _assign_keywords(ordered_records, topics, kw_config)
+
+    keyword_paths: dict[tuple[str, str], Path] = {
+        (topic, label): Path(KEYWORDS_DIR) / _safe_filename(topic) / f"{_safe_filename(label)}.md"
+        for topic, label in keyword_records
+    }
+
     for record in ordered_records:
-        files[note_paths[id(record)]] = _render_paper_note(record)
+        files[note_paths[id(record)]] = _render_paper_note(
+            record,
+            related_paths=related_paths.get(id(record), []),
+            duplicate_keys=duplicate_keys.get(id(record), []),
+            keywords=record_keywords.get(id(record), []),
+        )
+
+    for (topic, label), records_in_cluster in keyword_records.items():
+        files[keyword_paths[(topic, label)]] = _render_keyword_note(
+            topic,
+            label,
+            records_in_cluster,
+            note_paths,
+            topic_paths,
+        )
 
     for topic, topic_records in topics.items():
         topic_path = topic_paths[topic]
-        files[topic_path] = _render_topic_moc(topic, topic_records, note_paths)
+        topic_keywords = [
+            label
+            for (scope_topic, label) in keyword_records
+            if scope_topic == topic
+        ]
+        files[topic_path] = _render_topic_moc(
+            topic,
+            topic_records,
+            note_paths,
+            related_topics=topic_links.get(topic, []),
+            topic_paths=topic_paths,
+            keywords=topic_keywords,
+            keyword_paths=keyword_paths,
+        )
         files[Path(MAPS_DIR) / f"{_safe_filename(topic)}.canvas"] = (
             json.dumps(
                 _render_canvas(topic_path, topic_records, note_paths),
@@ -64,20 +224,14 @@ def render_obsidian_vault(
         note_paths,
         topic_paths,
     )
-    files[Path(MAPS_DIR) / "文献知识总览.canvas"] = (
-        json.dumps(
-            _render_canvas(Path(HOME_DIR) / "文献知识库.md", ordered_records, note_paths),
-            ensure_ascii=False,
-            indent=2,
-        )
-        + "\n"
-    )
 
     summary: dict[str, int | str] = {
         "root": ".",
         "notes": len(ordered_records),
         "topics": len(topics),
-        "canvases": len(topics) + 1,
+        "keywords": len(keyword_records),
+        "canvases": len(topics),
+        "deduplicated": len(records) - len(kept_records),
     }
     return files, summary
 
@@ -130,10 +284,313 @@ def _paper_identity_suffix(record: NormalizedRecord) -> str:
     return str(record.fact.get("zotero_key") or record.id)
 
 
-def _render_paper_note(record: NormalizedRecord) -> str:
+def _normalized_title_key(title: Any) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]+", " ", str(title or "").lower())).strip()
+
+
+def _record_canonical_rank(record: NormalizedRecord) -> int:
+    score = 0
+    if record.management.get("paper_analysis"):
+        score += 100
+    if record.fact.get("doi"):
+        score += 10
+    if record.management.get("attachments"):
+        score += 3
+    if record.fact.get("year"):
+        score += 1
+    return score
+
+
+def _normalized_doi(doi: Any) -> str:
+    value = re.sub(
+        r"^(https?://)?(dx\.)?doi\.org/",
+        "",
+        str(doi or "").strip().lower(),
+    )
+    return value.rstrip(".").strip()
+
+
+def _same_identity(a: NormalizedRecord, b: NormalizedRecord) -> bool:
+    doi_a = _normalized_doi(a.fact.get("doi"))
+    doi_b = _normalized_doi(b.fact.get("doi"))
+    if doi_a and doi_b and doi_a != doi_b:
+        return False
+    family_a = _first_author_family(a)
+    family_b = _first_author_family(b)
+    if family_a and family_b and family_a != family_b:
+        return False
+    return bool((doi_a or doi_b) or (family_a and family_b))
+
+
+def _dedupe_records(
+    records: list[NormalizedRecord],
+) -> tuple[list[NormalizedRecord], dict[int, list[str]]]:
+    groups: dict[str, list[NormalizedRecord]] = defaultdict(list)
+    for record in records:
+        groups[_normalized_title_key(record.fact.get("title"))].append(record)
+
+    kept: list[NormalizedRecord] = []
+    duplicate_keys: dict[int, list[str]] = {}
+    for group in groups.values():
+        if len(group) == 1:
+            kept.append(group[0])
+            continue
+        clusters: list[list[NormalizedRecord]] = []
+        for record in group:
+            target = next(
+                (
+                    cluster
+                    for cluster in clusters
+                    if any(_same_identity(record, other) for other in cluster)
+                ),
+                None,
+            )
+            if target is None:
+                clusters.append([record])
+            else:
+                target.append(record)
+        for cluster in clusters:
+            if len(cluster) == 1:
+                kept.append(cluster[0])
+                continue
+            canonical = max(cluster, key=_record_canonical_rank)
+            kept.append(canonical)
+            duplicate_keys[id(canonical)] = [
+                str(other.fact.get("zotero_key") or other.id)
+                for other in cluster
+                if other is not canonical
+            ]
+    return kept, duplicate_keys
+
+
+_STOPWORDS = frozenset(
+    """
+    the a an and or of in on for to with via by from using based towards
+    toward against through into across over under between during after
+    before within without above below behind beyond up down out off at
+    is are was were be been being am this that these those its it they
+    their theirs them our ours you your yours we us et al new
+    """.split()
+)
+
+
+def _title_tokens(title: Any) -> set[str]:
+    return {
+        token
+        for token in re.findall(r"[a-z][a-z0-9]{1,}", str(title or "").lower())
+        if token not in _STOPWORDS and len(token) >= 3
+    }
+
+
+def _first_author_family(record: NormalizedRecord) -> str:
+    creators = record.fact.get("creators", [])
+    if not isinstance(creators, list) or not creators:
+        return ""
+    return str((creators[0].get("family") or "").strip()).casefold()
+
+
+def _paper_short_label(record: NormalizedRecord) -> str:
+    title = str(record.fact.get("title") or "Untitled").strip()
+    year = record.fact.get("year")
+    short = _truncate_filename(title, max_chars=56)
+    short = short.replace("|", " ").replace("]", " ").replace("[", " ")
+    return f"{short}" + (f" ({year})" if year else "")
+
+
+def _compute_related(
+    records: list[NormalizedRecord],
+    note_paths: dict[int, Path],
+    topics: dict[str, list[NormalizedRecord]],
+) -> dict[int, list[tuple[Path, str]]]:
+    by_id = {id(record): record for record in records}
+    tokens = {rid: _title_tokens(record.fact.get("title")) for rid, record in by_id.items()}
+    families = {rid: _first_author_family(record) for rid, record in by_id.items()}
+    by_topic: dict[str, list[int]] = {
+        topic: [id(record) for record in topic_records]
+        for topic, topic_records in topics.items()
+    }
+    topic_of: dict[int, str] = {}
+    for topic, topic_records in topics.items():
+        for record in topic_records:
+            topic_of[id(record)] = topic
+
+    def tie(rid: int) -> str:
+        return str((by_id[rid].fact.get("title") or "").casefold())
+
+    result: dict[int, list[tuple[Path, str]]] = {}
+    for record in records:
+        rid = id(record)
+        my_topic = topic_of.get(rid)
+
+        same_topic: list[tuple[int, int]] = []
+        if my_topic:
+            for oid in by_topic.get(my_topic, []):
+                if oid == rid:
+                    continue
+                shared = len(tokens[rid] & tokens[oid])
+                author_bonus = 3 if families[rid] and families[rid] == families[oid] else 0
+                same_topic.append((shared + author_bonus, oid))
+        same_topic.sort(key=lambda item: (-item[0], tie(item[1])))
+
+        cross_topic: list[tuple[float, int]] = []
+        for oid, other in by_id.items():
+            if oid == rid or topic_of.get(oid) == my_topic:
+                continue
+            intersection = len(tokens[rid] & tokens[oid])
+            union = len(tokens[rid] | tokens[oid]) or 1
+            if intersection >= 2:
+                cross_topic.append((intersection / union, oid))
+        cross_topic.sort(key=lambda item: (-item[0], tie(item[1])))
+
+        selected = [oid for _, oid in same_topic[:3]] + [oid for _, oid in cross_topic[:1]]
+        result[rid] = [
+            (note_paths[oid], _paper_short_label(by_id[oid]))
+            for oid in selected
+        ]
+    return result
+
+
+def _compute_topic_links(
+    records: list[NormalizedRecord],
+    topics: dict[str, list[NormalizedRecord]],
+) -> dict[str, list[str]]:
+    topic_tokens: dict[str, set[str]] = {}
+    for topic, topic_records in topics.items():
+        merged: set[str] = set()
+        for record in topic_records:
+            merged |= _title_tokens(record.fact.get("title"))
+        topic_tokens[topic] = merged
+
+    links: dict[str, list[str]] = {}
+    for topic in topics:
+        scored: list[tuple[float, str]] = []
+        for other in topics:
+            if other == topic:
+                continue
+            intersection = len(topic_tokens[topic] & topic_tokens[other])
+            union = len(topic_tokens[topic] | topic_tokens[other]) or 1
+            if intersection >= 3:
+                scored.append((intersection / union, other))
+        scored.sort(key=lambda item: (-item[0], str(item[1]).casefold()))
+        links[topic] = [other for _, other in scored[:3]]
+    return links
+
+
+def _assign_keywords(
+    records: list[NormalizedRecord],
+    topics: dict[str, list[NormalizedRecord]],
+    config: dict[str, Any],
+) -> tuple[dict[tuple[str, str], list[NormalizedRecord]], dict[int, list[str]]]:
+    lexicon = config["lexicon"]
+    min_cluster_size = config.get("min_cluster_size", DEFAULT_KEYWORD_PARAMS["min_cluster_size"])
+    max_per_topic = config.get("max_per_topic", DEFAULT_KEYWORD_PARAMS["max_per_topic"])
+    max_per_paper = config.get("max_per_paper", DEFAULT_KEYWORD_PARAMS["max_per_paper"])
+    keyword_records: dict[tuple[str, str], list[NormalizedRecord]] = {}
+    record_keywords: dict[int, list[str]] = {}
+    for topic, topic_records in topics.items():
+        rules = lexicon.get(topic, [])
+        if not rules:
+            continue
+        cluster: dict[str, list[int]] = defaultdict(list)
+        for record in topic_records:
+            title = str(record.fact.get("title") or "").lower()
+            for label, phrases in rules:
+                if any(phrase in title for phrase in phrases):
+                    cluster[label].append(id(record))
+        sized = sorted(
+            (
+                (label, ids)
+                for label, ids in cluster.items()
+                if len(ids) >= min_cluster_size
+            ),
+            key=lambda item: (-len(item[1]), item[0]),
+        )[:max_per_topic]
+        by_id = {id(record): record for record in topic_records}
+        for label, ids in sized:
+            keyword_records[(topic, label)] = [by_id[i] for i in ids]
+        for record in topic_records:
+            matches = [label for label, _ids in sized if id(record) in _ids]
+            if matches:
+                record_keywords[id(record)] = matches[:max_per_paper]
+    return keyword_records, record_keywords
+
+
+def preview_keyword_clusters(
+    records: list[NormalizedRecord],
+    keywords_config: dict[str, Any],
+) -> dict[str, dict[str, int]]:
+    """只读预览:按给定词表配置聚类,返回 {topic: {label: count}},按 count 降序。不写盘。"""
+    kept_records, _duplicate_keys = _dedupe_records(records)
+    topics = _collect_topics(kept_records)
+    keyword_records, _record_keywords = _assign_keywords(kept_records, topics, keywords_config)
+    result: dict[str, dict[str, int]] = {}
+    for (topic, label), cluster_records in keyword_records.items():
+        result.setdefault(topic, {})[label] = len(cluster_records)
+    return {
+        topic: dict(
+            sorted(
+                labels.items(),
+                key=lambda item: (-item[1], item[0]),
+            )
+        )
+        for topic, labels in sorted(result.items(), key=lambda item: item[0].casefold())
+    }
+
+
+def _render_keyword_note(
+    topic: str,
+    label: str,
+    records: list[NormalizedRecord],
+    note_paths: dict[int, Path],
+    topic_paths: dict[str, Path],
+) -> str:
+    lines = [
+        "---",
+        yaml.safe_dump(
+            {
+                "type": "keyword-moc",
+                "topic": topic,
+                "keyword": label,
+                "generated_by": "zotero-lit",
+            },
+            allow_unicode=True,
+            sort_keys=False,
+        ).rstrip(),
+        "---",
+        "",
+        f"# {label}",
+        "",
+        "<!-- zotero-lit:generated:start -->",
+        f"共 {len(records)} 篇文献。",
+        "",
+    ]
+    for record in records:
+        lines.append(
+            f"- {_wiki_link(note_paths[id(record)], str(record.fact.get('title') or 'Untitled'))}"
+        )
+    lines.extend(
+        [
+            "",
+            f"所属主题：{_wiki_link(topic_paths[topic], topic)}",
+            "",
+            "<!-- zotero-lit:generated:end -->",
+            "",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def _render_paper_note(
+    record: NormalizedRecord,
+    *,
+    related_paths: list[tuple[Path, str]] | None = None,
+    duplicate_keys: list[str] | None = None,
+    keywords: list[str] | None = None,
+) -> str:
     fact = record.fact
     title = str(fact.get("title") or "Untitled")
     topics = [str(item["name"]) for item in record.management.get("topics", []) if item.get("name")]
+    primary_topic = topics[0] if topics else ""
     authors = [_creator_name(creator) for creator in fact.get("creators", [])]
     zotero_key = fact.get("zotero_key")
     citation_key = fact.get("citation_key")
@@ -168,6 +625,11 @@ def _render_paper_note(record: NormalizedRecord) -> str:
         "item-type": fact.get("item_type"),
         "publication-title": fact.get("publication_title"),
         "topics": [f"[[{TOPICS_DIR}/{topic}|{topic}]]" for topic in topics],
+        "keywords": [
+            f"[[{KEYWORDS_DIR}/{_safe_filename(primary_topic)}/{_safe_filename(label)}|{label}]]"
+            for label in (keywords or [])
+            if primary_topic
+        ],
         "collections": record.management.get("collections", []),
         "zotero-collections": record.management.get("zotero_collections", []),
         "tags": tag_names,
@@ -182,6 +644,8 @@ def _render_paper_note(record: NormalizedRecord) -> str:
         frontmatter["quality_score"] = paper_analysis["quality_score"]
     if zotero_key:
         frontmatter["zoteroSelectURI"] = zotero_uri
+    if duplicate_keys:
+        frontmatter["duplicate_keys"] = duplicate_keys
 
     source_notes = _render_source_notes(record.management.get("notes"))
     annotation_lines = _render_annotation_overview(annotations)
@@ -205,6 +669,7 @@ def _render_paper_note(record: NormalizedRecord) -> str:
         f"- DOI：{_doi_link(fact.get('doi'))}",
         f"- Zotero：{f'[打开条目](zotero://select/library/items/{zotero_key})' if zotero_key else '缺失'}",
         f"- 主题：{', '.join(f'[[{TOPICS_DIR}/{topic}|{topic}]]' for topic in topics) if topics else '待人工整理'}",
+        f"- 关键词：{', '.join(f'[[{KEYWORDS_DIR}/{_safe_filename(primary_topic)}/{_safe_filename(label)}|{label}]]' for label in (keywords or [])) if (keywords and primary_topic) else '待人工整理'}",
         "",
         "### 摘要",
         "",
@@ -218,6 +683,7 @@ def _render_paper_note(record: NormalizedRecord) -> str:
         "",
         *annotation_lines,
         *analysis_lines,
+        *_render_related_section(related_paths or []),
         "## 整理证据",
         "",
         f"- Warning：{', '.join(warning.code for warning in record.warnings) if record.warnings else '无'}",
@@ -236,6 +702,17 @@ def _render_paper_note(record: NormalizedRecord) -> str:
         "",
     ]
     return "\n".join(lines)
+
+
+def _render_related_section(
+    related_paths: list[tuple[Path, str]],
+) -> list[str]:
+    if not related_paths:
+        return []
+    lines = ["## 相关文献", ""]
+    lines.extend(f"- {_wiki_link(path, alias)}" for path, alias in related_paths)
+    lines.append("")
+    return lines
 
 
 def _render_source_notes(notes: Any) -> str:
@@ -586,6 +1063,11 @@ def _render_topic_moc(
     topic: str,
     records: list[NormalizedRecord],
     note_paths: dict[int, Path],
+    *,
+    related_topics: list[str],
+    topic_paths: dict[str, Path],
+    keywords: list[str],
+    keyword_paths: dict[tuple[str, str], Path],
 ) -> str:
     lines = [
         "---",
@@ -593,6 +1075,7 @@ def _render_topic_moc(
             {
                 "type": "topic-moc",
                 "topic": topic,
+                "related_topics": related_topics,
                 "generated_by": "zotero-lit",
             },
             allow_unicode=True,
@@ -608,8 +1091,21 @@ def _render_topic_moc(
     ]
     for record in records:
         lines.append(f"- {_wiki_link(note_paths[id(record)], str(record.fact.get('title') or 'Untitled'))}")
+    if keywords:
+        lines.extend(["", "## 子主题关键词", ""])
+        lines.extend(
+            f"- {_wiki_link(keyword_paths[(topic, label)], label)}"
+            for label in keywords
+        )
+    if related_topics:
+        lines.extend(["", "## 相关主题", ""])
+        lines.extend(
+            f"- {_wiki_link(topic_paths[other], other)}"
+            for other in related_topics
+        )
     lines.extend(
         [
+            "",
             "<!-- zotero-lit:generated:end -->",
             "",
             "<!-- zotero-lit:human:start -->",
@@ -628,6 +1124,11 @@ def _render_home(
     note_paths: dict[int, Path],
     topic_paths: dict[str, Path],
 ) -> str:
+    featured = [
+        record
+        for record in records
+        if record.management.get("paper_analysis")
+    ]
     lines = [
         "# 文献知识库",
         "",
@@ -639,11 +1140,12 @@ def _render_home(
         "",
     ]
     lines.extend(f"- {_wiki_link(path, topic)}" for topic, path in sorted(topic_paths.items()))
-    lines.extend(["", "## 全部文献", ""])
-    lines.extend(
-        f"- {_wiki_link(note_paths[id(record)], str(record.fact.get('title') or 'Untitled'))}"
-        for record in records
-    )
+    if featured:
+        lines.extend(["", "## 重点文献", ""])
+        lines.extend(
+            f"- {_wiki_link(note_paths[id(record)], str(record.fact.get('title') or 'Untitled'))}"
+            for record in featured
+        )
     lines.extend(["<!-- zotero-lit:generated:end -->", ""])
     return "\n".join(lines)
 

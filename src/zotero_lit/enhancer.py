@@ -1,7 +1,12 @@
 from __future__ import annotations
 
+from copy import deepcopy
+from pathlib import Path
 import re
 from collections import defaultdict
+from typing import Any
+
+import yaml
 
 from .model import Decision, NormalizedRecord, WarningItem
 from .normalizer import normalize_doi
@@ -11,18 +16,93 @@ ISSN_RE = re.compile(r"^\d{4}-\d{3}[\dXx]$")
 ARXIV_URL_RE = re.compile(r"https?://arxiv\.org/(?:abs|pdf)/(?P<id>[0-9A-Za-z][\w.\-/]*)", re.IGNORECASE)
 ARXIV_DOI_RE = re.compile(r"^10\.48550/arXiv\.(?P<id>[0-9A-Za-z][\w.\-/]*)$", re.IGNORECASE)
 
+# 增强策略默认配置(安全旋钮):每条规则 enabled 开关 + 少量标量参数。
+# 不暴露正则(正则带命名组,面板改动容易改坏);正则仍是代码常量。
+DEFAULT_ENHANCE_CONFIG: dict[str, Any] = {
+    "rules": {
+        "derive_doi_from_url": {"enabled": True},
+        "suggest_url_from_doi": {"enabled": True},
+        "check_doi_url_consistency": {"enabled": True},
+        "normalize_issn_field": {"enabled": True},
+        "check_issn": {"enabled": True},
+        "check_date_year_consistency": {"enabled": True},
+        "record_string_preservation": {"enabled": True, "fields": ["volume", "issue", "pages"]},
+        "extract_arxiv_from_url": {"enabled": True},
+        "check_duplicate_dois": {"enabled": True, "min_group": 2},
+    }
+}
 
-def enhance_records(records: list[NormalizedRecord]) -> list[NormalizedRecord]:
+def _merge_enhance_config(
+    base: dict[str, Any],
+    patch: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """把 patch 的 rules 逐条覆盖到 base 上(patch 语义),未知规则名忽略。"""
+    config = deepcopy(base)
+    if not isinstance(patch, dict):
+        return config
+    for name, rule_patch in patch.items():
+        if name not in config["rules"] or not isinstance(rule_patch, dict):
+            continue
+        merged = dict(config["rules"][name])
+        if isinstance(rule_patch.get("enabled"), bool):
+            merged["enabled"] = rule_patch["enabled"]
+        if name == "check_duplicate_dois" and isinstance(rule_patch.get("min_group"), int):
+            merged["min_group"] = max(2, rule_patch["min_group"])
+        if name == "record_string_preservation" and isinstance(rule_patch.get("fields"), list):
+            merged["fields"] = [str(field) for field in rule_patch["fields"] if isinstance(field, str)]
+        config["rules"][name] = merged
+    return config
+
+
+def load_enhance_config(path: str | Path = "config/enhance.yaml") -> dict[str, Any]:
+    """读取 config/enhance.yaml,逐条规则覆盖默认值(patch 语义)。
+
+    文件缺失 → 返回默认(全部开启);文件中未提及的规则回落默认。未知规则名忽略。
+    """
+    source = Path(path)
+    if not source.exists():
+        return deepcopy(DEFAULT_ENHANCE_CONFIG)
+    data = yaml.safe_load(source.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or not isinstance(data.get("rules"), dict):
+        return deepcopy(DEFAULT_ENHANCE_CONFIG)
+    return _merge_enhance_config(DEFAULT_ENHANCE_CONFIG, data["rules"])
+
+
+def enhance_records(
+    records: list[NormalizedRecord],
+    config: dict[str, Any] | None = None,
+) -> list[NormalizedRecord]:
+    cfg = (
+        deepcopy(DEFAULT_ENHANCE_CONFIG)
+        if config is None
+        else _merge_enhance_config(DEFAULT_ENHANCE_CONFIG, config.get("rules"))
+    )
+    rules = cfg["rules"]
     for record in records:
-        _derive_doi_from_url(record)
-        _suggest_url_from_doi(record)
-        _check_doi_url_consistency(record)
-        _normalize_issn_field(record)
-        _check_issn(record)
-        _check_date_year_consistency(record)
-        _record_string_preservation(record)
-        _extract_arxiv_from_url(record)
-    _check_duplicate_dois(records)
+        if rules["derive_doi_from_url"]["enabled"]:
+            _derive_doi_from_url(record)
+        if rules["suggest_url_from_doi"]["enabled"]:
+            _suggest_url_from_doi(record)
+        if rules["check_doi_url_consistency"]["enabled"]:
+            _check_doi_url_consistency(record)
+        if rules["normalize_issn_field"]["enabled"]:
+            _normalize_issn_field(record)
+        if rules["check_issn"]["enabled"]:
+            _check_issn(record)
+        if rules["check_date_year_consistency"]["enabled"]:
+            _check_date_year_consistency(record)
+        if rules["record_string_preservation"]["enabled"]:
+            _record_string_preservation(
+                record,
+                fields=rules["record_string_preservation"].get("fields"),
+            )
+        if rules["extract_arxiv_from_url"]["enabled"]:
+            _extract_arxiv_from_url(record)
+    if rules["check_duplicate_dois"]["enabled"]:
+        _check_duplicate_dois(
+            records,
+            min_group=rules["check_duplicate_dois"].get("min_group", 2),
+        )
     return records
 
 
@@ -186,13 +266,21 @@ def _check_date_year_consistency(record: NormalizedRecord) -> None:
         )
 
 
-def _record_string_preservation(record: NormalizedRecord) -> None:
-    for field in ["volume", "issue", "pages"]:
+def _record_string_preservation(
+    record: NormalizedRecord,
+    *,
+    fields: list[str] | None = None,
+) -> None:
+    for field in (fields or ["volume", "issue", "pages"]):
         if record.fact.get(field) is not None:
             record.field_sources[field] = f"{record.field_sources.get(field, 'user')}:string_preserved"
 
 
-def _check_duplicate_dois(records: list[NormalizedRecord]) -> None:
+def _check_duplicate_dois(
+    records: list[NormalizedRecord],
+    *,
+    min_group: int = 2,
+) -> None:
     by_doi: dict[str, list[NormalizedRecord]] = defaultdict(list)
     for record in records:
         doi = record.fact.get("doi")
@@ -200,7 +288,7 @@ def _check_duplicate_dois(records: list[NormalizedRecord]) -> None:
             by_doi[str(doi).lower()].append(record)
 
     for doi, grouped in by_doi.items():
-        if len(grouped) < 2:
+        if len(grouped) < min_group:
             continue
         ids = [record.id for record in grouped]
         for record in grouped:
