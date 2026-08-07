@@ -86,7 +86,7 @@
 | [src/zotero_lit/render_html.py](../src/zotero_lit/render_html.py) | HTML evidence dashboard, 支持 warning 筛选、creator 类型、CSV mapping 展示 | 已增强 |
 | [src/zotero_lit/resolver.py](../src/zotero_lit/resolver.py) | External resolver, 支持显式 Crossref DOI 查询和 request/response 日志 | 已新增 |
 | [src/zotero_lit/exporters/zotero_api.py](../src/zotero_lit/exporters/zotero_api.py) | Zotero Web API item payload 映射 | 已新增 |
-| [src/zotero_lit/zotero_sync.py](../src/zotero_lit/zotero_sync.py) | Zotero sync dry-run/write CLI | 已新增 |
+| [src/zotero_lit/zotero_sync.py](../src/zotero_lit/zotero_sync.py) | Zotero sync dry-run/write + 按 Key 更新写回 + 回滚 CLI | 已新增 |
 | [src/zotero_lit/obsidian/exporter.py](../src/zotero_lit/obsidian/exporter.py) | Obsidian Markdown、主题 MOC 与 JSON Canvas 导出 | 已新增 |
 | [src/zotero_lit/obsidian/sync.py](../src/zotero_lit/obsidian/sync.py) | manifest、同步规划、人工区合并、冲突与原子写入 | 已新增 |
 | [src/zotero_lit/obsidian_sync.py](../src/zotero_lit/obsidian_sync.py) | 默认 dry-run 的 Obsidian 同步 CLI | 已新增 |
@@ -155,6 +155,7 @@ dist_real/
 - External resolver 默认关闭;显式开启时 request/response 日志进入 evidence,候选结果进入 `external_candidates`。
 - 小规模联网测试已验证 Crossref 成功候选和 Crossref 404 响应日志;arXiv DOI 需要后续 fallback resolver。
 - Zotero sync 默认 dry-run 生成写入计划;真实写入必须 `--sync-zotero --confirm-write`。
+- Zotero 写回（`--update`）按 zotero_key 批量 PATCH 更新同一条目（不新建重复项），只写回增强字段 + 整理 tags；写回前落盘 `zotero.rollback.json`，`--rollback` 恢复。
 - Obsidian exporter 只使用可信事实和已确认主题，生成内容具有确定性。
 - Canvas 文件节点全部引用真实存在的 Vault 文件。
 - 真实 Vault 默认 dry-run；manifest 管理增量更新，conflict 零写入，stale 不删除。

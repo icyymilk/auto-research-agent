@@ -87,7 +87,8 @@ Git 治理：
 
 当前不是 Web App；默认不联网查询 Crossref。阶段 4 仅对显式选择的单篇论文
 允许本地 PDF 解析和 DeepSeek compatible 分析，并具有独立的 API/写入门禁。
-Zotero Local API 仍只读；Zotero Web API 写入仍需双重显式确认。核心原则是:
+Zotero Local API 仍只读；Zotero Web API 写入（create 新建或按 Key 更新写回）
+仍需双重显式确认，更新写回另有 tags 确认门槛并写前快照、可 `--rollback` 回滚。核心原则是:
 
 > CSV / Zotero 中已有事实字段优先。缺失就是缺失。AI 或程序不得编造事实字段。
 
@@ -143,6 +144,8 @@ Zotero Local API 仍只读；Zotero Web API 写入仍需双重显式确认。核
 - HTML evidence dashboard 已支持 warning code 筛选、creator 类型展示、CSV column mapping 和 row format warnings 展示。
 - External resolver 骨架:Crossref DOI 查询,显式 `--resolve-external` 开启,request/response 日志进入 `evidence.json`,候选结果进入 `external_candidates`。
 - Zotero sync CLI:从 `records.normalized.json` 生成 `zotero.write_plan.json`;默认 dry-run,真实写入必须 `--sync-zotero --confirm-write`。
+- Zotero 写回 CLI(`--update`):按 `fact.zotero_key` 批量 `PATCH /items` 更新同一条目(不新建重复项);只写回 deterministic 增强字段(derived DOI、normalized ISSN)与整理 tags(tags 需 `--confirm-tags`);suggestion(arxiv_id、DOI→url、主题猜测)一律不写回。
+- 回滚保护:写回前批量 GET 当前条目,把修改字段原值 + version 原子写入 `zotero.rollback.json`(write-ahead;任一 GET 失败整轮零写入);`--rollback <file>` 恢复原值或清除新增字段,同样需 `--confirm-write`。
 - Pyzotero 本地只读 adapter：读取 Zotero 7 top-level items、collections、attachments、notes，并单次查询 PDF annotations 后按 `parentItem` 关联。
 - ZotLit 兼容 Obsidian frontmatter、聚合 annotation 概览和 Zotero 证据入口。
 - Zotero Local API → Obsidian 默认 dry-run CLI：`python -m zotero_lit.zotero_obsidian_sync --vault <vault>`。
@@ -199,7 +202,7 @@ conda run -n zotero-lit python -m pytest
 最新已知测试结果:
 
 ```text
-80 passed
+95 passed
 ```
 
 真实 CSV 构建已通过:
@@ -258,6 +261,15 @@ conda run -n zotero-lit bash scripts/verify.sh
 ```json
 {"external_resolution": {"enabled": false, "requests": 0, "candidates": 0, "errors": 0}}
 ```
+
+写回 CLI 离线 dry-run 已通过(不需 api-key/网络):
+
+```bash
+conda run -n zotero-lit python -m zotero_lit.zotero_sync dist_real/records.normalized.json --update \
+  --out dist_real/zotero.update_plan.json --library-id <library-id>
+```
+
+真实 baseline 184 条当前全部 `skipped_no_changes`(无 derived DOI/ISSN 增强、topics 为空),因此首轮计划为 0 更新;本功能是后续在 Obsidian 整理 topic/tag、增强字段后回流 Zotero 的地基。真实库写回与回滚仍待人工验收(需 API key + `--sync-zotero --confirm-write [--confirm-tags]`)。
 
 小规模联网测试结果:
 
@@ -346,7 +358,7 @@ fact / management / warnings / field_sources / decisions / ai_suggestions
 - 当前不会检查 DOI 与标题是否匹配。
 - 默认同步不会解析 PDF；单篇 `paper_analyze` source-check 会本地解析全文。
 - 当前支持只读 CSV/YAML 和 Pyzotero Zotero 7 Local API。
-- 当前不会写入真实 Zotero library。
+- 写回 Zotero 只按 `zotero_key` 更新同一条目,不新建重复项;写回字段仅 deterministic 增强字段 + 整理 tags。
 - 当前 `Manual Tags` 被映射为 `topics`;真实文库里许多条目没有 manual tags, 所以 `missing_topics=184` 是最大 warning 来源。
 - 当前 HTML evidence dashboard 已能展示 warning 筛选、creator 类型、CSV column mapping、row format warnings, 但还不是完整人工审查工作台。
 - 当前 creator 已处理 `Author` / `Editor` / `Series Editor` / `Translator` / `Contributor` / `Book Author`, 其他特殊角色列暂未映射。
@@ -361,12 +373,18 @@ fact / management / warnings / field_sources / decisions / ai_suggestions
 - 不要让 suggestion 覆盖 `fact`。
 - 不要让 external resolver 覆盖 `fact`;只能写 `external_candidates`、network logs、warning / summary。
 - 不要默认写入、覆盖、删除或合并 Zotero 条目。Zotero sync 默认 dry-run;真实写入必须显式 `--sync-zotero --confirm-write`。
+- 写回(update)不得 fallback 为 create:无 `zotero_key` 的记录只跳过并警告,绝不新建重复项。写回 payload 含 `tags` 时缺 `--confirm-tags` 直接报错。任何目标条目 GET 失败必须整轮零写入。
+- 写回前必须先落盘 `zotero.rollback.json` 再 PATCH;不要删除或覆盖回滚快照,否则无法恢复。
 
 ## 7. 下一步建议
 
 建议下一位 agent 优先做:
 
-1. 增加更多 Zotero 条目类型专用字段映射:
+1. 对真实 Zotero 库做写回 + 回滚人工验收(需 API key):
+   - 选一条有增强字段或带 topics/tags 的记录执行 `--update --sync-zotero --confirm-write [--confirm-tags]`,验证库内条目被更新而非新建。
+   - 用生成的 `zotero.rollback.json` 执行 `--rollback --sync-zotero --confirm-write`,验证字段被恢复。
+   - 确认 `zotero.update_plan.json` / `zotero.update_log.json` 均无 API key 明文。
+2. 增加更多 Zotero 条目类型专用字段映射:
    - `Num Pages`
    - `Number Of Volumes`
    - `Type`
