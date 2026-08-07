@@ -33,12 +33,22 @@ class ZoteroSyncClient:
         self.http_client = http_client or UrllibZoteroHttpClient()
         self.timeout = timeout
 
-    def _request(self, *, method: str, url: str, body: bytes | None = None, parse_json: bool = False) -> dict[str, Any]:
+    def _request(
+        self,
+        *,
+        method: str,
+        url: str,
+        body: bytes | None = None,
+        parse_json: bool = False,
+        extra_headers: dict[str, str] | None = None,
+    ) -> dict[str, Any]:
         headers = {
             "Content-Type": "application/json",
             "Zotero-API-Key": self.api_key,
             "Zotero-API-Version": "3",
         }
+        if extra_headers:
+            headers.update(extra_headers)
         payload = body if body is not None else b""
         request = Request(url, data=None if method == "GET" else payload, method=method, headers=headers)
         request_log = {
@@ -85,7 +95,7 @@ class ZoteroSyncClient:
     def create_items(self, items: list[dict[str, Any]]) -> dict[str, Any]:
         url = f"https://api.zotero.org/{self.library_type}/{self.library_id}/items"
         body = json.dumps(items, ensure_ascii=False).encode("utf-8")
-        return self._request(method="POST", url=url, body=body)
+        return self._request(method="POST", url=url, body=body, parse_json=True)
 
     def get_items(self, keys: list[str]) -> dict[str, Any]:
         url = (
@@ -99,9 +109,26 @@ class ZoteroSyncClient:
         return result
 
     def update_items(self, payloads: list[dict[str, Any]]) -> dict[str, Any]:
-        url = f"https://api.zotero.org/{self.library_type}/{self.library_id}/items"
-        body = json.dumps(payloads, ensure_ascii=False).encode("utf-8")
-        return self._request(method="PATCH", url=url, body=body)
+        # Zotero Web API has no batch update endpoint; each item must be
+        # PATCHed individually at /items/<key> with an optimistic-lock header.
+        results: list[dict[str, Any]] = []
+        for item_payload in payloads:
+            payload = dict(item_payload)
+            key = payload.pop("key", None)
+            version = payload.pop("version", None)
+            url = f"https://api.zotero.org/{self.library_type}/{self.library_id}/items/{key}"
+            headers: dict[str, str] = {}
+            if version is not None:
+                headers["If-Unmodified-Since-Version"] = str(version)
+            results.append(
+                self._request(
+                    method="PATCH",
+                    url=url,
+                    body=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                    extra_headers=headers,
+                )
+            )
+        return {"mode": "per_item_patch", "count": len(results), "results": results}
 
 
 def _update_payload_for_record(record: dict[str, Any]) -> dict[str, Any]:
@@ -160,10 +187,21 @@ def build_update_plan(records: list[dict[str, Any]], *, library_id: str, library
     }
 
 
+def _values_equal(a: Any, b: Any) -> bool:
+    if isinstance(a, list) and isinstance(b, list):
+        canonical = lambda xs: sorted(json.dumps(x, sort_keys=True, ensure_ascii=False) for x in xs)
+        return canonical(a) == canonical(b)
+    return a == b
+
+
 def _item_field(item: dict[str, Any], zotero_field: str) -> Any:
-    if zotero_field == "tags":
-        return item.get("tags", [])
+    # Zotero Web API returns tags inside item.data.tags; older fake shapes put
+    # them at the top level. Prefer data, fall back to top-level.
     data = item.get("data")
+    if zotero_field == "tags":
+        if isinstance(data, dict) and "tags" in data:
+            return data.get("tags")
+        return item.get("tags", [])
     if isinstance(data, dict) and zotero_field in data:
         return data.get(zotero_field)
     return item.get(zotero_field)
@@ -239,7 +277,7 @@ def sync_updates_from_records_file(
         before: dict[str, Any] = {}
         for field, target in item_plan["payload"].items():
             current = _item_field(item, field)
-            if current == target:
+            if _values_equal(current, target):
                 continue
             before[field] = current if current not in (None, []) else None
             changed_payload[field] = target
@@ -330,13 +368,17 @@ def rollback_from_snapshot_file(
         for item in get_result["response"].get("items", [])
         if isinstance(item, dict) and item.get("key")
     }
+    array_fields = {"tags"}
     restore_payloads: list[dict[str, Any]] = []
     for entry in entries:
         item = items_by_key.get(entry["zotero_key"])
         version = (item or {}).get("version", entry.get("version"))
         payload: dict[str, Any] = {}
         for field, original in entry.get("before", {}).items():
-            payload[field] = "" if original is None else original
+            if original is None:
+                payload[field] = [] if field in array_fields else ""
+            else:
+                payload[field] = original
         if payload:
             restore_payloads.append({"key": entry["zotero_key"], "version": version, **payload})
 

@@ -13,6 +13,15 @@ from zotero_lit.zotero_sync import (
 )
 
 
+def _if_unmodified(request_log):
+    # urllib normalizes header names to title case; HTTP header names are
+    # case-insensitive, so look up the optimistic-lock header case-insensitively.
+    for key, value in (request_log["headers"] or {}).items():
+        if key.lower() == "if-unmodified-since-version":
+            return value
+    return None
+
+
 def _record(
     *,
     id="paper-1",
@@ -242,12 +251,12 @@ def test_update_real_write_snapshots_before_patching():
         assert methods == ["GET", "PATCH"]
         assert plan["mode"] == "write"
         assert plan["updated"] == 1
-        assert plan["sync_result"]["request"]["url"].endswith("/users/12345/items")
+        assert plan["sync_result"]["count"] == 1
+        assert plan["sync_result"]["results"][0]["request"]["url"].endswith("/users/12345/items/ABC12345")
 
         patch_body = json.loads(http_client.requests[1]["data"])
-        assert patch_body == [
-            {"key": "ABC12345", "version": 7, "DOI": "10.1000/xyz", "ISSN": "1234-567X"}
-        ]
+        assert patch_body == {"DOI": "10.1000/xyz", "ISSN": "1234-567X"}
+        assert _if_unmodified(http_client.requests[1]) == "7"
 
         rollback_path = Path(temp_dir) / "zotero.rollback.json"
         assert rollback_path.exists()
@@ -287,7 +296,8 @@ def test_update_prunes_fields_already_unchanged_after_get():
         )
 
         patch_body = json.loads(http_client.requests[1]["data"])
-        assert patch_body == [{"key": "ABC12345", "version": 7, "ISSN": "1234-567X"}]
+        assert patch_body == {"ISSN": "1234-567X"}
+        assert _if_unmodified(http_client.requests[1]) == "7"
         snapshot = json.loads((Path(temp_dir) / "zotero.rollback.json").read_text(encoding="utf-8"))
         assert snapshot["entries"][0]["before"] == {"ISSN": None}
 
@@ -321,6 +331,45 @@ def test_update_marks_fully_unchanged_item_as_unchanged():
         assert plan["updated"] == 0
         assert plan["unchanged"] == 1
         assert not (Path(temp_dir) / "zotero.rollback.json").exists()
+
+
+def test_update_compares_tags_inside_data_ignoring_order():
+    with TemporaryDirectory() as temp_dir:
+        records_path = Path(temp_dir) / "records.normalized.json"
+        records_path.write_text(
+            json.dumps(
+                [_record(topics=["rl", "paper"], decisions=[_enhancement("doi", "10.1000/xyz")])]
+            ),
+            encoding="utf-8",
+        )
+        out_path = Path(temp_dir) / "zotero.update_log.json"
+        # Zotero Web API returns tags inside data.tags, in arbitrary order.
+        http_client = FakeZoteroUpdateHttpClient(
+            [
+                {
+                    "key": "ABC12345",
+                    "version": 7,
+                    "data": {"DOI": "10.1000/xyz", "tags": [{"tag": "paper"}, {"tag": "rl"}]},
+                }
+            ]
+        )
+        client = ZoteroSyncClient(library_id="12345", api_key="secret", http_client=http_client)
+
+        plan = sync_updates_from_records_file(
+            records_path,
+            library_id="12345",
+            api_key="secret",
+            out_path=out_path,
+            dry_run=False,
+            confirm_write=True,
+            confirm_tags=True,
+            client=client,
+        )
+
+        methods = [req["method"] for req in http_client.requests]
+        assert methods == ["GET"]
+        assert plan["updated"] == 0
+        assert plan["unchanged"] == 1
 
 
 def test_update_aborts_round_when_get_fails():
@@ -364,8 +413,8 @@ def test_rollback_restores_original_values_and_clears_absent_fields():
                         {
                             "zotero_key": "DEF67890",
                             "version": 3,
-                            "before": {"DOI": None},
-                            "modified_fields": ["DOI"],
+                            "before": {"DOI": None, "tags": None},
+                            "modified_fields": ["DOI", "tags"],
                         },
                     ],
                 }
@@ -393,12 +442,16 @@ def test_rollback_restores_original_values_and_clears_absent_fields():
         assert doc["mode"] == "rollback"
         assert doc["restored"] == 2
         methods = [req["method"] for req in http_client.requests]
-        assert methods == ["GET", "PATCH"]
-        patch_body = json.loads(http_client.requests[1]["data"])
-        assert patch_body == [
-            {"key": "ABC12345", "version": 9, "DOI": "10.original/doi", "ISSN": "9999-9999"},
-            {"key": "DEF67890", "version": 5, "DOI": ""},
+        assert methods == ["GET", "PATCH", "PATCH"]
+        patch_bodies = [json.loads(req["data"]) for req in http_client.requests if req["method"] == "PATCH"]
+        assert patch_bodies == [
+            {"DOI": "10.original/doi", "ISSN": "9999-9999"},
+            {"DOI": "", "tags": []},
         ]
+        assert http_client.requests[1]["url"].endswith("/items/ABC12345")
+        assert _if_unmodified(http_client.requests[1]) == "9"
+        assert http_client.requests[2]["url"].endswith("/items/DEF67890")
+        assert _if_unmodified(http_client.requests[2]) == "5"
         assert out_path.exists()
 
 
