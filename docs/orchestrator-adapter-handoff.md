@@ -19,8 +19,10 @@ Zotero/Obsidian、写完是否正确"。所有机器接口统一走 `paperclean`
 - **P1 promotion 纵向切片**（真实可用、已 E2E 验收，**不再是 simulation**）：
   `promotion preview`（Zotero/Vault 联合 Diff + artifact_hash）→ 审批 →
   `promotion apply`（需 approved hash + idempotency key）→ `promotion verify` → receipt。
-- 全量测试 **270 passed**；promotion 已对隔离测试 group 6633124 走通真实写入
-  apply → verify → 幂等 skip 全链路（见 §9）。
+- 全量测试 **290 passed**；promotion 已对隔离测试 group 6633124 走通真实写入
+  apply → verify → 幂等 skip 全链路（见 §9）。apply/verify 还带**目标一致性门禁**
+  （写目标必须与 plan.target 一致）、**DOI 冲突→conflict 不自动覆盖**、**verify
+  核对 update 实际字段值**、**PATCH 失败抛 WRITE_VERIFICATION_FAILED**。
 - `paperclean capabilities` 可枚举当前可用操作与版本；`promotion.apply` /
   `promotion.verify` 已标记 `available=true`。
 
@@ -107,7 +109,9 @@ promotion apply --plan <plan> --approved-hash <artifact_hash> --idempotency-key 
           skip 不动；create 无返回 key 抛 WRITE_OUTCOME_AMBIGUOUS
         → 返回 OperationReceipt（created/updated/skipped/conflicts + planned）
 promotion verify --plan <plan>
-        → 重读库逐项核对 create/update 目标已按预期身份存在，失败抛 WRITE_VERIFICATION_FAILED
+        → 重读库逐项核对 create/update 目标已按预期身份存在；update 再核对实际字段值
+          （DOI / publicationTitle 与候选一致），存在性或字段值不符都抛
+          WRITE_VERIFICATION_FAILED（退出码 6）
 ```
 
 **幂等（关键语义）**：不引入 state store。同一 idempotency_key 重复 apply 时，apply 先
@@ -115,8 +119,16 @@ promotion verify --plan <plan>
 失效**：库状态一变，artifact_hash 就变，旧 approved hash 必触发 STALE_APPROVAL，Agent
 须重新 preview 拿新 hash 再走审批，杜绝"旧审批写错新库"。
 
+**目标一致性门禁**：apply/verify 的 `--library-id`/`--library-type` 必须与 plan.target
+一致，否则 `INPUT_VALIDATION_ERROR`（退出码 4）；promotion_apply 内部对传入写客户端再
+校验目标，杜绝"审批 A 库的 Diff 却写入 B 库"。
+
+**DOI 冲突→conflict**：候选与库内记录都带归一 DOI 但不一致（同标题同作者、DOI 不同）
+→ `doi_conflict`，preview 标 conflict，禁止把库内真实 DOI 覆盖成候选值。
+
 身份查重顺序（`identity resolve`）：`zotero_key` 精确 → 归一 DOI 精确 → 归一标题 +
-首作者姓；同一层多个命中 → `ambiguous`（IDENTITY_AMBIGUOUS），证据不足不自动合并。
+首作者姓；同一层多个命中 → `ambiguous`（IDENTITY_AMBIGUOUS），证据不足不自动合并；
+带 DOI 但库内同标题同作者的记录 DOI 不同 → 也标 ambiguous/conflict。
 
 ## 6. 错误与重试语义
 
@@ -137,8 +149,9 @@ side_effects_may_have_occurred=True / safe_to_retry=False，Agent 必须先 veri
 
 ## 7. 退出码
 
-`0`=ok、`3`=Zotero 不可用、`4`=输入校验失败、`5`=审批失效（STALE_APPROVAL）、
-`6`=写验证失败、`1`=其它（含 WRITE_OUTCOME_AMBIGUOUS、IDENTITY_AMBIGUOUS 等）。
+`0`=ok、`3`=Zotero 不可用、`4`=输入校验失败（含"写目标与 plan 不一致"）、
+`5`=审批失效（STALE_APPROVAL）、`6`=写验证失败（含 PATCH 失败与 verify 字段值
+不符）、`1`=其它（含 WRITE_OUTCOME_AMBIGUOUS、IDENTITY_AMBIGUOUS 等）。
 
 ## 8. 安全边界
 
@@ -152,9 +165,11 @@ side_effects_may_have_occurred=True / safe_to_retry=False，Agent 必须先 veri
 
 ## 9. 验收证据（2026-08-17）
 
-- 自动化：全量 `pytest` **270 passed**（含 agent_api 44 例：envelope 形状、错误码→retryable
+- 自动化：全量 `pytest` **290 passed**（含 agent_api 44 例：envelope 形状、错误码→retryable
   映射、canonical、capabilities、schema 导出、health 探针、identity 匹配、promotion
-  preview/apply/verify/幂等/STALE_APPROVAL/WRITE_OUTCOME_AMBIGUOUS、CLI capsys + 退出码）。
+  preview/apply/verify/幂等/STALE_APPROVAL/WRITE_OUTCOME_AMBIGUOUS、CLI capsys + 退出码；
+  新增回归：目标一致性门禁、DOI 冲突→conflict、PATCH 失败上报、verify 字段值核对、
+  中文标题去重、tag type 保留）。
 - 真实写入 E2E（隔离测试 group 6633124，全部测试条目已清理）：
   1. 干净 `preview` → `create: 1`、`not_in_library`，artifact_hash `2eeacea…`；
   2. `apply` → 创建 `BZ2NEUMV`，receipt.created=`["BZ2NEUMV"]`，side_effects=applied；

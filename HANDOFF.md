@@ -29,7 +29,8 @@
   side_effects_may_have_occurred=True / safe_to_retry=False，Agent 先 verify 再决定重试。
 - **测试**：新增 tests/test_agent_api.py + test_health.py + test_identity.py +
   test_promotion.py（44 例，含 CLI capsys + FakeZoteroClient apply/幂等/STALE_APPROVAL/
-  WRITE_OUTCOME_AMBIGUOUS/verify）。全量 **270 passed**。
+  WRITE_OUTCOME_AMBIGUOUS/verify）。全量 **300 passed**（深审修复 +20 回归 + 中低危项
+  收束 +10 回归；见下方两个修复块）。
 - **E2E 验收（已完成，2026-08-17）**：对隔离测试 group 6633124 走通真实写入全链路：
   干净 preview（create 1）→ apply（创建 BZ2NEUMV，receipt.created=[BZ2NEUMV]）→
   verify（verified=True, checked=1）→ 重放同一 plan 触发 **STALE_APPROVAL**（退出码 5，
@@ -48,6 +49,36 @@
   `promotion.verify` 标记为 `available=true`（P1 验收后翻转）。
 - 决策见 `docs/decisions.jsonl` D046；计划见
   `docs/plans/2026-08-17-agent-facade-p0-p1.md`；契约见 `spec.md` §8.6。
+- **深审修复（2026-08-17，写入可信度）**：按深审结论修复"写失败记为成功"等设计问题。
+  1. apply/verify **写目标必须与 plan.target 一致**（CLI 覆盖 → INPUT_VALIDATION_ERROR
+     退出码 4；promotion_apply 内部对写客户端再校验）；
+  2. **DOI 冲突→conflict**：候选与库内记录 DOI 不同不再自动 update 覆盖，preview 标
+     conflict；
+  3. **统一写返回检查**：`zotero_sync` create/update/rollback 都核对 successful/failed，
+     失败进 plan（`failed`/`failures`）且 CLI 退出码非零；promotion update PATCH 失败抛
+     WRITE_VERIFICATION_FAILED；
+  4. **verify 核对 update 实际字段值**（DOI/publicationTitle），不只查存在性；
+  5. **中文标题去重**：`_normalized_title_key` 保留 Unicode，空 key 不分组，杜绝中文
+     论文假重复丢笔记；
+  6. **tags 合并保留 type**（0=automatic/1=manual），消除重复 PATCH 与 type 丢失。
+  全量 **300 passed**；详见 `spec.md` §8.6 与交接文档。
+- **中低危项收束（2026-08-17，#80）**：逐项评估后修复 7 个真实问题。
+  1. **normalizer 空值健壮**：YAML 显式 `topics:`/`authors:` 等空值（PyYAML→None）不再
+     TypeError，`_as_list` 统一兜底，单字符串也按单元素包裹；
+  2. **Local API limit>100 翻页**：`fetch_local_records` 不再 `min(limit,100)` 静默截断，
+     改按 start/limit 翻页；
+  3. **面板 ai_enhance 配置不丢**：`_validate_ai_enhance` 补 `thinking`/`retry` 校验透传，
+     此前保存会静默剥掉这两个配置块；
+  4. **`_safe_filename` 按 UTF-8 字节截断**：120 字符中文 label（360+ 字节）超过文件系统
+     255 字节组件上限会 ENAMETOOLONG，现与 paper 文件名一致走 `_truncate_filename`；
+  5. **关键词路径碰撞防护**：两个 label 经清洗映射到同一 `30 关键词/.../label.md` 不再
+     静默互相覆盖，直接抛 keyword path collision；
+  6. **graph.json symlink 保护**：`.obsidian/graph.json` 是 symlink 时跳过写入，不穿透
+     也不覆盖用户的链接文件；
+  7. **CSL type 词表映射**：Zotero item_type（bookSection/conferencePaper…）不再原样
+     当 CSL type 输出（非法 CSL），按 `ZOTERO_TO_CSL_TYPE` 映射，未映射回落 generic
+     `article`。
+  全量 **300 passed**（净增 10 回归）。
 
 ## 2026-08-15 总编排已从 PaperClean 抽离（优先阅读）
 

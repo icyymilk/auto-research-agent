@@ -195,6 +195,10 @@ evidence:
 - **MVP 路径**:生成 Zotero 可导入的 CSL JSON / BibTeX / RDF 中至少一种格式,并保留附件路径。
 - **增强路径**:通过 Zotero Web API 创建 item、collection 和 attachment。
 
+CSL JSON 的 `type` 使用 CSL 受控词表（`ZOTERO_TO_CSL_TYPE`：bookSection→chapter、
+conferencePaper→paper-conference 等），Zotero `item_type` 不原样透传；未映射回落
+generic `article`（D048）。
+
 Zotero Web API 的接入要封装在单独模块中,便于测试时 mock。真实同步必须有人工确认开关,不能默认覆盖已有条目。
 
 ### 3.4 HTML 展示页
@@ -380,6 +384,10 @@ python -m zotero_lit.obsidian_sync records.normalized.json --vault <vault> --app
 - 数据源中消失的已管理文件标记为 stale，阶段 2 不自动删除。
 - add/update 使用同目录临时文件和原子替换；manifest 最后写入。
 - CLI 遇到 conflict 返回非零退出码。
+- 关键词子核路径做碰撞防护（D048）：两个 label 经 `_safe_filename` 清洗映射到同一
+  `30 关键词/<topic>/<label>.md` 时抛 keyword path collision，不静默互相覆盖；
+  `_safe_filename` 与 paper 文件名一致按 UTF-8 字节截断（≤200 字节，防 ENAMETOOLONG）。
+- `.obsidian/graph.json` 为 symlink 时跳过写入（D048），不穿透也不覆盖用户的链接文件。
 
 ### 8.2 阶段 3 Zotero 7 本地 API 与 ZotLit 兼容契约
 
@@ -403,6 +411,7 @@ Zotero 7 Local API
 规则：
 
 - 默认使用本地 user library `0`，可显式指定 library type/id、collection key 和 limit。
+- `limit`>100 时按 start/limit 自动翻页（Local API 单页上限 100），不再 `min(limit,100)` 静默截断（D048）。
 - Local API 兼容基线原为 Zotero 7，并已在 Zotero 9.0.6 上完成 47 篇文献、667 条 annotation 的真实验收。
 - 只读取 top-level bibliographic items、collections、child notes、attachments 和 attachment annotations。
 - annotation 不依赖 `children(PDF)`；先收集本轮 attachment key，再单次分页查询 `items(itemType="annotation")`，只按 `parentItem` 关联本轮附件，避免漏抓与跨文献污染。
@@ -541,6 +550,8 @@ build 无该开关时行为与之前完全一致。
   `disabled` + `low`（请求带 `reasoning_effort=low` +
   `extra_body.thinking.type=disabled`），结构化 JSON 直接返回；`enabled` 时
   仅传 `reasoning_effort` 保留推理。
+- **面板配置不丢（D048）**：面板保存 ai_enhance 时 `thinking`/`retry` 校验透传，
+  不静默剥块；`retry: {max_attempts≥1, backoff_seconds≥0, max_backoff_seconds≥0}`。
 
 ### 8.6 Agent Facade 契约（D046）
 
@@ -569,13 +580,19 @@ PaperClean 是上层 Agent 可信任的“文献基础设施 + 安全执行层�
   `--idempotency-key`）→ `promotion verify`（重读库逐项核对）。
 - **身份查重顺序**（`identity resolve`）：zotero_key 精确 → 归一 DOI 精确 →
   归一标题 + 首作者姓；同一层多个命中 → `ambiguous`（IDENTITY_AMBIGUOUS），
-  证据不足不自动合并；同标题不同作者 → conflict 且不自动合并。
+  证据不足不自动合并；同标题不同作者 → conflict 且不自动合并；**候选与库内
+  记录都带归一 DOI 但不一致 → `doi_conflict`，标 ambiguous / conflict，禁止
+  自动合并覆盖库内真实 DOI**（同标题同作者但 DOI 不同的改版/不同论文不自动
+  当成同一篇 update）。
 - **审批绑定与幂等**：apply 先重算当前库状态的 preview，`approved_artifact_hash`
   必须等于当前 Diff 的 artifact_hash，否则 `STALE_APPROVAL`（退出码 5）。
   artifact_hash 对 operation_id 不敏感（稳定、可复现）。**幂等不依赖 state
   store**（D041：PaperClean 不承载编排状态）：重复 promote 命中“已在库”→
   skip；Diff 变化后旧审批失效。审批绑定是 agent 级门禁，不替代既有
-  `--sync-zotero --confirm-write` / `--confirm-tags` 人工确认。
+  `--sync-zotero --confirm-write` / `--confirm-tags` 人工确认。**apply/verify 的
+  库目标必须与 plan.target 一致**：CLI 传的 `--library-id`/`--library-type` 与 plan
+  不一致直接 `INPUT_VALIDATION_ERROR`（退出码 4），promotion_apply 内部对传入写
+  客户端再校验目标，杜绝“审批 A 库的 Diff 却写入 B 库”。
 - **退出码约定**：0=ok、3=Zotero 不可用、4=输入校验失败、5=审批失效、
   6=写验证失败、1=其它；错误统一 `TypedError`（code/message/retryable/
   safe_to_retry/side_effects_may_have_occurred/context）进 envelope。
@@ -585,8 +602,13 @@ PaperClean 是上层 Agent 可信任的“文献基础设施 + 安全执行层�
 - **实现边界**：apply 只处理 Zotero 写入（create 走 `ZoteroSyncClient.create_items`，
   解析 Web API 的 `{"successful": {"0": {"key": ...}}, "failed": {}}` 写响应形状，
   提取不到 key 抛 `WRITE_OUTCOME_AMBIGUOUS`；update 走 `update_items` + 写前
-  rollback 快照）；VaultDiff 在 preview 中规划，真实 Vault 写入仍走既有
-  obsidian_sync 流程（conflict 零写入 / human 区保护）。
+  rollback 快照，**PATCH 返回失败（网络 error / HTTP ≥ 400，如 412 版本冲突）
+  抛 `WRITE_VERIFICATION_FAILED`**）；VaultDiff 在 preview 中规划，真实 Vault
+  写入仍走既有 obsidian_sync 流程（conflict 零写入 / human 区保护）。
+  **verify 对 update 项核对实际字段值**（DOI / publicationTitle 与候选一致，
+  不只查存在性）。Zotero 写响应统一核对（`zotero_sync` create/update/rollback
+  均解析 successful/failed，失败进 plan 且 CLI 退出码非零）；tags 合并保留现有
+  tag 的 type（0=automatic/1=manual），消除重复 PATCH 与 type 丢失。
 - **总调度对接**：面向 ResearchOrchestrator 的操作手册见
   `docs/orchestrator-adapter-handoff.md`（操作清单 / Envelope 契约 / 退出码 /
   安全边界 / E2E 验收证据 / 接入步骤）。
