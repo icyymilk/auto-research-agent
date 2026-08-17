@@ -421,6 +421,27 @@ def test_put_ai_enhance_writes_file_round_trip(tmp_path: Path):
     assert loaded["max_records"] == 3
 
 
+def test_put_ai_enhance_preserves_thinking_and_retry(tmp_path: Path):
+    # 面板保存 ai_enhance 不得静默丢弃 thinking/retry 配置块。
+    config_dir = tmp_path / "config"
+    client = _make_panel(tmp_path, config_dir).app.test_client()
+    payload = {
+        "thinking": {"mode": "enabled", "effort": "high"},
+        "retry": {"max_attempts": 4, "backoff_seconds": 1.5, "max_backoff_seconds": 30},
+    }
+
+    response = client.put("/api/config/ai_enhance", json=payload)
+
+    assert response.status_code == 200
+    loaded = load_ai_enhance_config(config_dir / "ai_enhance.yaml")
+    assert loaded["thinking"] == {"mode": "enabled", "effort": "high"}
+    assert loaded["retry"] == {
+        "max_attempts": 4,
+        "backoff_seconds": 1.5,
+        "max_backoff_seconds": 30,
+    }
+
+
 def test_put_ai_enhance_malformed_returns_400(tmp_path: Path):
     client = _make_panel(tmp_path).app.test_client()
 

@@ -69,13 +69,7 @@ def _fetch_local_records(
     client: ZoteroReadClient | None,
 ) -> LocalFetchResult:
     zotero = client or _make_local_client(library_id, library_type)
-    request_args = {"limit": min(limit, 100)} if limit else {}
-    query = (
-        zotero.collection_items_top(collection, **request_args)
-        if collection
-        else zotero.top(**request_args)
-    )
-    top_items = list(query) if limit is not None else list(zotero.everything(query))
+    top_items = _fetch_top_items(zotero, collection, limit)
 
     collection_names = _collection_names(zotero)
     prepared_items: list[
@@ -169,6 +163,35 @@ def _fetch_local_records(
             "collection": collection,
         },
     )
+
+
+def _fetch_top_items(
+    client: ZoteroReadClient,
+    collection: str | None,
+    limit: int | None,
+) -> list[dict[str, Any]]:
+    if limit is None:
+        query = client.collection_items_top(collection) if collection else client.top()
+        return list(client.everything(query))
+    # Zotero Local API 单页上限 100；limit>100 时按 start/limit 翻页，
+    # 否则 `limit=min(limit, 100)` 会静默截断结果。
+    items: list[dict[str, Any]] = []
+    start = 0
+    while len(items) < limit:
+        page_size = min(100, limit - len(items))
+        query = (
+            client.collection_items_top(collection, start=start, limit=page_size)
+            if collection
+            else client.top(start=start, limit=page_size)
+        )
+        page = list(query)
+        if not page:
+            break
+        items.extend(page)
+        start += len(page)
+        if len(page) < page_size:
+            break
+    return items
 
 
 def _annotation_index(

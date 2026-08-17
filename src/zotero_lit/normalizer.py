@@ -57,9 +57,9 @@ def normalize_record(raw: RawRecord) -> NormalizedRecord:
         "extra": _clean_text(data.get("extra")),
     }
 
-    topics = [_clean_text(topic) for topic in data.get("topics", []) if _clean_text(topic)]
+    topics = [_clean_text(topic) for topic in _as_list(data.get("topics")) if _clean_text(topic)]
     topic_source = "zotero_manual" if raw.source_format == "zotero" else "user"
-    zotero_attachments = list(data.get("attachments", [])) if raw.source_format == "zotero" else []
+    zotero_attachments = _as_list(data.get("attachments")) if raw.source_format == "zotero" else []
     if zotero_attachments:
         warnings = [warning for warning in warnings if warning.code != "missing_pdf"]
     pdf_attachment = next(
@@ -69,9 +69,9 @@ def normalize_record(raw: RawRecord) -> NormalizedRecord:
     management = {
         "topics": [{"name": topic, "source": topic_source} for topic in topics],
         "collections": [],
-        "zotero_collections": list(data.get("collections", [])) if raw.source_format == "zotero" else [],
-        "zotero_collection_keys": list(data.get("collection_keys", [])) if raw.source_format == "zotero" else [],
-        "tags": list(data.get("tags", [])) if raw.source_format == "zotero" else [],
+        "zotero_collections": _as_list(data.get("collections")) if raw.source_format == "zotero" else [],
+        "zotero_collection_keys": _as_list(data.get("collection_keys")) if raw.source_format == "zotero" else [],
+        "tags": _as_list(data.get("tags")) if raw.source_format == "zotero" else [],
         "pdf": (
             {
                 "path": pdf_attachment.get("path"),
@@ -95,8 +95,8 @@ def normalize_record(raw: RawRecord) -> NormalizedRecord:
             if pdf_path
             else []
         ),
-        "notes": list(data.get("notes", [])) if raw.source_format == "zotero" else _clean_text(data.get("notes")),
-        "annotations": list(data.get("annotations", [])) if raw.source_format == "zotero" else [],
+        "notes": _as_list(data.get("notes")) if raw.source_format == "zotero" else _clean_text(data.get("notes")),
+        "annotations": _as_list(data.get("annotations")) if raw.source_format == "zotero" else [],
     }
 
     return NormalizedRecord(
@@ -142,7 +142,7 @@ def _parse_creators(data: dict[str, Any]) -> list[dict[str, str]]:
         ]
     creators: list[dict[str, str]] = []
     for field, creator_type in CREATOR_FIELDS:
-        for value in data.get(field, []):
+        for value in _as_list(data.get(field)):
             if str(value).strip():
                 creators.append(_parse_creator(value, creator_type))
     return creators
@@ -169,6 +169,14 @@ def _parse_creator(value: Any, creator_type: str) -> dict[str, str]:
     if len(parts) == 1:
         return {"creator_type": creator_type, "family": parts[0], "given": ""}
     return {"creator_type": creator_type, "family": parts[-1], "given": " ".join(parts[:-1])}
+
+
+def _as_list(value: Any) -> list[Any]:
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return value
+    return [value]
 
 
 def _clean_text(value: Any) -> str | None:

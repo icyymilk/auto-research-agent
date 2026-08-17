@@ -20,8 +20,9 @@ class FakeZotero:
 
     def collection_items_top(self, collection, **kwargs):
         assert collection == "COLL1"
-        assert kwargs == {"limit": 1}
-        return [_item("PAPER1", title="Alpha Paper")]
+        assert kwargs.get("limit", 1) <= 100
+        pool = [_item("PAPER1", title="Alpha Paper")]
+        return pool[kwargs.get("start", 0): kwargs.get("start", 0) + kwargs.get("limit", 1)]
 
     def children(self, item, **kwargs):
         assert kwargs == {}
@@ -202,3 +203,45 @@ def test_zotero_record_normalizes_without_losing_roles_or_management_data():
     assert record.management["notes"][0]["key"] == "NOTE1"
     assert record.management["annotations"][0]["text"] == "Verified quotation"
     assert record.management["annotations"][0]["zotero_uri"].endswith("?page=2&annotation=ANN1")
+
+
+def test_limit_over_page_size_paginates_instead_of_truncating():
+    class PagingFake:
+        def __init__(self) -> None:
+            self.pool = [_item(f"P{k}", title=f"Paper {k}") for k in range(1, 251)]
+            self.top_calls: list[dict[str, int]] = []
+
+        def top(self, **kwargs):
+            self.top_calls.append(dict(kwargs))
+            start = kwargs.get("start", 0)
+            limit = kwargs.get("limit", 100)
+            return self.pool[start:start + limit]
+
+        def collection_items_top(self, collection, **kwargs):
+            return []
+
+        def collections(self, **kwargs):
+            return []
+
+        def children(self, item, **kwargs):
+            return []
+
+        def items(self, **kwargs):
+            return []
+
+        def everything(self, query):
+            return list(query) if isinstance(query, list) else []
+
+    client = PagingFake()
+
+    result = fetch_local_records(client=client, limit=250)
+
+    keys = [record.data["zotero_key"] for record in result.records]
+    assert len(keys) == 250
+    assert len(set(keys)) == 250
+    assert "P1" in keys and "P250" in keys
+    assert client.top_calls == [
+        {"start": 0, "limit": 100},
+        {"start": 100, "limit": 100},
+        {"start": 200, "limit": 50},
+    ]

@@ -1,6 +1,7 @@
 import unittest
 
 from zotero_lit.loader import load_records
+from zotero_lit.model import RawRecord
 from zotero_lit.normalizer import normalize_doi, normalize_record
 
 
@@ -30,6 +31,44 @@ class NormalizerTests(unittest.TestCase):
             record.field_sources["creators"],
             "csv:Author+csv:Editor+csv:Translator+csv:Contributor+csv:Book Author",
         )
+
+    def test_explicit_null_list_fields_do_not_crash(self):
+        # YAML 里显式 `topics:`（无值）PyYAML 解析为 None，之前的实现会直接 TypeError。
+        raw = RawRecord(
+            data={
+                "title": "Null fields",
+                "creators": None,
+                "authors": None,
+                "topics": None,
+                "collections": None,
+                "collection_keys": None,
+                "tags": None,
+                "attachments": None,
+                "notes": None,
+                "annotations": None,
+                "pdf_path": None,
+            },
+            source_path="inline",
+            source_format="yaml",
+        )
+        record = normalize_record(raw)
+
+        self.assertEqual(record.fact["creators"], [])
+        self.assertEqual(record.management["topics"], [])
+        self.assertEqual(record.management["zotero_collections"], [])
+        self.assertEqual(record.management["tags"], [])
+        self.assertEqual(record.management["attachments"], [])
+        self.assertEqual(record.management["annotations"], [])
+
+    def test_single_string_list_fields_are_wrapped_not_splatted(self):
+        raw = RawRecord(
+            data={"title": "String topics", "topics": "AI"},
+            source_path="inline",
+            source_format="yaml",
+        )
+        record = normalize_record(raw)
+
+        self.assertEqual(record.management["topics"], [{"name": "AI", "source": "user"}])
 
 
 if __name__ == "__main__":

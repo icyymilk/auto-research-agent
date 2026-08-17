@@ -253,6 +253,41 @@ class PanelApp:
             if not isinstance(payload["apply_topics_to_management"], bool):
                 raise ValueError("apply_topics_to_management 必须是布尔值")
             normalized["apply_topics_to_management"] = payload["apply_topics_to_management"]
+        if "thinking" in payload:
+            thinking = payload["thinking"]
+            if not isinstance(thinking, dict):
+                raise ValueError("thinking 必须是一个对象")
+            thinking_normalized: dict[str, Any] = {}
+            if "mode" in thinking:
+                if thinking["mode"] not in ("disabled", "enabled"):
+                    raise ValueError("thinking.mode 必须是 disabled 或 enabled")
+                thinking_normalized["mode"] = thinking["mode"]
+            if "effort" in thinking:
+                if thinking["effort"] not in ("low", "high", "max"):
+                    raise ValueError("thinking.effort 必须是 low/high/max")
+                thinking_normalized["effort"] = thinking["effort"]
+            normalized["thinking"] = thinking_normalized
+        if "retry" in payload:
+            retry = payload["retry"]
+            if not isinstance(retry, dict):
+                raise ValueError("retry 必须是一个对象")
+            retry_normalized: dict[str, Any] = {}
+            if "max_attempts" in retry:
+                if (
+                    not isinstance(retry["max_attempts"], int)
+                    or isinstance(retry["max_attempts"], bool)
+                    or retry["max_attempts"] < 1
+                ):
+                    raise ValueError("retry.max_attempts 必须是不小于 1 的整数")
+                retry_normalized["max_attempts"] = retry["max_attempts"]
+            for key in ("backoff_seconds", "max_backoff_seconds"):
+                value = retry.get(key)
+                if isinstance(value, bool) or not isinstance(value, (int, float)):
+                    raise ValueError(f"retry.{key} 必须是非负数值")
+                if value < 0:
+                    raise ValueError(f"retry.{key} 必须是非负数值")
+                retry_normalized[key] = float(value)
+            normalized["retry"] = retry_normalized
         return normalized
 
     def _load_preview_records(self) -> list[Any]:
