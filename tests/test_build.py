@@ -28,11 +28,13 @@ class BuildTests(unittest.TestCase):
             self.assertIn("missing_abstract", [w["code"] for w in normalized[0]["warnings"]])
             self.assertEqual(summary["obsidian"]["notes"], 1)
             self.assertEqual(summary["obsidian"]["topics"], 2)
-            self.assertEqual(summary["obsidian"]["canvases"], 2)
-            self.assertEqual(summary["obsidian"]["sync"]["add"], 6)
+            self.assertEqual(summary["obsidian"]["graph_color_groups"], 6)
+            self.assertEqual(summary["obsidian"]["sync"]["add"], 4)
             self.assertTrue(summary["obsidian"]["applied"])
             self.assertTrue((out / "obsidian" / "00 首页" / "文献知识库.md").exists())
             self.assertTrue((out / "obsidian" / ".zotero-lit" / "manifest.json").exists())
+            # canvas 路线已废弃，不应再生成 90 地图/*.canvas
+            self.assertFalse((out / "obsidian" / "90 地图").exists())
 
 
 if __name__ == "__main__":

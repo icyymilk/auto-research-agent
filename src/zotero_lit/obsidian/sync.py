@@ -11,11 +11,14 @@ from typing import Any
 import yaml
 
 from ..model import NormalizedRecord
-from .exporter import PAPERS_DIR, render_obsidian_vault
+from .exporter import PAPERS_DIR, build_graph_color_groups, render_obsidian_vault
 
 
 MANIFEST_PATH = Path(".zotero-lit") / "manifest.json"
 MANIFEST_VERSION = 1
+
+# 已废弃的生成产物目录：不再生成 *.canvas，apply 时删除其中 manifest 追踪过的 stale 文件。
+ABANDONED_CANVAS_DIR = "90 地图"
 GENERATED_START = "<!-- zotero-lit:generated:start -->"
 GENERATED_END = "<!-- zotero-lit:generated:end -->"
 HUMAN_START = "<!-- zotero-lit:human:start -->"
@@ -73,9 +76,16 @@ class SyncPlan:
 def plan_obsidian_sync(
     records: list[NormalizedRecord],
     vault_dir: str | Path,
+    *,
+    keywords_config: dict[str, Any] | None = None,
+    cluster_descriptions: dict[tuple[str, str], str] | None = None,
 ) -> SyncPlan:
     vault = Path(vault_dir)
-    desired_files, artifact_counts = render_obsidian_vault(records)
+    desired_files, artifact_counts = render_obsidian_vault(
+        records,
+        keywords_config=keywords_config,
+        cluster_descriptions=cluster_descriptions,
+    )
     old_manifest = _load_manifest(vault)
     old_entries = old_manifest.get("files", {})
     actions: list[SyncAction] = []
@@ -188,8 +198,15 @@ def sync_obsidian_vault(
     vault_dir: str | Path,
     *,
     apply: bool = False,
+    keywords_config: dict[str, Any] | None = None,
+    cluster_descriptions: dict[tuple[str, str], str] | None = None,
 ) -> SyncPlan:
-    plan = plan_obsidian_sync(records, vault_dir)
+    plan = plan_obsidian_sync(
+        records,
+        vault_dir,
+        keywords_config=keywords_config,
+        cluster_descriptions=cluster_descriptions,
+    )
     if not apply or plan.counts["conflict"]:
         return plan
 
@@ -203,6 +220,9 @@ def sync_obsidian_vault(
         ):
             _atomic_write(plan.vault / action.path, action.content)
             (plan.vault / action.source_path).unlink()
+        elif action.action == "stale" and _is_abandoned_canvas(action.path):
+            _safe_unlink(plan.vault / action.path)
+    _write_graph_color_config(plan.vault, build_graph_color_groups())
     _atomic_write(
         plan.vault / MANIFEST_PATH,
         json.dumps(plan.manifest, ensure_ascii=False, indent=2) + "\n",
@@ -427,3 +447,43 @@ def _atomic_write(path: Path, content: str) -> None:
     finally:
         if temporary_path.exists():
             temporary_path.unlink()
+
+
+def _safe_unlink(path: Path) -> None:
+    """删除已废弃的生成文件；目标非常规文件（symlink 等）不动。"""
+    if path.is_symlink():
+        return
+    try:
+        path.unlink()
+    except FileNotFoundError:
+        pass
+
+
+def _is_abandoned_canvas(path: str) -> bool:
+    return path.startswith(f"{ABANDONED_CANVAS_DIR}/") and path.endswith(".canvas")
+
+
+def _write_graph_color_config(vault: Path, color_groups: list[dict[str, Any]]) -> None:
+    """把 Graph View 配色合并写入 <vault>/.obsidian/graph.json。
+
+    graph.json 是 Obsidian 应用配置，Obsidian 改图谱设置时会重写，故不做
+    manifest 追踪；只动 colorGroups 键，保留其余键与用户已有分组（追加在后，
+    我们的分组先匹配先上色）。
+    """
+    target = vault / ".obsidian" / "graph.json"
+    data: dict[str, Any] = {}
+    if target.exists() and target.is_file() and not target.is_symlink():
+        try:
+            loaded = json.loads(target.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                data = loaded
+        except json.JSONDecodeError:
+            data = {}
+    existing = data.get("colorGroups")
+    if not isinstance(existing, list):
+        existing = []
+    ours_queries = {group.get("query") for group in color_groups}
+    data["colorGroups"] = color_groups + [
+        group for group in existing if group.get("query") not in ours_queries
+    ]
+    _atomic_write(target, json.dumps(data, ensure_ascii=False, indent=2) + "\n")

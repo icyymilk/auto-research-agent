@@ -69,7 +69,7 @@ def test_cli_defaults_to_dry_run_and_apply_is_explicit(tmp_path, capsys, monkeyp
     assert dry_run["mode"] == "dry-run"
     assert dry_run["source"]["adapter"] == "pyzotero-local"
     assert dry_run["source"]["annotations"] == 1
-    assert dry_run["obsidian"]["counts"]["add"] == 4
+    assert dry_run["obsidian"]["counts"]["add"] == 3
     assert not vault.exists()
 
     assert main(["--vault", str(vault), "--apply"]) == 0

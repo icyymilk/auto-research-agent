@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import yaml
@@ -8,10 +7,14 @@ import yaml
 from zotero_lit.model import NormalizedRecord
 from zotero_lit.obsidian import export_obsidian_vault
 from zotero_lit.obsidian.exporter import (
+    _canonical_topic,
+    _collect_topics,
+    build_graph_color_groups,
     load_keywords_config,
     preview_keyword_clusters,
     render_obsidian_vault,
 )
+from zotero_lit.obsidian.sync import sync_obsidian_vault
 
 
 def _record(
@@ -20,8 +23,21 @@ def _record(
     zotero_key: str | None = "ABCD1234",
     title: str = "A Reliable Research Workflow",
     topics: tuple[str, ...] = ("agent debugging",),
+    parent_topics: tuple[str, ...] = (),
     doi: str | None = "10.1000/example",
 ) -> NormalizedRecord:
+    management: dict[str, Any] = {
+        "topics": [{"name": topic, "source": "user"} for topic in topics],
+        "collections": ["AI Coding/Debugging"],
+        "tags": [],
+        "pdf": {"path": None, "status": "missing"},
+        "attachments": [],
+        "notes": None,
+    }
+    if parent_topics:
+        management["parent_topics"] = [
+            {"name": topic, "source": "ai"} for topic in parent_topics
+        ]
     return NormalizedRecord(
         id=record_id,
         fact={
@@ -39,36 +55,28 @@ def _record(
             "publication_title": "Reliable Systems",
             "abstract_note": "A verified abstract.",
         },
-        management={
-            "topics": [{"name": topic, "source": "user"} for topic in topics],
-            "collections": ["AI Coding/Debugging"],
-            "tags": [],
-            "pdf": {"path": None, "status": "missing"},
-            "attachments": [],
-            "notes": None,
-        },
+        management=management,
     )
 
 
-def test_export_creates_paper_note_topic_moc_and_canvases(tmp_path: Path):
+def test_export_creates_paper_note_topic_moc_and_graph_colors(tmp_path: Path):
     summary = export_obsidian_vault([_record()], tmp_path)
 
     paper = tmp_path / "10 文献" / "A Reliable Research Workflow.md"
     topic = tmp_path / "20 主题" / "agent debugging.md"
-    topic_canvas = tmp_path / "90 地图" / "agent debugging.canvas"
 
     assert summary == {
         "root": ".",
         "notes": 1,
         "topics": 1,
         "keywords": 0,
-        "canvases": 1,
+        "graph_color_groups": 6,
         "deduplicated": 0,
     }
     assert paper.exists()
     assert topic.exists()
-    assert not (tmp_path / "90 地图" / "文献知识总览.canvas").exists()
-    assert topic_canvas.exists()
+    # canvas 路线已废弃，不应再生成 90 地图/*.canvas
+    assert not (tmp_path / "90 地图").exists()
 
     note = paper.read_text(encoding="utf-8")
     frontmatter = yaml.safe_load(note.split("---", 2)[1])
@@ -89,29 +97,46 @@ def test_export_creates_paper_note_topic_moc_and_canvases(tmp_path: Path):
     assert "[[10 文献/A Reliable Research Workflow|A Reliable Research Workflow]]" in moc
 
 
-def test_canvas_references_existing_files_and_valid_nodes(tmp_path: Path):
+def test_build_graph_color_groups():
+    groups = build_graph_color_groups()
+
+    assert [group["query"] for group in groups] == [
+        'path:"00 首页"',
+        'path:"20 主题"',
+        'path:"30 关键词"',
+        'path:"10 文献" [importance:>=5]',
+        'path:"10 文献" [importance:>=4]',
+        'path:"10 文献" [importance:>=3]',
+    ]
+    # 具体性优先：最具体的（首页/主题/关键词）在前，importance 档位从高到低
+    for group in groups:
+        assert set(group["color"]) == {"a", "rgb"}
+        assert group["color"]["a"] == 1
+    assert groups[0]["color"]["rgb"] == int("f1c40f", 16)  # home 黄
+    assert groups[1]["color"]["rgb"] == int("9b59b6", 16)  # topic 紫
+    assert groups[2]["color"]["rgb"] == int("16a085", 16)  # keyword 青
+    assert groups[3]["color"]["rgb"] == int("e74c3c", 16)  # importance>=5 红
+    assert groups[4]["color"]["rgb"] == int("f39c12", 16)  # importance>=4 橙
+    assert groups[5]["color"]["rgb"] == int("2ecc71", 16)  # importance>=3 绿
+
+
+def test_case_variant_topics_merge_into_single_moc(tmp_path: Path):
     records = [
-        _record(),
-        _record(
-            record_id="paper-123",
-            zotero_key=None,
-            title="Second Paper",
-            topics=("agent debugging", "software testing"),
-        ),
+        _record(record_id="paper-a", title="AlphaGo Zero Paper", topics=("Reinforcement Learning",)),
+        _record(record_id="paper-b", title="PPO Paper", topics=("reinforcement learning",)),
     ]
 
-    export_obsidian_vault(records, tmp_path)
+    summary = export_obsidian_vault(records, tmp_path)
 
-    for canvas_path in (tmp_path / "90 地图").glob("*.canvas"):
-        canvas = json.loads(canvas_path.read_text(encoding="utf-8"))
-        node_ids = {node["id"] for node in canvas["nodes"]}
-        assert len(node_ids) == len(canvas["nodes"])
-        for node in canvas["nodes"]:
-            if node["type"] == "file":
-                assert (tmp_path / node["file"]).exists(), (canvas_path, node)
-        for edge in canvas["edges"]:
-            assert edge["fromNode"] in node_ids
-            assert edge["toNode"] in node_ids
+    # AI 主题的大小写变体不应触发 topic path collision，只生成一个 MOC
+    assert summary["topics"] == 1
+    assert summary["notes"] == 2
+    mocs = [p.name for p in (tmp_path / "20 主题").glob("*.md")]
+    assert len(mocs) == 1
+    assert mocs[0].casefold() == "reinforcement learning.md"
+    # 大小写变体的文献链接到同一 MOC（别名保留原文）
+    ppo = (tmp_path / "10 文献" / "PPO Paper.md").read_text(encoding="utf-8")
+    assert "[[20 主题/Reinforcement Learning|reinforcement learning]]" in ppo
 
 
 def test_export_is_deterministic_and_ignores_ai_topic_suggestions(tmp_path: Path):
@@ -474,6 +499,153 @@ def test_topic_moc_links_related_topics(tmp_path: Path):
     assert "[[20 主题/software testing|software testing]]" in moc
 
 
+def test_parent_topic_creates_hierarchy(tmp_path: Path):
+    records = [
+        _record(
+            record_id="paper-a",
+            zotero_key="KEYA",
+            title="Language Model Reasoning for Agents",
+            topics=("LLM reasoning",),
+            parent_topics=("LLM",),
+            doi="10.1000/aa",
+        ),
+        _record(
+            record_id="paper-b",
+            zotero_key="KEYB",
+            title="KV Cache Compression for Inference",
+            topics=("KV cache",),
+            parent_topics=("LLM",),
+            doi="10.1000/bb",
+        ),
+    ]
+
+    summary = export_obsidian_vault(records, tmp_path)
+
+    parent_moc = (tmp_path / "20 主题" / "LLM.md").read_text(encoding="utf-8")
+    assert "## 子主题" in parent_moc
+    assert "[[20 主题/LLM reasoning|LLM reasoning]]" in parent_moc
+    assert "[[20 主题/KV cache|KV cache]]" in parent_moc
+    assert "[[10 文献/" in parent_moc
+
+    sub_moc = (tmp_path / "20 主题" / "LLM reasoning.md").read_text(encoding="utf-8")
+    assert "## 所属主主题" in sub_moc
+    assert "[[20 主题/LLM|LLM]]" in sub_moc
+
+    # 主主题统一为 LLM：两篇的细分 LLM reasoning / KV cache 都挂在其下
+    assert summary["topics"] == 3  # LLM + LLM reasoning + KV cache
+    assert summary["notes"] == 2
+
+
+def test_canonical_topic_maps_synonyms():
+    assert _canonical_topic("Large Language Models") == "LLM"
+    assert _canonical_topic("LLMs") == "LLM"
+    assert _canonical_topic("MCTS") == "Monte Carlo Tree Search"
+    assert _canonical_topic("Monte-Carlo Tree Search") == "Monte Carlo Tree Search"
+    assert _canonical_topic("tree search") == "Monte Carlo Tree Search"
+    # 未命中别名时原样保留（大小写不变）
+    assert _canonical_topic("RLHF") == "RLHF"
+    assert _canonical_topic("") == ""
+
+
+def test_main_topic_synonyms_merge_into_one_moc(tmp_path: Path):
+    records = [
+        _record(
+            record_id="paper-a",
+            zotero_key="KEYA",
+            title="Language Model Reasoning for Agents",
+            topics=("LLM reasoning",),
+            parent_topics=("LLM",),
+            doi="10.1000/aa",
+        ),
+        _record(
+            record_id="paper-b",
+            zotero_key="KEYB",
+            title="Instruction Following at Scale",
+            topics=("RLHF",),
+            parent_topics=("Large Language Models",),
+            doi="10.1000/bb",
+        ),
+    ]
+
+    summary = export_obsidian_vault(records, tmp_path)
+
+    # 两个主主题拼写归一到 LLM，不生成 Large Language Models MOC
+    assert (tmp_path / "20 主题" / "LLM.md").exists()
+    assert not (tmp_path / "20 主题" / "Large Language Models.md").exists()
+    llm_moc = (tmp_path / "20 主题" / "LLM.md").read_text(encoding="utf-8")
+    assert "[[10 文献/Language Model Reasoning for Agents|" in llm_moc
+    assert "[[10 文献/Instruction Following at Scale|" in llm_moc
+    # 两篇 paper note 的主题链接都指向规范名 LLM，不产生死链
+    for name in ("Language Model Reasoning for Agents", "Instruction Following at Scale"):
+        paper = (tmp_path / "10 文献" / f"{name}.md").read_text(encoding="utf-8")
+        frontmatter = yaml.safe_load(paper.split("---", 2)[1])
+        assert any("20 主题/LLM|" in t for t in frontmatter["topics"])
+    # 主题 = LLM + LLM reasoning + RLHF（主主题合并、细分各自保留）
+    assert summary["topics"] == 3
+
+
+def test_subtopic_synonyms_merge_into_one_moc(tmp_path: Path):
+    records = [
+        _record(
+            record_id="paper-a",
+            zotero_key="KEYA",
+            title="A Survey of Monte Carlo Tree Search Methods",
+            topics=("Monte Carlo Tree Search",),
+            parent_topics=("Reinforcement Learning",),
+            doi="10.1000/aa",
+        ),
+        _record(
+            record_id="paper-b",
+            zotero_key="KEYB",
+            title="Game Agent With Tree Search",
+            topics=("tree search",),
+            parent_topics=("Reinforcement Learning",),
+            doi="10.1000/bb",
+        ),
+        _record(
+            record_id="paper-c",
+            zotero_key="KEYC",
+            title="Planning with MCTS",
+            topics=("MCTS",),
+            parent_topics=("Reinforcement Learning",),
+            doi="10.1000/cc",
+        ),
+    ]
+
+    summary = export_obsidian_vault(records, tmp_path)
+
+    moc = (tmp_path / "20 主题" / "Monte Carlo Tree Search.md")
+    assert moc.exists()
+    assert not (tmp_path / "20 主题" / "tree search.md").exists()
+    assert not (tmp_path / "20 主题" / "MCTS.md").exists()
+    body = moc.read_text(encoding="utf-8")
+    assert "共 3 篇文献" in body
+    # 三篇 paper note 的主题链接都指向规范名 Monte Carlo Tree Search
+    for name in (
+        "A Survey of Monte Carlo Tree Search Methods",
+        "Game Agent With Tree Search",
+        "Planning with MCTS",
+    ):
+        paper = (tmp_path / "10 文献" / f"{name}.md").read_text(encoding="utf-8")
+        frontmatter = yaml.safe_load(paper.split("---", 2)[1])
+        assert any("20 主题/Monte Carlo Tree Search|" in t for t in frontmatter["topics"])
+    assert summary["topics"] == 2  # RL 主主题 + 合并后的 Monte Carlo Tree Search
+
+
+def test_collect_topics_dedupes_after_synonym_merge():
+    records = [
+        _record(
+            record_id="paper-a",
+            title="Alpha",
+            topics=("LLM",),
+            parent_topics=("Large Language Models",),
+        ),
+    ]
+    topics = _collect_topics(records)
+    assert set(topics) == {"LLM"}
+    assert len(topics["LLM"]) == 1
+
+
 def test_keyword_sub_nuclei_build_hierarchy_and_link_papers(tmp_path: Path):
     records = [
         _record(
@@ -532,7 +704,7 @@ def test_keyword_cluster_requires_two_papers(tmp_path: Path):
     assert frontmatter["keywords"] == []
 
 
-def test_home_links_topics_and_featured_but_not_all_papers(tmp_path: Path):
+def test_home_is_entry_only_without_any_links(tmp_path: Path):
     records = [
         _record(
             record_id="paper-a",
@@ -557,12 +729,14 @@ def test_home_links_topics_and_featured_but_not_all_papers(tmp_path: Path):
     export_obsidian_vault(records, tmp_path)
 
     home = (tmp_path / "00 首页" / "文献知识库.md").read_text(encoding="utf-8")
-    assert "## 主题" in home
-    assert "[[20 主题/llm|llm]]" in home
-    assert "## 重点文献" in home
-    assert "[[10 文献/Language Model Pretraining Methods|" in home
-    assert "[[10 文献/Language Model Evaluation Benchmarks|" not in home
+    # 首页完全退出图谱：不含任何 wikilink，不链主题、不链文献
+    assert "[[" not in home
+    assert "## 主题" not in home
+    assert "## 重点文献" not in home
     assert "## 全部文献" not in home
+    # 仍保留统计与入口说明
+    assert "- 文献：2" in home
+    assert "- 主题：1" in home
 
 
 def test_load_keywords_config_returns_defaults_when_file_missing(tmp_path: Path):
@@ -681,3 +855,138 @@ def test_preview_min_cluster_size_threshold():
 
     config["min_cluster_size"] = 1
     assert preview_keyword_clusters(single, config) == {"llm": {"language model": 1}}
+
+
+def test_paper_note_renders_importance_and_ai_keywords(tmp_path: Path):
+    record = _record()
+    record.management["importance"] = 5
+    record.management["importance_reason"] = "landmark work"
+    record.management["ai_keywords"] = ["scaling", "robustness"]
+
+    export_obsidian_vault([record], tmp_path)
+
+    note = (
+        tmp_path / "10 文献" / "A Reliable Research Workflow.md"
+    ).read_text(encoding="utf-8")
+    frontmatter = yaml.safe_load(note.split("---", 2)[1])
+    assert frontmatter["importance"] == 5
+    assert frontmatter["ai_keywords"] == ["scaling", "robustness"]
+    assert "- 重要性：5 · 重点精读" in note
+    assert "- AI 关键词：scaling, robustness" in note
+
+
+def test_importance_out_of_range_not_written_to_frontmatter(tmp_path: Path):
+    record = _record()
+    record.management["importance"] = 9
+
+    export_obsidian_vault([record], tmp_path)
+
+    note = (
+        tmp_path / "10 文献" / "A Reliable Research Workflow.md"
+    ).read_text(encoding="utf-8")
+    frontmatter = yaml.safe_load(note.split("---", 2)[1])
+    assert "importance" not in frontmatter
+
+
+def test_ai_abstract_block_keeps_missing_text(tmp_path: Path):
+    record = _record()
+    record.fact["abstract_note"] = None
+    record.management["ai_abstract"] = {
+        "text": "AI inferred abstract.",
+        "confidence": 0.9,
+        "model": "deepseek-test",
+    }
+
+    export_obsidian_vault([record], tmp_path)
+
+    note = (
+        tmp_path / "10 文献" / "A Reliable Research Workflow.md"
+    ).read_text(encoding="utf-8")
+    assert "缺失；系统没有自动补写。" in note
+    assert "> AI 推断摘要（置信度 90%）" in note
+    assert "> AI inferred abstract." in note
+
+
+def test_home_features_paper_by_importance_only(tmp_path: Path):
+    records = [
+        _record(
+            record_id="paper-a",
+            zotero_key="KEYA",
+            title="Language Model Pretraining Methods",
+            topics=("llm",),
+            doi="10.1000/aa",
+        ),
+        _record(
+            record_id="paper-b",
+            zotero_key="KEYB",
+            title="Language Model Evaluation Benchmarks",
+            topics=("llm",),
+            doi="10.1000/bb",
+        ),
+    ]
+    records[0].management["importance"] = 4  # 无 paper_analysis
+
+    export_obsidian_vault(records, tmp_path)
+
+    home = (tmp_path / "00 首页" / "文献知识库.md").read_text(encoding="utf-8")
+    # 首页完全退出图谱：不因 importance 链接任何文献或主题（重点在主题簇内以颜色体现）
+    assert "[[10 文献/" not in home
+    assert "[[" not in home
+
+
+def test_keyword_note_renders_cluster_description(tmp_path: Path):
+    records = [
+        _record(
+            record_id="paper-a",
+            zotero_key="KEYA",
+            title="Language Model Pretraining Methods",
+            topics=("llm",),
+            doi="10.1000/aa",
+        ),
+        _record(
+            record_id="paper-b",
+            zotero_key="KEYB",
+            title="Language Model Evaluation Benchmarks",
+            topics=("llm",),
+            doi="10.1000/bb",
+        ),
+    ]
+
+    export_obsidian_vault(records, tmp_path)
+
+    keyword_note = (
+        tmp_path / "30 关键词" / "llm" / "language model.md"
+    ).read_text(encoding="utf-8")
+    assert "> AI 子核描述：" not in keyword_note
+
+
+def test_cluster_description_threaded_through_sync(tmp_path: Path):
+    records = [
+        _record(
+            record_id="paper-a",
+            zotero_key="KEYA",
+            title="Language Model Pretraining Methods",
+            topics=("llm",),
+            doi="10.1000/aa",
+        ),
+        _record(
+            record_id="paper-b",
+            zotero_key="KEYB",
+            title="Language Model Evaluation Benchmarks",
+            topics=("llm",),
+            doi="10.1000/bb",
+        ),
+    ]
+    descriptions = {("llm", "language model"): "研究语言模型训练与评测。"}
+
+    sync_obsidian_vault(
+        records,
+        tmp_path,
+        apply=True,
+        cluster_descriptions=descriptions,
+    )
+
+    keyword_note = (
+        tmp_path / "30 关键词" / "llm" / "language model.md"
+    ).read_text(encoding="utf-8")
+    assert "> AI 子核描述：研究语言模型训练与评测。" in keyword_note

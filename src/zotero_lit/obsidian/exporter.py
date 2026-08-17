@@ -1,9 +1,7 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-import hashlib
 import html
-import json
 from pathlib import Path
 import re
 from typing import Any
@@ -16,8 +14,47 @@ from ..model import NormalizedRecord
 PAPERS_DIR = "10 文献"
 TOPICS_DIR = "20 主题"
 KEYWORDS_DIR = "30 关键词"
-MAPS_DIR = "90 地图"
 HOME_DIR = "00 首页"
+
+# 主题名同义词归一：AI 输出细粒度自由标签，同一概念会有全称/缩写/拼写变体
+# （LLM ↔ Large Language Models、MCTS ↔ Monte-Carlo Tree Search ↔ tree search），
+# 不归一会在图谱里分裂成互不相连的小簇。键为 casefold 后的主题名，值统一归到规范名。
+TOPIC_ALIASES: dict[str, str] = {
+    "large language models": "LLM",
+    "llms": "LLM",
+    "monte-carlo tree search": "Monte Carlo Tree Search",
+    "mcts": "Monte Carlo Tree Search",
+    "tree search": "Monte Carlo Tree Search",
+    "monte carlo search": "Monte Carlo Tree Search",
+}
+
+
+def _canonical_topic(name: str) -> str:
+    """主题名同义词归一：TOPIC_ALIASES 命中的全称/缩写/拼写变体归一到规范名。"""
+    topic = str(name or "").strip()
+    if not topic:
+        return topic
+    return TOPIC_ALIASES.get(topic.casefold(), topic)
+
+# Obsidian Graph View 配色（.obsidian/graph.json colorGroups）：分层 + 重要性。
+# 先匹配先上色，最具体在前。path 为子串匹配，目录名互不包含；importance 数值
+# 搜索为 Obsidian 原生属性查询。rgb 用 int(hex, 16) 打包。
+_GRAPH_COLOR_SCHEME: list[tuple[str, str]] = [
+    ('path:"00 首页"', "#f1c40f"),
+    ('path:"20 主题"', "#9b59b6"),
+    ('path:"30 关键词"', "#16a085"),
+    ('path:"10 文献" [importance:>=5]', "#e74c3c"),
+    ('path:"10 文献" [importance:>=4]', "#f39c12"),
+    ('path:"10 文献" [importance:>=3]', "#2ecc71"),
+]
+
+
+def build_graph_color_groups() -> list[dict[str, dict | str]]:
+    """返回 Obsidian Graph View colorGroups 配置（分层 + importance 着色）。"""
+    return [
+        {"query": query, "color": {"a": 1, "rgb": int(hex_color.lstrip("#"), 16)}}
+        for query, hex_color in _GRAPH_COLOR_SCHEME
+    ]
 
 # 主题内子核关键词词表：topic -> [(label, [title 子串])]。只用于 Vault 关系图谱
 # 的展示层（子核聚类），不写入 fact，也不回流 Zotero。config/keywords.yaml 存在时
@@ -152,6 +189,7 @@ def render_obsidian_vault(
     records: list[NormalizedRecord],
     *,
     keywords_config: dict[str, Any] | None = None,
+    cluster_descriptions: dict[tuple[str, str], str] | None = None,
 ) -> tuple[dict[Path, str], dict[str, int | str]]:
     files: dict[Path, str] = {}
 
@@ -168,8 +206,14 @@ def render_obsidian_vault(
     }
     _ensure_unique_paths(topic_paths.values(), "topic path collision")
 
+    parents, children_of = _collect_topic_hierarchy(ordered_records)
+    parent_of_sub = {
+        child: parent
+        for parent, subs in children_of.items()
+        for child in subs
+    }
     related_paths = _compute_related(ordered_records, note_paths, topics)
-    topic_links = _compute_topic_links(ordered_records, topics)
+    topic_links = _compute_topic_links(ordered_records, topics, children_of=children_of)
     keyword_records, record_keywords = _assign_keywords(ordered_records, topics, kw_config)
 
     keyword_paths: dict[tuple[str, str], Path] = {
@@ -183,6 +227,7 @@ def render_obsidian_vault(
             related_paths=related_paths.get(id(record), []),
             duplicate_keys=duplicate_keys.get(id(record), []),
             keywords=record_keywords.get(id(record), []),
+            topic_paths=topic_paths,
         )
 
     for (topic, label), records_in_cluster in keyword_records.items():
@@ -192,6 +237,11 @@ def render_obsidian_vault(
             records_in_cluster,
             note_paths,
             topic_paths,
+            cluster_description=(
+                cluster_descriptions.get((topic, label))
+                if cluster_descriptions
+                else None
+            ),
         )
 
     for topic, topic_records in topics.items():
@@ -209,19 +259,12 @@ def render_obsidian_vault(
             topic_paths=topic_paths,
             keywords=topic_keywords,
             keyword_paths=keyword_paths,
-        )
-        files[Path(MAPS_DIR) / f"{_safe_filename(topic)}.canvas"] = (
-            json.dumps(
-                _render_canvas(topic_path, topic_records, note_paths),
-                ensure_ascii=False,
-                indent=2,
-            )
-            + "\n"
+            parent=parent_of_sub.get(topic),
+            children=children_of.get(topic, []),
         )
 
     files[Path(HOME_DIR) / "文献知识库.md"] = _render_home(
         ordered_records,
-        note_paths,
         topic_paths,
     )
 
@@ -230,7 +273,7 @@ def render_obsidian_vault(
         "notes": len(ordered_records),
         "topics": len(topics),
         "keywords": len(keyword_records),
-        "canvases": len(topics),
+        "graph_color_groups": len(build_graph_color_groups()),
         "deduplicated": len(records) - len(kept_records),
     }
     return files, summary
@@ -453,24 +496,39 @@ def _compute_related(
 def _compute_topic_links(
     records: list[NormalizedRecord],
     topics: dict[str, list[NormalizedRecord]],
+    *,
+    children_of: dict[str, list[str]],
 ) -> dict[str, list[str]]:
+    """主题间"相关主题"链接：多信号评分（共享细分 / 共享文献 / 标题词），
+    排除父子对（主主题↔自身细分已在 MOC 显式成层）。"""
     topic_tokens: dict[str, set[str]] = {}
+    topic_papers: dict[str, set[int]] = {}
     for topic, topic_records in topics.items():
         merged: set[str] = set()
         for record in topic_records:
             merged |= _title_tokens(record.fact.get("title"))
+            topic_papers.setdefault(topic, set()).add(id(record))
         topic_tokens[topic] = merged
+
+    def is_parent_child(a: str, b: str) -> bool:
+        return b in children_of.get(a, []) or a in children_of.get(b, [])
 
     links: dict[str, list[str]] = {}
     for topic in topics:
         scored: list[tuple[float, str]] = []
         for other in topics:
-            if other == topic:
+            if other == topic or is_parent_child(topic, other):
                 continue
+            children_a = set(children_of.get(topic, []))
+            children_b = set(children_of.get(other, []))
+            child_union = children_a | children_b
+            child_sim = (len(children_a & children_b) / len(child_union)) if child_union else 0.0
+            cooccur = len(topic_papers[topic] & topic_papers[other])
             intersection = len(topic_tokens[topic] & topic_tokens[other])
             union = len(topic_tokens[topic] | topic_tokens[other]) or 1
-            if intersection >= 3:
-                scored.append((intersection / union, other))
+            token_jac = intersection / union
+            if child_sim >= 0.2 or cooccur >= 1 or (token_jac >= 0.12 and intersection >= 2):
+                scored.append((max(child_sim * 3, cooccur * 1.5, token_jac), other))
         scored.sort(key=lambda item: (-item[0], str(item[1]).casefold()))
         links[topic] = [other for _, other in scored[:3]]
     return links
@@ -543,6 +601,8 @@ def _render_keyword_note(
     records: list[NormalizedRecord],
     note_paths: dict[int, Path],
     topic_paths: dict[str, Path],
+    *,
+    cluster_description: str | None = None,
 ) -> str:
     lines = [
         "---",
@@ -564,6 +624,13 @@ def _render_keyword_note(
         f"共 {len(records)} 篇文献。",
         "",
     ]
+    if cluster_description:
+        lines.extend(
+            [
+                f"> AI 子核描述：{cluster_description}",
+                "",
+            ]
+        )
     for record in records:
         lines.append(
             f"- {_wiki_link(note_paths[id(record)], str(record.fact.get('title') or 'Untitled'))}"
@@ -586,10 +653,18 @@ def _render_paper_note(
     related_paths: list[tuple[Path, str]] | None = None,
     duplicate_keys: list[str] | None = None,
     keywords: list[str] | None = None,
+    topic_paths: dict[str, Path] | None = None,
 ) -> str:
     fact = record.fact
     title = str(fact.get("title") or "Untitled")
-    topics = [str(item["name"]) for item in record.management.get("topics", []) if item.get("name")]
+    topics = list(
+        dict.fromkeys(
+            _canonical_topic(str(item["name"]))
+            for item in list(record.management.get("parent_topics", []))
+            + list(record.management.get("topics", []))
+            if item.get("name")
+        )
+    )
     primary_topic = topics[0] if topics else ""
     authors = [_creator_name(creator) for creator in fact.get("creators", [])]
     zotero_key = fact.get("zotero_key")
@@ -624,7 +699,7 @@ def _render_paper_note(
         "url": fact.get("url"),
         "item-type": fact.get("item_type"),
         "publication-title": fact.get("publication_title"),
-        "topics": [f"[[{TOPICS_DIR}/{topic}|{topic}]]" for topic in topics],
+        "topics": [_topic_wiki_link(topic, topic_paths) for topic in topics],
         "keywords": [
             f"[[{KEYWORDS_DIR}/{_safe_filename(primary_topic)}/{_safe_filename(label)}|{label}]]"
             for label in (keywords or [])
@@ -640,6 +715,12 @@ def _render_paper_note(
         "status": analysis_status,
         "annotation_count": len(annotations),
     }
+    importance = record.management.get("importance")
+    if isinstance(importance, int) and 1 <= importance <= 5:
+        frontmatter["importance"] = importance
+    ai_keywords = record.management.get("ai_keywords")
+    if ai_keywords:
+        frontmatter["ai_keywords"] = list(ai_keywords)
     if isinstance(paper_analysis, dict) and paper_analysis.get("quality_score"):
         frontmatter["quality_score"] = paper_analysis["quality_score"]
     if zotero_key:
@@ -650,6 +731,28 @@ def _render_paper_note(
     source_notes = _render_source_notes(record.management.get("notes"))
     annotation_lines = _render_annotation_overview(annotations)
     analysis_lines = _render_paper_analysis(paper_analysis)
+    importance_lines = [f"- 重要性：{_importance_label(importance)}"] if importance else []
+    ai_keyword_lines = [f"- AI 关键词：{', '.join(str(kw) for kw in ai_keywords)}"] if ai_keywords else []
+    abstract_lines = [
+        _format_obsidian_markdown(
+            str(fact.get("abstract_note") or "缺失；系统没有自动补写。")
+        )
+    ]
+    ai_abstract = record.management.get("ai_abstract")
+    if isinstance(ai_abstract, dict) and ai_abstract.get("text"):
+        confidence = ai_abstract.get("confidence")
+        confidence_note = (
+            f"（置信度 {float(confidence):.0%}）"
+            if isinstance(confidence, (int, float))
+            else ""
+        )
+        abstract_lines.append("")
+        abstract_lines.append(f"> AI 推断摘要{confidence_note}")
+        abstract_lines.append(">")
+        abstract_lines.extend(
+            f"> {line}"
+            for line in _format_obsidian_markdown(str(ai_abstract["text"])).splitlines()
+        )
 
     lines = [
         "---",
@@ -670,12 +773,12 @@ def _render_paper_note(
         f"- Zotero：{f'[打开条目](zotero://select/library/items/{zotero_key})' if zotero_key else '缺失'}",
         f"- 主题：{', '.join(f'[[{TOPICS_DIR}/{topic}|{topic}]]' for topic in topics) if topics else '待人工整理'}",
         f"- 关键词：{', '.join(f'[[{KEYWORDS_DIR}/{_safe_filename(primary_topic)}/{_safe_filename(label)}|{label}]]' for label in (keywords or [])) if (keywords and primary_topic) else '待人工整理'}",
+        *importance_lines,
+        *ai_keyword_lines,
         "",
         "### 摘要",
         "",
-        _format_obsidian_markdown(
-            str(fact.get("abstract_note") or "缺失；系统没有自动补写。")
-        ),
+        *abstract_lines,
         "",
         "### Zotero 阅读笔记",
         "",
@@ -1068,7 +1171,10 @@ def _render_topic_moc(
     topic_paths: dict[str, Path],
     keywords: list[str],
     keyword_paths: dict[tuple[str, str], Path],
+    parent: str | None = None,
+    children: list[str] | None = None,
 ) -> str:
+    children = children or []
     lines = [
         "---",
         yaml.safe_dump(
@@ -1077,6 +1183,8 @@ def _render_topic_moc(
                 "topic": topic,
                 "related_topics": related_topics,
                 "generated_by": "zotero-lit",
+                **({"parent": parent} if parent else {}),
+                **({"children": list(children)} if children else {}),
             },
             allow_unicode=True,
             sort_keys=False,
@@ -1091,12 +1199,22 @@ def _render_topic_moc(
     ]
     for record in records:
         lines.append(f"- {_wiki_link(note_paths[id(record)], str(record.fact.get('title') or 'Untitled'))}")
+    if children:
+        lines.extend(["", "## 子主题", ""])
+        lines.extend(
+            f"- {_wiki_link(topic_paths[child], child)}"
+            for child in children
+            if child in topic_paths
+        )
     if keywords:
         lines.extend(["", "## 子主题关键词", ""])
         lines.extend(
             f"- {_wiki_link(keyword_paths[(topic, label)], label)}"
             for label in keywords
         )
+    if parent:
+        lines.extend(["", "## 所属主主题", ""])
+        lines.append(f"- {_wiki_link(topic_paths[parent], parent)}")
     if related_topics:
         lines.extend(["", "## 相关主题", ""])
         lines.extend(
@@ -1121,14 +1239,10 @@ def _render_topic_moc(
 
 def _render_home(
     records: list[NormalizedRecord],
-    note_paths: dict[int, Path],
     topic_paths: dict[str, Path],
 ) -> str:
-    featured = [
-        record
-        for record in records
-        if record.management.get("paper_analysis")
-    ]
+    # 首页完全退出图谱：不含任何 wikilink，避免 home 成为把主题/文献吸向自己的中心 hub。
+    # 图谱浏览入口靠主题 MOC；home 仅作文档入口与统计。
     lines = [
         "# 文献知识库",
         "",
@@ -1136,72 +1250,91 @@ def _render_home(
         f"- 文献：{len(records)}",
         f"- 主题：{len(topic_paths)}",
         "",
-        "## 主题",
+        "图谱已去中心化：请从侧栏或 Graph View 浏览主题簇。",
+        "",
+        "<!-- zotero-lit:generated:end -->",
         "",
     ]
-    lines.extend(f"- {_wiki_link(path, topic)}" for topic, path in sorted(topic_paths.items()))
-    if featured:
-        lines.extend(["", "## 重点文献", ""])
-        lines.extend(
-            f"- {_wiki_link(note_paths[id(record)], str(record.fact.get('title') or 'Untitled'))}"
-            for record in featured
-        )
-    lines.extend(["<!-- zotero-lit:generated:end -->", ""])
     return "\n".join(lines)
 
 
-def _render_canvas(
-    root_path: Path,
-    records: list[NormalizedRecord],
-    note_paths: dict[int, Path],
-) -> dict[str, Any]:
-    root_id = _stable_id(f"root:{root_path.as_posix()}")
-    nodes: list[dict[str, Any]] = [
-        {
-            "id": root_id,
-            "type": "file",
-            "file": root_path.as_posix(),
-            "x": 0,
-            "y": 0,
-            "width": 320,
-            "height": 180,
-        }
-    ]
-    edges: list[dict[str, Any]] = []
-    for index, record in enumerate(records):
-        node_path = note_paths[id(record)]
-        node_id = _stable_id(f"paper:{node_path.as_posix()}")
-        column = index % 3
-        row = index // 3
-        nodes.append(
-            {
-                "id": node_id,
-                "type": "file",
-                "file": node_path.as_posix(),
-                "x": 420 + column * 380,
-                "y": row * 240,
-                "width": 320,
-                "height": 180,
-            }
-        )
-        edges.append(
-            {
-                "id": _stable_id(f"edge:{root_id}:{node_id}"),
-                "fromNode": root_id,
-                "toNode": node_id,
-            }
-        )
-    return {"nodes": nodes, "edges": edges}
-
-
 def _collect_topics(records: list[NormalizedRecord]) -> dict[str, list[NormalizedRecord]]:
+    # 按 casefold 归并主题身份：AI 会给出 "reinforcement learning" / "Reinforcement Learning"
+    # 等大小写变体，macOS 文件系统大小写不敏感，直接按原串会生成同名 MOC 触发 path collision。
+    # 首见名作为规范名；与 ai_enhance._append_sourced 的去重口径保持一致。
+    # 主主题（management.parent_topics）与细分主题（management.topics）统一收集为图谱主题。
+    canonical: dict[str, str] = {}
     topics: dict[str, list[NormalizedRecord]] = {}
     for record in records:
-        for item in record.management.get("topics", []):
-            topic = str(item.get("name") or "").strip()
-            if topic:
-                topics.setdefault(topic, []).append(record)
+        seen_keys: set[str] = set()
+        for item in list(record.management.get("parent_topics", [])) + list(
+            record.management.get("topics", [])
+        ):
+            topic = _canonical_topic(str(item.get("name") or ""))
+            if not topic:
+                continue
+            key = topic.casefold()
+            if key not in canonical:
+                canonical[key] = topic
+            if key in seen_keys:
+                continue
+            seen_keys.add(key)
+            topics.setdefault(canonical[key], []).append(record)
     return {topic: topics[topic] for topic in sorted(topics, key=str.casefold)}
+
+
+def _collect_topic_hierarchy(
+    records: list[NormalizedRecord],
+) -> tuple[set[str], dict[str, list[str]]]:
+    """返回 (主主题规范名集合, {主主题规范名: [细分规范名...]})。
+
+    主主题 = 出现在 management.parent_topics 的主题；细分主题通过"同一条记录的主主题 + 细分"
+    共现归到主主题（同一细分关联多个父时取计数最高者）。细分名与主主题名相同（casefold 相等）
+    视为同一节点，不构成父子。细分名同时独立存在时仍是图谱主题，仅多一条父链。
+    """
+    parent_canon: dict[str, str] = {}
+    sub_canon: dict[str, str] = {}
+
+    def canon(table: dict[str, str], name: str) -> str:
+        topic = _canonical_topic(name)
+        if not topic:
+            return topic
+        key = topic.casefold()
+        if key not in table:
+            table[key] = topic
+        return table[key]
+
+    for record in records:
+        for item in record.management.get("parent_topics", []):
+            canon(parent_canon, str(item.get("name") or ""))
+        for item in record.management.get("topics", []):
+            canon(sub_canon, str(item.get("name") or ""))
+
+    votes: dict[str, Counter] = {}
+    for record in records:
+        parents = [
+            canon(parent_canon, str(item.get("name") or "").strip())
+            for item in record.management.get("parent_topics", [])
+            if str(item.get("name") or "").strip()
+        ]
+        subs = [
+            canon(sub_canon, str(item.get("name") or "").strip())
+            for item in record.management.get("topics", [])
+            if str(item.get("name") or "").strip()
+        ]
+        parent_keys = {p.casefold() for p in parents}
+        for s in subs:
+            if s.casefold() in parent_keys:
+                continue
+            for p in parents:
+                votes.setdefault(s.casefold(), Counter())[p] += 1
+
+    children_of: dict[str, list[str]] = {p: [] for p in parent_canon.values()}
+    for sub_key, counts in votes.items():
+        if counts:
+            parent = counts.most_common(1)[0][0]
+            children_of.setdefault(parent, []).append(sub_canon.get(sub_key, sub_key))
+    return set(parent_canon.values()), children_of
 
 
 def _creator_name(creator: dict[str, Any]) -> str:
@@ -1214,8 +1347,29 @@ def _doi_link(doi: Any) -> str:
     return f"[{doi}](https://doi.org/{doi})" if doi else "缺失"
 
 
+def _importance_label(value: Any) -> str:
+    labels = {
+        1: "1 · 浅读",
+        2: "2 · 次要",
+        3: "3 · 一般",
+        4: "4 · 较重要",
+        5: "5 · 重点精读",
+    }
+    return labels.get(value, str(value))
+
+
 def _wiki_link(path: Path, alias: str) -> str:
     return f"[[{path.with_suffix('').as_posix()}|{alias}]]"
+
+
+def _topic_wiki_link(topic: str, topic_paths: dict[str, Path] | None) -> str:
+    """把记录的主题名解析到规范 MOC 路径：大小写变体归一到首见名，避免指向不存在文件。"""
+    key = topic.casefold()
+    if topic_paths:
+        for canonical, path in topic_paths.items():
+            if canonical.casefold() == key:
+                return _wiki_link(path, topic)
+    return f"[[{TOPICS_DIR}/{_safe_filename(topic)}|{topic}]]"
 
 
 def _safe_filename(value: str) -> str:
@@ -1240,10 +1394,6 @@ def _truncate_filename(
     while len(truncated.encode("utf-8")) > max_bytes:
         truncated = truncated[:-1]
     return truncated.rstrip(" .")
-
-
-def _stable_id(value: str) -> str:
-    return hashlib.sha1(value.encode("utf-8")).hexdigest()[:16]
 
 
 def _ensure_unique_paths(paths: Any, message: str) -> None:

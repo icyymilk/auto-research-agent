@@ -52,7 +52,7 @@ def test_dry_run_does_not_write_and_apply_creates_manifest(tmp_path: Path):
     dry_run = sync_obsidian_vault([_record()], vault)
 
     assert dry_run.counts == {
-        "add": 4,
+        "add": 3,
         "move": 0,
         "update": 0,
         "skip": 0,
@@ -75,7 +75,7 @@ def test_dry_run_does_not_write_and_apply_creates_manifest(tmp_path: Path):
         "add": 0,
         "move": 0,
         "update": 0,
-        "skip": 4,
+        "skip": 3,
         "conflict": 0,
         "stale": 0,
     }
@@ -256,7 +256,7 @@ def test_stale_files_are_reported_but_not_deleted(tmp_path: Path):
 
     plan = sync_obsidian_vault([_record()], vault, apply=True)
 
-    assert plan.counts["stale"] == 3
+    assert plan.counts["stale"] == 2
     assert plan.applied is True
     assert second_paper.exists()
     manifest = json.loads((vault / ".zotero-lit" / "manifest.json").read_text(encoding="utf-8"))
@@ -383,3 +383,105 @@ def test_annotation_comment_change_stays_in_zotero_and_preserves_human_region(
     assert plan.counts["update"] == 0
     assert "New Zotero comment" not in updated
     assert "人工阅读结论。" in updated
+
+
+EXPECTED_GRAPH_QUERIES = [
+    'path:"00 首页"',
+    'path:"20 主题"',
+    'path:"30 关键词"',
+    'path:"10 文献" [importance:>=5]',
+    'path:"10 文献" [importance:>=4]',
+    'path:"10 文献" [importance:>=3]',
+]
+
+
+def test_apply_writes_graph_json_color_groups(tmp_path: Path):
+    vault = tmp_path / "Vault"
+    sync_obsidian_vault([_record()], vault, apply=True)
+
+    graph = vault / ".obsidian" / "graph.json"
+    assert graph.exists()
+    data = json.loads(graph.read_text(encoding="utf-8"))
+    assert [group["query"] for group in data["colorGroups"]] == EXPECTED_GRAPH_QUERIES
+    # 首组 home 黄
+    assert data["colorGroups"][0]["color"] == {"a": 1, "rgb": int("f1c40f", 16)}
+
+
+def test_graph_json_created_when_missing(tmp_path: Path):
+    vault = tmp_path / "Vault"
+    sync_obsidian_vault([_record()], vault, apply=True)
+
+    data = json.loads(
+        (vault / ".obsidian" / "graph.json").read_text(encoding="utf-8")
+    )
+    assert len(data["colorGroups"]) == 6
+
+
+def test_apply_preserves_user_color_groups_and_other_keys(tmp_path: Path):
+    vault = tmp_path / "Vault"
+    (vault / ".obsidian").mkdir(parents=True)
+    (vault / ".obsidian" / "graph.json").write_text(
+        json.dumps(
+            {
+                "colorGroups": [
+                    {"query": "tag:#mine", "color": {"a": 1, "rgb": 0}},
+                ],
+                "search": 'path:"00 首页"',
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+
+    sync_obsidian_vault([_record()], vault, apply=True)
+
+    data = json.loads((vault / ".obsidian" / "graph.json").read_text(encoding="utf-8"))
+    queries = [group["query"] for group in data["colorGroups"]]
+    assert queries[:6] == EXPECTED_GRAPH_QUERIES
+    # 用户已有分组追加在我们后面（第一个匹配优先，我们的颜色先命中）
+    assert queries[6:] == ["tag:#mine"]
+    # 非 colorGroups 键原样保留
+    assert data["search"] == 'path:"00 首页"'
+
+
+def test_dry_run_does_not_write_graph_json(tmp_path: Path):
+    vault = tmp_path / "Vault"
+    sync_obsidian_vault([_record()], vault, apply=True)
+    graph = vault / ".obsidian" / "graph.json"
+    before = graph.read_text(encoding="utf-8")
+
+    sync_obsidian_vault([_record()], vault)  # dry-run
+
+    assert graph.read_text(encoding="utf-8") == before
+
+
+def test_apply_deletes_abandoned_canvas_files_but_keeps_untracked_ones(tmp_path: Path):
+    vault = tmp_path / "Vault"
+    sync_obsidian_vault([_record()], vault, apply=True)
+
+    # 模拟旧路线 manifest 追踪过的 canvas：stale 时应被删除
+    tracked_canvas = vault / "90 地图" / "llm.canvas"
+    tracked_canvas.parent.mkdir(parents=True, exist_ok=True)
+    tracked_canvas.write_text('{"nodes": [], "edges": []}\n', encoding="utf-8")
+    manifest_path = vault / ".zotero-lit" / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["files"]["90 地图/llm.canvas"] = {"managed_hash": "legacy-hash"}
+    manifest_path.write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+    # 未追踪的个人 canvas：不应被标记 stale，也不应被删除
+    personal_canvas = vault / "90 地图" / "个人画布.canvas"
+    personal_canvas.write_text(
+        '{"nodes": [{"id": "personal"}], "edges": []}\n',
+        encoding="utf-8",
+    )
+
+    plan = sync_obsidian_vault([_record()], vault, apply=True)
+
+    assert plan.applied is True
+    assert not tracked_canvas.exists()
+    assert json.loads(personal_canvas.read_text(encoding="utf-8"))["nodes"][0][
+        "id"
+    ] == "personal"
