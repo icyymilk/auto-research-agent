@@ -1,0 +1,218 @@
+"""PaperClean Agent Facade 数据契约（Pydantic v2）。
+
+上层 Agent 与 PaperClean 的所有机器接口统一走这些 schema；``schema_version``
+即契约版本，双方升级时据此判断兼容性（SCHEMA_INCOMPATIBLE）。
+"""
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+SCHEMA_ENVELOPE = "paperclean.agent.v1"
+SCHEMA_CANONICAL_PAPER = "paperclean.canonical-paper.v1"
+SCHEMA_IDENTITY_RESOLUTION = "paperclean.identity-resolution.v1"
+SCHEMA_PROMOTION_PLAN = "paperclean.promotion-plan.v1"
+SCHEMA_RECEIPT = "paperclean.operation-receipt.v1"
+SCHEMA_CAPABILITIES = "paperclean.capabilities.v1"
+SCHEMA_HEALTH = "paperclean.health.v1"
+
+
+class StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+LibraryStatus = Literal["in_library", "not_in_library", "ambiguous", "unknown"]
+SideEffects = Literal["none", "preview", "applied"]
+WriteMode = Literal["read_only", "preview", "applied"]
+OperationStatus = Literal["succeeded", "failed", "partial"]
+
+
+class PaperIdentity(StrictModel):
+    doi: str | None = None
+    arxiv_id: str | None = None
+    openreview_id: str | None = None
+    zotero_key: str | None = None
+    normalized_title: str | None = None
+
+
+class AgentWarning(StrictModel):
+    code: str
+    message: str
+    field: str | None = None
+
+
+class TypedError(StrictModel):
+    code: str
+    message: str
+    retryable: bool = False
+    safe_to_retry: bool = False
+    side_effects_may_have_occurred: bool = False
+    context: dict[str, Any] = Field(default_factory=dict)
+
+
+class CanonicalPaper(StrictModel):
+    """稳定的文献对象：身份 + 可信事实，是上层发现/综述模块的输入契约。"""
+
+    schema_version: str = SCHEMA_CANONICAL_PAPER
+    canonical_id: str
+    identity: PaperIdentity
+    title: str | None = None
+    creators: list[str] = Field(default_factory=list)
+    year: int | None = None
+    venue: str | None = None
+    library_status: LibraryStatus = "unknown"
+    source: str = "zotero"
+    field_sources: dict[str, str] = Field(default_factory=dict)
+    warnings: list[AgentWarning] = Field(default_factory=list)
+
+
+class IdentityResolution(StrictModel):
+    """``identity resolve`` 输出：候选文献在库中的身份判定。"""
+
+    schema_version: str = SCHEMA_IDENTITY_RESOLUTION
+    canonical_id: str
+    library_status: LibraryStatus = "unknown"
+    matched_zotero_key: str | None = None
+    merged_source_ids: dict[str, list[str]] = Field(default_factory=dict)
+    conflicts: list[dict[str, Any]] = Field(default_factory=list)
+    evidence: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class OperationReceipt(StrictModel):
+    schema_version: str = SCHEMA_RECEIPT
+    operation: str
+    operation_id: str
+    idempotency_key: str | None = None
+    approved_artifact_hash: str | None = None
+    targets: list[str] = Field(default_factory=list)
+    side_effects: SideEffects = "none"
+    result_summary: dict[str, Any] = Field(default_factory=dict)
+    verify_summary: dict[str, Any] | None = None
+    rollback_ref: str | None = None
+    software_versions: dict[str, str] = Field(default_factory=dict)
+
+
+class OperationEnvelope(StrictModel):
+    """所有操作的统一返回信封：Agent 只解析这一种结构，不读日志/HTML。"""
+
+    schema_version: str = SCHEMA_ENVELOPE
+    operation: str
+    operation_id: str
+    status: OperationStatus = "succeeded"
+    input_hash: str | None = None
+    artifact_hash: str | None = None
+    side_effects: SideEffects = "none"
+    artifacts: list[str] = Field(default_factory=list)
+    result: Any | None = None
+    warnings: list[AgentWarning] = Field(default_factory=list)
+    errors: list[TypedError] = Field(default_factory=list)
+    receipt: OperationReceipt | None = None
+
+
+class OperationCapability(StrictModel):
+    operation: str
+    available: bool = True
+    write_mode: WriteMode = "read_only"
+    input_schema: str | None = None
+    output_schema: str | None = None
+    description: str = ""
+
+
+class CapabilityReport(StrictModel):
+    schema_version: str = SCHEMA_CAPABILITIES
+    operations: list[OperationCapability] = Field(default_factory=list)
+    software_versions: dict[str, str] = Field(default_factory=dict)
+    schema_versions: dict[str, str] = Field(default_factory=dict)
+    write_mode: WriteMode = "read_only"
+
+
+class HealthCheck(StrictModel):
+    name: str
+    status: Literal["ok", "error", "warning"] = "ok"
+    detail: str | None = None
+
+
+class HealthReport(StrictModel):
+    schema_version: str = SCHEMA_HEALTH
+    checks: list[HealthCheck] = Field(default_factory=list)
+    write_mode: WriteMode = "read_only"
+    overall: Literal["ok", "degraded", "error"] = "ok"
+
+
+class CandidatePaper(StrictModel):
+    """promotion/identity 的输入候选（发现模块输出的轻量文献对象）。"""
+
+    candidate_id: str
+    title: str | None = None
+    doi: str | None = None
+    arxiv_url: str | None = None
+    arxiv_id: str | None = None
+    openreview_id: str | None = None
+    zotero_key: str | None = None
+    year: int | None = None
+    creators: list[dict[str, Any]] = Field(default_factory=list)
+    venue: str | None = None
+    extra: dict[str, Any] = Field(default_factory=dict)
+
+
+class PromotionInput(StrictModel):
+    candidates: list[CandidatePaper] = Field(default_factory=list)
+    library_type: str = "user"
+    library_id: str = "0"
+    vault: str | None = None
+
+
+class ZoteroDiff(StrictModel):
+    action: Literal["create", "update", "skip", "conflict"]
+    zotero_key: str | None = None
+    payload_fields: list[str] = Field(default_factory=list)
+    reason: str = ""
+    evidence: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class VaultDiff(StrictModel):
+    action: Literal["create", "update", "skip", "conflict"]
+    path: str | None = None
+    reason: str = ""
+
+
+class PromotionItem(StrictModel):
+    candidate_id: str
+    canonical_id: str
+    action: Literal["create", "update", "skip", "conflict"]
+    library_status: LibraryStatus = "unknown"
+    matched_zotero_key: str | None = None
+    zotero_diff: ZoteroDiff
+    vault_diff: VaultDiff
+    evidence: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class PromotionPlan(StrictModel):
+    """promotion preview 的产物：待审批的 Zotero/Vault 联合 Diff。"""
+
+    schema_version: str = SCHEMA_PROMOTION_PLAN
+    operation: Literal["promotion.preview"] = "promotion.preview"
+    operation_id: str
+    input_hash: str
+    artifact_hash: str
+    target: PromotionInput
+    items: list[PromotionItem] = Field(default_factory=list)
+    stats: dict[str, int] = Field(default_factory=dict)
+    warnings: list[AgentWarning] = Field(default_factory=list)
+
+
+CONTRACT_MODELS: dict[str, type[BaseModel]] = {
+    SCHEMA_ENVELOPE: OperationEnvelope,
+    SCHEMA_CANONICAL_PAPER: CanonicalPaper,
+    SCHEMA_IDENTITY_RESOLUTION: IdentityResolution,
+    SCHEMA_PROMOTION_PLAN: PromotionPlan,
+    SCHEMA_RECEIPT: OperationReceipt,
+    SCHEMA_CAPABILITIES: CapabilityReport,
+    SCHEMA_HEALTH: HealthReport,
+}
+
+
+def contract_schemas() -> dict[str, dict[str, Any]]:
+    """导出全部契约的 JSON Schema（供 ``paperclean schema`` 命令）。"""
+    return {name: model.model_json_schema() for name, model in CONTRACT_MODELS.items()}

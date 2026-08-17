@@ -1,0 +1,429 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from zotero_lit.agent_api.cli import main
+from zotero_lit.agent_api.contracts import CandidatePaper
+from zotero_lit.agent_api.errors import AgentError, ErrorCode, to_typed_error
+from zotero_lit.agent_api.promotion import (
+    candidate_to_zotero_item,
+    load_candidates,
+    promotion_apply,
+    promotion_preview,
+    promotion_verify,
+)
+from zotero_lit.model import NormalizedRecord
+from zotero_lit.zotero_local import LocalZoteroError
+
+
+class FakeZoteroClient:
+    def __init__(self) -> None:
+        self.created: list[dict] = []
+        self.updated: list[dict] = []
+        self._items: dict[str, dict] = {}
+
+    def create_items(self, items):
+        successful: dict[str, dict] = {}
+        for index, item in enumerate(items):
+            key = f"NEW{len(self.created) + 1:03d}"
+            self.created.append({"key": key, **item})
+            self._items[key] = {"key": key, "version": 1, **item}
+            successful[str(index)] = {"key": key, "version": 1}
+        return {"response": {"body": {"successful": successful, "failed": {}}}}
+
+    def get_items(self, keys):
+        return {"response": {"body": [self._items[k] for k in keys if k in self._items]}}
+
+    def update_items(self, payloads):
+        self.updated.extend(payloads)
+        for payload in payloads:
+            current = self._items.get(payload["key"])
+            if current is not None:
+                current.update({k: v for k, v in payload.items() if k not in ("key", "version")})
+
+
+def _record(
+    key: str,
+    *,
+    title: str,
+    doi: str | None = None,
+    family: str = "Vaswani",
+    venue: str | None = None,
+) -> NormalizedRecord:
+    return NormalizedRecord(
+        id=f"rec-{key}",
+        fact={
+            "zotero_key": key,
+            "title": title,
+            "doi": doi,
+            "creators": [{"family": family, "given": "A"}],
+            "publication_title": venue,
+        },
+        management={},
+    )
+
+
+def _candidate(
+    cid: str,
+    *,
+    title: str | None = None,
+    doi: str | None = None,
+    arxiv_url: str | None = None,
+    zotero_key: str | None = None,
+    venue: str | None = None,
+    creators: list[dict] | None = None,
+) -> CandidatePaper:
+    return CandidatePaper(
+        candidate_id=cid,
+        title=title,
+        doi=doi,
+        arxiv_url=arxiv_url,
+        zotero_key=zotero_key,
+        venue=venue,
+        creators=creators or [{"family": "Vaswani", "given": "A"}],
+    )
+
+
+def test_preview_creates_create_skip_conflict() -> None:
+    records = [
+        _record("KEYA", title="Existing Paper", doi="10.1/existing", family="Smith", venue="Same Venue"),
+        _record("KEYD1", title="Dup One", doi="10.dup/1", family="A"),
+        _record("KEYD2", title="Dup Two", doi="10.dup/1", family="B"),
+    ]
+    candidates = [
+        _candidate(
+            "c1",
+            zotero_key="KEYA",
+            title="Existing Paper",
+            doi="10.1/existing",
+            venue="Same Venue",
+            creators=[{"family": "Smith", "given": "J"}],
+        ),
+        _candidate("c2", title="Brand New Paper", doi="10.9/new"),
+        _candidate("c3", title="Dup Paper", doi="10.dup/1"),
+    ]
+    plan = promotion_preview(candidates, records=records)
+    by_id = {item.candidate_id: item for item in plan.items}
+    assert by_id["c1"].action == "skip"
+    assert by_id["c2"].action == "create"
+    assert by_id["c2"].vault_diff.action == "create"
+    assert by_id["c3"].action == "conflict"
+    assert plan.stats == {"skip": 1, "create": 1, "conflict": 1}
+    assert plan.artifact_hash
+    assert plan.input_hash
+    assert any(w.code == "identity_ambiguous" for w in plan.warnings)
+
+
+def test_preview_update_when_field_differs() -> None:
+    records = [_record("KEYU", title="Update Paper", doi="10.7/u", venue="Old Venue", family="Lee")]
+    candidates = [
+        _candidate(
+            "c1",
+            zotero_key="KEYU",
+            title="Update Paper",
+            doi="10.7/u",
+            venue="New Venue",
+            creators=[{"family": "Lee", "given": "M"}],
+        )
+    ]
+    plan = promotion_preview(candidates, records=records)
+    item = plan.items[0]
+    assert item.action == "update"
+    assert item.matched_zotero_key == "KEYU"
+    assert item.zotero_diff.payload_fields == ["publicationTitle"]
+    assert item.vault_diff.action == "update"
+
+
+def test_artifact_hash_stable_across_runs() -> None:
+    candidates = [_candidate("c1", title="Stable Paper", doi="10.5/stable")]
+    p1 = promotion_preview(candidates, records=[])
+    p2 = promotion_preview(candidates, records=[])
+    assert p1.operation_id != p2.operation_id
+    assert p1.input_hash == p2.input_hash
+    assert p1.artifact_hash == p2.artifact_hash
+
+
+def test_apply_creates_and_builds_receipt() -> None:
+    candidates = [_candidate("c1", title="Apply Paper", doi="10.8/apply")]
+    plan = promotion_preview(candidates, records=[])
+    client = FakeZoteroClient()
+    receipt = promotion_apply(
+        plan,
+        approved_artifact_hash=plan.artifact_hash,
+        idempotency_key="apply-test-1",
+        zotero_client=client,
+        records=[],
+    )
+    assert len(client.created) == 1
+    assert receipt.result_summary["created"] == ["NEW001"]
+    assert receipt.result_summary["skipped"] == 0
+    assert receipt.side_effects == "applied"
+    assert receipt.idempotency_key == "apply-test-1"
+    assert receipt.approved_artifact_hash == plan.artifact_hash
+
+
+def test_apply_ambiguous_create_outcome_raises() -> None:
+    class AmbiguousClient:
+        def create_items(self, items):
+            return {"response": {"body": {"successful": {}, "failed": {"0": {"code": 400}}}}}
+
+    candidates = [_candidate("c1", title="Ambiguous Paper", doi="10.16/amb")]
+    plan = promotion_preview(candidates, records=[])
+    with pytest.raises(AgentError) as exc:
+        promotion_apply(
+            plan,
+            approved_artifact_hash=plan.artifact_hash,
+            idempotency_key="amb-1",
+            zotero_client=AmbiguousClient(),
+            records=[],
+        )
+    assert exc.value.code == ErrorCode.WRITE_OUTCOME_AMBIGUOUS
+    assert to_typed_error(exc.value).side_effects_may_have_occurred is True
+    assert to_typed_error(exc.value).safe_to_retry is False
+
+
+def test_apply_rejects_stale_approval() -> None:
+    candidates = [_candidate("c1", title="Stale Paper", doi="10.6/stale")]
+    plan = promotion_preview(candidates, records=[])
+    with pytest.raises(AgentError) as exc:
+        promotion_apply(
+            plan,
+            approved_artifact_hash="wrong-hash",
+            idempotency_key="k",
+            zotero_client=FakeZoteroClient(),
+            records=[],
+        )
+    assert exc.value.code == ErrorCode.STALE_APPROVAL
+
+
+def test_repromotion_is_idempotent_by_reresolution() -> None:
+    candidates = [_candidate("c1", title="Idem Paper", doi="10.11/idem")]
+    plan1 = promotion_preview(candidates, records=[])
+    client = FakeZoteroClient()
+    promotion_apply(plan1, approved_artifact_hash=plan1.artifact_hash, idempotency_key="idem-1", zotero_client=client, records=[])
+    assert len(client.created) == 1
+    created_key = client.created[0]["key"]
+
+    records_after = [_record(created_key, title="Idem Paper", doi="10.11/idem")]
+    plan2 = promotion_preview(candidates, records=records_after)
+    assert plan2.items[0].action == "skip"
+
+    client2 = FakeZoteroClient()
+    receipt = promotion_apply(
+        plan2,
+        approved_artifact_hash=plan2.artifact_hash,
+        idempotency_key="idem-1",
+        zotero_client=client2,
+        records=records_after,
+    )
+    assert len(client2.created) == 0
+    assert receipt.result_summary["created"] == []
+    assert receipt.result_summary["skipped"] == 1
+
+
+def test_reapplying_old_plan_after_create_is_stale() -> None:
+    candidates = [_candidate("c1", title="Gate Paper", doi="10.12/gate")]
+    plan1 = promotion_preview(candidates, records=[])
+    client = FakeZoteroClient()
+    promotion_apply(plan1, approved_artifact_hash=plan1.artifact_hash, idempotency_key="gate-1", zotero_client=client, records=[])
+    created_key = client.created[0]["key"]
+    records_after = [_record(created_key, title="Gate Paper", doi="10.12/gate")]
+    with pytest.raises(AgentError) as exc:
+        promotion_apply(
+            plan1,
+            approved_artifact_hash=plan1.artifact_hash,
+            idempotency_key="gate-1",
+            zotero_client=client,
+            records=records_after,
+        )
+    assert exc.value.code == ErrorCode.STALE_APPROVAL
+
+
+def test_verify_success() -> None:
+    candidates = [_candidate("c1", title="Verify Paper", doi="10.13/verify")]
+    plan = promotion_preview(candidates, records=[])
+    records = [_record("NEWV1", title="Verify Paper", doi="10.13/verify")]
+    result = promotion_verify(plan, records=records)
+    assert result["verified"] is True
+    assert result["checked"] == 1
+    assert result["failures"] == []
+
+
+def test_verify_failure_raises() -> None:
+    candidates = [_candidate("c1", title="Verify Fail", doi="10.14/fail")]
+    plan = promotion_preview(candidates, records=[])
+    with pytest.raises(AgentError) as exc:
+        promotion_verify(plan, records=[])
+    assert exc.value.code == ErrorCode.WRITE_VERIFICATION_FAILED
+
+
+def test_candidate_to_zotero_item() -> None:
+    candidate = _candidate(
+        "c1",
+        title="Item Paper",
+        doi="10.15/item",
+        venue="NeurIPS",
+        creators=[{"family": "Doe", "given": "Jane"}],
+    )
+    item = candidate_to_zotero_item(candidate)
+    assert item["itemType"] == "journalArticle"
+    assert item["title"] == "Item Paper"
+    assert item["DOI"] == "10.15/item"
+    assert item["publicationTitle"] == "NeurIPS"
+    assert item["creators"] == [{"creatorType": "author", "firstName": "Jane", "lastName": "Doe"}]
+
+
+def test_load_candidates(tmp_path) -> None:
+    plain = tmp_path / "plain.json"
+    plain.write_text(json.dumps([{"candidate_id": "c1", "title": "X"}]), encoding="utf-8")
+    assert load_candidates(plain)[0].candidate_id == "c1"
+
+    wrapped = tmp_path / "wrapped.json"
+    wrapped.write_text(json.dumps({"candidates": [{"candidate_id": "c2", "title": "Y"}]}), encoding="utf-8")
+    assert load_candidates(wrapped)[0].candidate_id == "c2"
+
+    bad = tmp_path / "bad.json"
+    bad.write_text("not json", encoding="utf-8")
+    with pytest.raises(AgentError) as exc:
+        load_candidates(bad)
+    assert exc.value.code == ErrorCode.INPUT_VALIDATION_ERROR
+
+    missing_id = tmp_path / "missing-id.json"
+    missing_id.write_text(json.dumps([{"title": "no id"}]), encoding="utf-8")
+    with pytest.raises(AgentError) as exc:
+        load_candidates(missing_id)
+    assert exc.value.code == ErrorCode.INPUT_VALIDATION_ERROR
+
+
+def test_cli_capabilities(capsys) -> None:
+    assert main(["capabilities"]) == 0
+    env = json.loads(capsys.readouterr().out)
+    assert env["schema_version"] == "paperclean.agent.v1"
+    assert env["operation"] == "capabilities"
+    assert env["status"] == "succeeded"
+    assert env["side_effects"] == "none"
+    ops = {op["operation"] for op in env["result"]["operations"]}
+    assert "promotion.preview" in ops
+
+
+def test_cli_schema_writes_files(tmp_path, capsys) -> None:
+    out = tmp_path / "schemas"
+    assert main(["schema", "--out", str(out)]) == 0
+    env = json.loads(capsys.readouterr().out)
+    assert len(env["artifacts"]) == 7
+    assert all(Path(a).exists() for a in env["artifacts"])
+
+
+def test_cli_identity_resolve(capsys, monkeypatch, tmp_path) -> None:
+    records = [_record("KEY1", title="Attention Is All You Need", doi="10.1000/attn", family="Vaswani")]
+    monkeypatch.setattr("zotero_lit.agent_api.cli.load_normalized_records", lambda **kw: records)
+    candidates = tmp_path / "candidates.json"
+    candidates.write_text(
+        json.dumps(
+            [{"candidate_id": "c1", "title": "Attention Is All You Need", "doi": "10.1000/attn",
+              "creators": [{"family": "Vaswani", "given": "Ashish"}]}]
+        ),
+        encoding="utf-8",
+    )
+    assert main(["identity", "resolve", "--input", str(candidates)]) == 0
+    env = json.loads(capsys.readouterr().out)
+    assert env["operation"] == "identity.resolve"
+    assert env["status"] == "succeeded"
+    assert env["input_hash"]
+    resolution = env["result"][0]
+    assert resolution["library_status"] == "in_library"
+    assert resolution["matched_zotero_key"] == "KEY1"
+
+
+def test_cli_identity_resolve_zotero_unavailable_exit_3(capsys, monkeypatch, tmp_path) -> None:
+    def fail(**kw):
+        raise LocalZoteroError("cannot reach local api")
+
+    monkeypatch.setattr("zotero_lit.agent_api.cli.load_normalized_records", fail)
+    candidates = tmp_path / "candidates.json"
+    candidates.write_text(json.dumps([{"candidate_id": "c1", "title": "X"}]), encoding="utf-8")
+    assert main(["identity", "resolve", "--input", str(candidates)]) == 3
+    env = json.loads(capsys.readouterr().out)
+    assert env["status"] == "failed"
+    assert env["errors"][0]["code"] == "ZOTERO_UNAVAILABLE"
+    assert env["errors"][0]["retryable"] is True
+
+
+def test_cli_promotion_preview(capsys, monkeypatch, tmp_path) -> None:
+    records = [_record("KEY1", title="Existing", doi="10.20/existing", family="Lee")]
+    monkeypatch.setattr("zotero_lit.agent_api.promotion._load_library", lambda **kw: records)
+    candidates = tmp_path / "candidates.json"
+    candidates.write_text(
+        json.dumps(
+            [
+                {"candidate_id": "c1", "title": "Existing", "doi": "10.20/existing",
+                 "creators": [{"family": "Lee", "given": "M"}]},
+                {"candidate_id": "c2", "title": "New Paper", "doi": "10.21/new"},
+            ]
+        ),
+        encoding="utf-8",
+    )
+    out = tmp_path / "preview.json"
+    assert main(["promotion", "preview", "--input", str(candidates), "--out", str(out)]) == 0
+    env = json.loads(capsys.readouterr().out)
+    assert env["operation"] == "promotion.preview"
+    assert env["artifact_hash"]
+    assert env["side_effects"] == "preview"
+    saved = json.loads(out.read_text(encoding="utf-8"))
+    assert saved["artifact_hash"] == env["artifact_hash"]
+    assert saved["stats"] == {"skip": 1, "create": 1}
+
+
+def test_cli_promotion_apply_skip(capsys, monkeypatch, tmp_path) -> None:
+    records = [_record("KEY1", title="Existing", doi="10.22/existing", family="Lee")]
+    monkeypatch.setattr("zotero_lit.agent_api.promotion._load_library", lambda **kw: records)
+    candidates = [_candidate("c1", title="Existing", doi="10.22/existing", creators=[{"family": "Lee", "given": "M"}])]
+    plan = promotion_preview(candidates, records=records)
+    plan_file = tmp_path / "plan.json"
+    plan_file.write_text(plan.model_dump_json(indent=2), encoding="utf-8")
+    out = tmp_path / "receipt.json"
+    assert main(
+        [
+            "promotion", "apply",
+            "--plan", str(plan_file),
+            "--approved-hash", plan.artifact_hash,
+            "--idempotency-key", "cli-skip-1",
+            "--out", str(out),
+        ]
+    ) == 0
+    env = json.loads(capsys.readouterr().out)
+    assert env["operation"] == "promotion.apply"
+    assert env["status"] == "succeeded"
+    assert env["side_effects"] == "applied"
+    assert env["receipt"]["result_summary"]["skipped"] == 1
+    assert env["receipt"]["result_summary"]["created"] == []
+    assert env["receipt"]["idempotency_key"] == "cli-skip-1"
+
+
+def test_cli_promotion_verify_success(capsys, monkeypatch, tmp_path) -> None:
+    candidates = [_candidate("c1", title="Verify CLI", doi="10.24/vcli")]
+    plan = promotion_preview(candidates, records=[])
+    plan_file = tmp_path / "plan.json"
+    plan_file.write_text(plan.model_dump_json(indent=2), encoding="utf-8")
+    records = [_record("NEW9", title="Verify CLI", doi="10.24/vcli")]
+    monkeypatch.setattr("zotero_lit.agent_api.promotion._load_library", lambda **kw: records)
+    assert main(["promotion", "verify", "--plan", str(plan_file)]) == 0
+    env = json.loads(capsys.readouterr().out)
+    assert env["operation"] == "promotion.verify"
+    assert env["result"]["verified"] is True
+    assert env["result"]["checked"] == 1
+
+
+def test_cli_promotion_verify_failure_exit_6(capsys, monkeypatch, tmp_path) -> None:
+    candidates = [_candidate("c1", title="Verify Fail CLI", doi="10.25/fcli")]
+    plan = promotion_preview(candidates, records=[])
+    plan_file = tmp_path / "plan.json"
+    plan_file.write_text(plan.model_dump_json(indent=2), encoding="utf-8")
+    monkeypatch.setattr("zotero_lit.agent_api.promotion._load_library", lambda **kw: [])
+    assert main(["promotion", "verify", "--plan", str(plan_file)]) == 6
+    env = json.loads(capsys.readouterr().out)
+    assert env["status"] == "failed"
+    assert env["errors"][0]["code"] == "WRITE_VERIFICATION_FAILED"

@@ -24,6 +24,7 @@ zotero-lit-obsidian = "zotero_lit.obsidian_sync:main"
 zotero-lit-local-sync = "zotero_lit.zotero_obsidian_sync:main"
 zotero-lit-analyze = "zotero_lit.paper_analyze:main"
 zotero-lit-panel = "zotero_lit.panel:main"
+paperclean = "zotero_lit.agent_api.cli:main"
 
 [project.optional-dependencies]
 dev = [
