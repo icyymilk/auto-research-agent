@@ -12,6 +12,19 @@
 
 Debug、Test、Diff 与人工判断继续作为产品质量原则，但不再限制产品范围。
 
+### 1.1 长期系统定位（D038）
+
+本 Spec 当前详细定义的是 PaperClean 文献编排模块，不代表未来所有科研能力都必须实现在本仓库内。长期系统由论文发现与筛选、PaperClean 文献整理、全文分析、综述、Idea、实验和写作等独立模块组成，由 AI Agent 通过稳定的 CLI、结构化 JSON、Python/HTTP API 或 MCP 接口组织和调用。
+
+- PaperClean 继续负责可信文献事实、Zotero/Obsidian 编排、evidence、安全写入和人工数据保护。
+- 新增科研能力时复用优先于自研：先评估成熟开源项目、官方 API、现有 Skill、CLI/API adapter 或 fork；仅在数据契约、安全边界或真实验收无法满足时实现最小自研补丁。
+- 外部模块的输出先进入候选、建议或 evidence 层，不得绕过 PaperClean 直接覆盖事实或真实科研资产。
+- 当前目标是个人、本地科研使用，不为商业化、SaaS 或多租户优化；许可证类型不作为本地集成的前置淘汰条件，但来源、版本、许可证和明确义务必须记录。未来若公开分发或商业化，重新进行依赖与许可证审查。
+- Agent 可以自动选择和串联模块，但不能绕过 Zotero/Vault 写入、事实采信、Idea 接受和实验结论等人工确认门禁。
+- 总编排运行时位于独立 ResearchOrchestrator 工程，采用 LangGraph + Pydantic v2；PaperClean 不 import 编排器，也不携带其运行时依赖。双方只经版本化 CLI/JSON adapter 协作。
+- 面向用户的“自然语言对话 + 科研工作台”属于 ResearchOrchestrator 产品边界；本仓库的 Flask 配置面板继续只服务 PaperClean 自身操作。
+- checkpoint 与审批必须可持久化；审批绑定具体 operation、target 和 artifact/Diff hash。任何输入或 Diff 变化都会使旧审批失效。流程恢复不能取代 PaperClean 的 dry-run、写前快照、冲突零写入和 rollback。
+
 ## 2. 最小输入
 
 单篇文献的最小输入:
@@ -294,6 +307,8 @@ raw input
 - 从 DOI 派生 DOI URL、从标题推测主题、对缺失摘要做解释, 只能进入 suggestion / evidence。
 - 真实 LLM 暂不接入;本阶段只允许 deterministic stub, 用于测试数据流和教学演示。
 - 缺失 DOI、摘要、作者、PDF 时, 不允许编造内容来消除 warning。
+- AI 字段增强（D036）原则：AI 推断只补缺、不覆盖已有事实；AI 内容显式标注
+  `ai-generated`；写回 Zotero 走现有双重确认；AI 年份不写 Zotero date。
 
 ## 7.2 外部元数据解析边界
 
@@ -464,6 +479,68 @@ Obsidian 格式规则：
   `|800` 宽度。
 - 单篇分析同步以现有 manifest 中的文献身份为范围，并加入所选论文；
   不得因为读取完整 Zotero 文库而意外扩容已有 Vault。
+
+### 8.5 AI 批量增强契约（D036）
+
+AI 字段增强是继 `deterministic` / `external` 之后的第三条来源轨道 `ai`
+（`ai_source`），由 `src/zotero_lit/ai_enhance.py` 实现。默认关闭，需显式
+`--ai-enhance`（付费调用）或 `--ai-enhance-reuse`（读缓存，零 API）才生效；
+build 无该开关时行为与之前完全一致。
+
+- **模型输出契约**：Pydantic schema（`extra="forbid"`，`confidence ∈ [0,1]`）。
+  批调用 `response_format={"type":"json_object"}`，数组顺序必须与输入记录
+  一一对应；单条记录 schema 失败按记录回退进 `errors`，不丢整批。
+- **主题三键兼容（D043）**：每条 `topics[]` 元素以 `name` / `label` / `topic`
+  任一键读取（取最先非空者），修复旧缓存 74% 标签因键名失配被丢弃的问题；
+  `parent_topic` 字段输出 1 个聚合主主题（粗粒度稳定大类，如
+  LLM / Reinforcement Learning / Robotics / Mathematics / Statistics /
+  Optimization / Vision / Systems / Drug Discovery），`topics` 只保留细分标签。
+- **主题同义词归一（D045）**：Obsidian 导出把 AI 细粒度自由标签的同义拼写
+  归一到规范名（`TOPIC_ALIASES`：Large Language Models/LLMs→LLM、
+  MCTS/Monte-Carlo Tree Search/tree search→Monte Carlo Tree Search），
+  避免同一概念在图谱里分裂成互不相连的小簇；paper note 主题链接同步归一，
+  不产生指向已合并主题的死链。
+- **置信度门禁**：每字段独立阈值（topics .8 / tags .8 / keywords .7 /
+  abstract .6 / year .9 / importance .7 / metadata .6）。≥ 阈值写
+  management / fact（仅 year），< 阈值一律进 `ai_suggestions`。
+- **AI 推断只补缺、不覆盖已有事实**：
+  - topics/tags：append-only 写 `management.topics/.tags`（元素带
+    `{"source":"ai"}`），已有同名不重复。
+  - parent_topic：按 `thresholds.topics`（0.8）门禁写 `management.parent_topics`
+    （`[{"name", "source":"ai"}]`，append-only）；未过门禁进
+    `ai_suggestions.parent_topic_suggestion`；无 `parent_topic` 则优雅降级
+    （该篇细分独立成主题）。
+  - ai_keywords：写 `management.ai_keywords`（纯文本，不生成 wiki 文件）。
+  - abstract：`fact.abstract_note` 缺失时写 `management.ai_abstract`
+    （`{text, confidence, model}`）；**绝不写 `fact.abstract_note`**，
+    `missing_abstract` 警告保留。
+  - year：仅 `fact.year is None` 且 conf≥0.9 → 写 `fact.year` +
+    `field_sources["year"]="ai_source"` + Decision；不覆盖已有年份。
+  - metadata_candidates：**绝不写 fact**，一律进 ai_suggestions。
+  - importance：写 `management.importance` + `importance_reason`（1–5）。
+- **聚类描述**：确定性 `preview_keyword_clusters` 得子核后让模型写一句话
+  中文描述，渲染进关键词子核 note 的 generated 区。
+- **Obsidian 图谱着色**：frontmatter 写 `importance`；Canvas 论文节点按
+  importance 着色（5→`#e74c3c`、4→`#f39c12`、3→`#2ecc71`、2→`#3498db`、
+  1→`#95a5a6`，无 importance 不着色）；首页 featured = paper_analysis 非空
+  或 importance ≥ 4。不自动写 `.obsidian/`，图视图 Color groups 靠文档一次性设置。
+- **Zotero 写回（带 AI 标注，走现有双重确认）**：
+  - `_zotero_tags` 允许 AI 来源 topic/tag 进入 tags；任一 AI 字段写回时
+    item 级统一加 `ai-generated`，AI topics/tags 另加 `ai:tags`。
+  - `management.ai_abstract` 写回 payload `abstractNote`，并加
+    `ai:abstract` + `ai-generated` 标注；本地 records 仍不写 `fact.abstract_note`。
+  - **AI 年份不写 Zotero date**：`FACT_TO_ZOTERO_FIELDS` 无 `year` 键，
+    AI year 只进本地 `fact.year`，天然不会写回；不改动。
+  - 写回仍需 `--confirm-write`（payload 含 tags 时 `--confirm-tags`），
+    写前落盘 `zotero.rollback.json`，`--rollback` 恢复。
+- **缓存**：`<out>/ai_enhancement.json`（`AiEnhancementResult.to_dict`）作为
+  evidence 产物，reuse 模式读取零 API 重建；`summary.ai_enhancement` 记计数。
+- **thinking 控制（D043）**：DeepSeek 推理模型默认开 thinking，会把
+  max_tokens 全部烧在 reasoning token 上、返回空 JSON 导致整批失败重试。
+  配置 `thinking: {mode: disabled|enabled, effort: low|high|max}`，默认
+  `disabled` + `low`（请求带 `reasoning_effort=low` +
+  `extra_body.thinking.type=disabled`），结构化 JSON 直接返回；`enabled` 时
+  仅传 `reasoning_effort` 保留推理。
 
 ## 9. 当前验收标准
 

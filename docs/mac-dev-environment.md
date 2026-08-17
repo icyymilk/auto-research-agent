@@ -127,11 +127,12 @@ YAML smoke test:
 python -m zotero_lit.build examples/good/minimal.yaml --out dist
 ```
 
-当前真实 CSV 主验收:
+当前主验收（Zotero key 读入）与归档 CSV 回归:
 
 ```bash
 python -m pytest
-python -m zotero_lit.build 我的文库.csv --out dist_real
+python -m zotero_lit.build --local --out dist_real  # key 读入（需 Zotero 运行）
+python -m zotero_lit.build archives/我的文库.csv --out dist_archived_regression  # 归档回归
 ```
 
 ## 5. 可选增强依赖
@@ -215,11 +216,12 @@ conda env update -f environment.yml --prune
 
 ## 8. 本地运行命令
 
-目标 CLI 命令包括 YAML smoke test 和真实 CSV 主验收。
+目标 CLI 命令包括 YAML smoke test 和 Zotero key 主验收。
 
 ```bash
 python -m zotero_lit.build examples/good/minimal.yaml --out dist
-python -m zotero_lit.build 我的文库.csv --out dist_real
+python -m zotero_lit.build --local --out dist_real  # key 读入（需 Zotero 运行）
+python -m zotero_lit.build archives/我的文库.csv --out dist_archived_regression  # 归档回归
 ```
 
 Zotero 7 Local API → Obsidian dry-run：
@@ -290,7 +292,8 @@ python -m zotero_lit.zotero_sync dist_real/records.normalized.json \
 
 ```bash
 python -m pytest
-python -m zotero_lit.build 我的文库.csv --out dist_real
+python -m zotero_lit.build --local --out dist_real  # key 读入（需 Zotero 运行）
+python -m zotero_lit.build archives/我的文库.csv --out dist_archived_regression  # 归档回归
 ```
 
 如果课堂环境暂时没有 pytest, 可以临时用标准库测试兜底:
@@ -395,7 +398,7 @@ jobs:
           activate-environment: zotero-lit
       - run: python -m pytest
       - run: python -m zotero_lit.build examples/good/zotero-export-sample.csv --out dist_csv
-      - run: python -m zotero_lit.build 我的文库.csv --out dist_real
+      - run: python -m zotero_lit.build archives/我的文库.csv --out dist_archived_regression
 ```
 
 ## 12. 推荐开发顺序

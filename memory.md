@@ -29,13 +29,13 @@
 |---|---|---|
 | D001 | active | 第一阶段采用本地 CLI pipeline, 不做 Web App |
 | D002 | superseded | MVP 不接真实 LLM/PDF 的阶段限制已被 D030 的单篇显式分析边界替代 |
-| D003 | active | `我的文库.csv` 是真实 Zotero baseline / gold-ish sample |
+| D003 | active | `我的文库.csv` 是真实 Zotero baseline / gold-ish sample（已封存 archives/，仅回归） |
 | D004 | superseded | 五产物限制已被 Obsidian 目录产品替代 |
 | D005 | active | spec 同时保留概念层和实现层数据结构映射 |
 | D006 | active | HTML 筛选视图后置 |
 | D007 | completed-active | deterministic enhancement layer 已实现 |
 | D008 | completed-active | 本地 LLM advisor stub 已实现 |
-| D009 | active | 原始 `我的文库.csv` 只读, 不得修改 |
+| D009 | active | 原始 `我的文库.csv` 只读, 不得修改（现为 archives/ 冻结基线） |
 | D010 | superseded | 旧 YAML MVP plan 已被 CSV baseline 主线替代 |
 | D011 | active | 真实 Zotero 写入必须显式人工确认 |
 | D012 | completed-active | Zotero CSV creator 列已保留角色类型 |
@@ -47,7 +47,7 @@
 | D018 | active | 项目升级为长期维护的 Zotero → Obsidian 科研知识系统 |
 | D019 | completed-active | Obsidian Markdown/MOC/JSON Canvas 阶段 1 已实现 |
 | D020 | completed-active | generated/human 内容所有权与合并保护已实现 |
-| D021 | active | 组合式开源采用策略 |
+| D021 | superseded | 旧组合式开源策略及许可证前置限制，已被 D038 的个人本地、模块化 Agent、复用优先原则替代 |
 | D022 | completed-active | manifest v1 与安全增量同步已实现 |
 | D023 | active | main 稳定发布、feat/* 新阶段开发 |
 | D024 | completed-active | Pyzotero 本地只读 adapter 与 ZotLit/annotations 阶段 3 已实现 |
@@ -62,16 +62,32 @@
 | D033 | completed-active | Obsidian 导出加细胞式关系图谱链接（主题内互链 + 跨主题桥 + MOC 互链）与库内去重（标题+DOI/首作者身份判重，canonical 记 duplicate_keys） |
 | D034 | completed-active | 消除单核：首页只链主题+重点文献、移除总览 Canvas、新增关键词子核 note（home→topic→keyword→paper 分层，size≥2 才建、纯展示层不回流 Zotero） |
 | D035 | completed-active | Flask 交互面板 + 配置数据化（安全旋钮）：config/keywords.yaml 词表整体替换、config/enhance.yaml 规则 patch 覆盖、build 接 config_dir；沉淀 .claude/skills/zotero-ops skill |
+| D036 | completed-active | AI 字段增强轨道（ai_source）：DeepSeek 批量推断主题/标签/AI关键词/缺失摘要/年份/元数据候选/聚类描述/重要性评级，置信度门禁写回；build --ai-enhance / --ai-enhance-reuse；importance → Obsidian frontmatter + Canvas 着色 + 首页 featured；Zotero 写回带 ai-generated / ai:<field> 标注走现有双重确认，AI 年份不写 date |
+| D037 | active | 主输入切 key：我的文库.csv 封存 archives/（冻结基线，仅回归测试）；build --local 走 Zotero 7 Local API 读入跑全流水线产出 records.normalized.json，Web API zotero_sync --update 按 zotero_key 写回；tags 写回与库内现有 tags 合并（merge_zotero_tags），绝不整体替换 |
+| D038 | active | 系统长期形态改为“独立科研模块 + Agent 编排”；复用/adapter/CLI/API/fork 优先于自研；个人本地使用不以商业分发许可证兼容性作为前置选型门槛，PaperClean 聚焦可信数据与安全编排 |
+| D039 | active | 总编排采用 LangGraph，Pydantic v2 作为跨模块契约，Agent Chat UI/Next.js 作为第一版交互壳；单 Supervisor + 确定性模块，CrewAI/PydanticAI 仅作可替换子模块 |
+| D040 | superseded | Research Cockpit vertical slice 曾集成在 PaperClean 内，已被 D041 的独立工程边界替代 |
+| D041 | active | ResearchOrchestrator 独立 package/依赖/测试/Git；PaperClean 仅经版本化 CLI/JSON adapter 接入 |
+| D042 | active | 废弃 JSON Canvas 路线：不再生成 90 地图/*.canvas；Obsidian 关系图谱配色写 .obsidian/graph.json colorGroups（分层 + importance：home 黄/topic 紫/keyword 青/paper importance≥5 红 ≥4 橙 ≥3 绿，query 顺序即匹配优先级）；apply 时删除 manifest 追踪过的废弃 canvas（未追踪个人 canvas 保留）；graph.json 是 Obsidian 应用配置，不做 manifest 追踪 |
+| D043 | active | Obsidian 关系图谱重构：AI 新增 parent_topic 聚合主主题（写 management.parent_topics）+ 细分 topics 两层；修复 AI topics 键名兼容 bug（topic/name/label，原 74% 标签被丢弃致 172/184 文献无主题）；AI_ENHANCE_VERSION 2 强制重跑；20 主题 生成主/细 MOC 层次（子主题/所属主主题区块）；首页完全退出图谱（无 wikilink）；主题间链接多信号评分（共享细分/共享文献/标题词，排除父子对） |
+| D044 | active | AI 字段增强默认关 DeepSeek thinking：config/ai_enhance.yaml 新增 thinking{mode: disabled|enabled, effort}，默认 disabled+low（reasoning_effort=low + thinking.type=disabled），避免推理模型把 max_tokens 烧光在 reasoning 上返回空 JSON（v1 曾 35 调用/11 errors/仅 70/184 items）；实测 1.2s/11 completion tokens |
+| D045 | active | Obsidian 主题名同义词归一：exporter 加 TOPIC_ALIASES/_canonical_topic，AI 同义拼写归一到规范名（Large Language Models/LLMs→LLM；MCTS/Monte-Carlo Tree Search/tree search→Monte Carlo Tree Search），collect/hierarchy/paper note 统一应用；修复 LLM/Large Language Models 分裂成两簇、MCTS/tree search 互不相连；真实数据 LLM 37 篇/MCTS 17 篇，LLM↔MCTS 互连 |
 
 ## 4. 已稳定的项目原则
 
 - 本地优先,先可演示、可测试、可复现。
+- 系统按论文发现、筛选、整理、分析、综述、Idea、实验和写作拆分为可独立调用的模块，由 Agent 通过结构化接口编排；PaperClean 保持可信数据、Zotero/Obsidian、evidence 和安全门禁核心职责。
+- 系统级运行时采用 LangGraph 的 thread/checkpoint/interrupt；Pydantic v2 继续定义跨模块 JSON 契约。首阶段只设一个 Research Supervisor，不同时维护多套总编排框架。
+- checkpoint 只恢复流程，不替代业务事务：外部副作用必须幂等，写入保持 preview → 针对具体 Diff 审批 → apply → verify，输入或 Diff 改变后旧审批失效。
+- 复用优先于自研：先调查并尝试成熟开源项目、官方 API、CLI、adapter 或 fork，只有数据契约、安全边界或真实验收无法满足时才写最小自研补丁。
+- 当前仅服务个人本地科研，不为商业化、多租户或公开分发优化；许可证类型不作为本地集成的前置淘汰条件，但来源、版本、许可证和明确义务仍需记录，未来分发时重新审查。
 - 缺失就是缺失,不能为了页面完整而编造。
 - CSV / Zotero 中已有事实字段优先, suggestion 不覆盖事实字段。
 - 通用建议型 LLM 输出只能进入 `ai_suggestions` 或 evidence；经全文、schema
   和显式单篇门禁验证的重点论文分析可进入 `management.paper_analysis`。
 - Zotero 写入、覆盖、删除、合并必须人工确认。
 - 规范化增强字段与整理 tags 可按 Key 更新写回同一 Zotero 库（不新建重复项）；写回前必须落盘回滚快照，任一 GET 失败整轮零写入。
+- AI 字段增强原则：AI 推断只补缺、不覆盖已有事实；AI 内容显式标注 `ai-generated`；写回 Zotero 走现有双重确认（`--confirm-write` / `--confirm-tags`）；AI 年份不写 Zotero date。
 - 第三讲材料要从真实命令、测试、Diff、summary/evidence 中取例子。
 - 教学材料不再决定产品范围。
 - Obsidian 自动内容与人工内容必须有明确所有权边界。
@@ -111,6 +127,13 @@
 | 2026-08-07 | 实现 Zotero 按 Key 更新写回（--update）+ 写前快照回滚（--rollback）；全量 95 passed；真实 baseline 离线 dry-run 184 条全 no_changes | completed-verified |
 | 2026-08-07 | 关键词子核 note + 首页去中心 + 移除总览 Canvas，真实 Vault 重新生成；全量 102 passed | completed-verified |
 | 2026-08-07 | Flask 交互面板 + 关键词词表/增强策略配置数据化 + 沉淀 zotero-ops skill；全量 128 passed，build 回归与现状一致 | completed-verified |
+| 2026-08-14 | AI 字段增强轨道（DeepSeek 批量推断 + 置信度门禁 + 图谱重要性着色 + Zotero 写回 ai-generated 标注）；全量 184 passed，build 回归一致 | completed-verified |
+| 2026-08-14 | 封存 CSV：我的文库.csv → archives/（冻结基线仅回归）；build --local 走 Zotero Local API key 读入全流水线；tags 写回改合并不替换；面板默认源切 Local API；全量 196 passed | completed-verified |
+| 2026-08-14 | 用户确认系统长期采用“独立科研模块 + Agent 编排”，开源项目整体复用/adapter/CLI/API/fork 优先于自研；个人本地使用不以商业分发许可证兼容性作为前置门槛，D038 替代 D021 | active |
+| 2026-08-15 | 新增持续自然语言交互、可视化工作流、人工审批和长任务恢复为一级需求；D039 选定 LangGraph + Pydantic v2 + Agent Chat UI，CrewAI/PydanticAI 降为可选子模块 | active-design |
+| 2026-08-15 | Research Cockpit MVP 完成：三段 interrupt、SQLite 重启恢复、Candidate Pool、Promotion Diff、artifact hash 审批与三栏前端；全量 214 passed，真实写入 0 | completed-verified-mvp |
+| 2026-08-15 | Research Cockpit 抽离为独立 ResearchOrchestrator；增加持续对话输入和确定性 Supervisor；独立 13 passed，PaperClean 移除 LangGraph 与编排代码 | completed-verified-decoupling |
+| 2026-08-15 | 废弃 Canvas 路线：Obsidian 关系图谱配色写 .obsidian/graph.json colorGroups（分层 + importance），apply 时删除废弃 90 地图/*.canvas 保留个人 canvas；全量 214 passed | completed-verified |
 
 ## 6. 当前可验证状态
 
@@ -118,16 +141,17 @@
 
 ```bash
 conda run -n zotero-lit python -m pytest
-conda run -n zotero-lit python -m zotero_lit.build 我的文库.csv --out dist_real
+conda run -n zotero-lit python -m zotero_lit.build --local --out dist_real   # key 读入（需 Zotero 运行）
+conda run -n zotero-lit python -m zotero_lit.build archives/我的文库.csv --out dist_archived_regression  # 归档回归
 ```
 
 最新测试结果：
 
 ```text
-128 passed
+196 passed
 ```
 
-真实 CSV build 摘要:
+归档 CSV（真实 Zotero 导出）build 摘要:
 
 ```json
 {

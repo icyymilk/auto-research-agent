@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zotero Lit · 本地优先科研知识系统 — 项目进度展示</title>
+<style>
+  :root {
+    --bg: #0f1420;
+    --bg-soft: #161d2e;
+    --bg-card: #1b2336;
+    --border: #2a3350;
+    --text: #e6e9f2;
+    --text-dim: #9aa4bd;
+    --accent: #4f8cff;
+    --accent-2: #7b6cff;
+    --green: #2ecc8f;
+    --amber: #f5b942;
+    --red: #ef6a6a;
+    --fact: #4f8cff;
+    --mgmt: #2ecc8f;
+    --evid: #f5b942;
+    --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.7;
+    font-size: 16px;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* ---------- top nav ---------- */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+    background: rgba(15, 20, 32, .86);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 18px;
+    padding: 12px 28px; height: 56px;
+  }
+  nav .brand { font-weight: 700; letter-spacing: .5px; color: var(--text); }
+  nav .brand span { color: var(--accent); }
+  nav .links { display: flex; gap: 16px; margin-left: auto; flex-wrap: wrap; }
+  nav .links a { color: var(--text-dim); font-size: 14px; white-space: nowrap; }
+  nav .links a:hover { color: var(--text); text-decoration: none; }
+
+  main { max-width: 1080px; margin: 0 auto; padding: 0 28px 80px; }
+
+  /* ---------- hero ---------- */
+  .hero {
+    padding: 120px 0 56px;
+    text-align: center;
+    background:
+      radial-gradient(ellipse 600px 300px at 20% 10%, rgba(79,140,255,.16), transparent),
+      radial-gradient(ellipse 600px 300px at 80% 20%, rgba(123,108,255,.16), transparent);
+  }
+  .hero .kicker {
+    display: inline-block; font-size: 13px; color: var(--accent);
+    border: 1px solid rgba(79,140,255,.4); border-radius: 999px;
+    padding: 4px 14px; margin-bottom: 20px; letter-spacing: 1px;
+  }
+  .hero h1 { font-size: 46px; font-weight: 800; letter-spacing: .5px; line-height: 1.2; }
+  .hero h1 .grad {
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero .sub { margin-top: 16px; color: var(--text-dim); font-size: 19px; max-width: 720px; margin-inline: auto; }
+  .hero .quote {
+    margin-top: 26px; font-size: 15px; color: var(--text);
+    background: var(--bg-card); border-left: 3px solid var(--accent);
+    padding: 14px 18px; border-radius: 0 10px 10px 0; max-width: 720px; margin-inline: auto; text-align: left;
+  }
+
+  /* ---------- stat cards ---------- */
+  .stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px; margin: 40px 0 10px;
+  }
+  .stat {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px 16px; text-align: center;
+  }
+  .stat .num { font-size: 30px; font-weight: 800; color: var(--accent); font-family: var(--mono); }
+  .stat .num.green { color: var(--green); }
+  .stat .num.amber { color: var(--amber); }
+  .stat .lbl { font-size: 13px; color: var(--text-dim); margin-top: 4px; }
+
+  /* ---------- sections ---------- */
+  section { margin-top: 72px; }
+  section h2 {
+    font-size: 28px; font-weight: 800; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  section h2 .no {
+    font-family: var(--mono); font-size: 16px; color: var(--accent);
+    border: 1px solid rgba(79,140,255,.4); border-radius: 8px; padding: 3px 9px;
+  }
+  .lead { color: var(--text-dim); margin-bottom: 24px; max-width: 820px; }
+
+  h3 { font-size: 20px; margin: 28px 0 12px; font-weight: 700; }
+  h4 { font-size: 16px; margin: 20px 0 8px; color: var(--text); }
+
+  /* ---------- cards / grid ---------- */
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 20px; transition: border-color .2s;
+  }
+  .card:hover { border-color: rgba(79,140,255,.5); }
+  .card .t { font-weight: 700; margin-bottom: 8px; font-size: 16px; }
+  .card p { color: var(--text-dim); font-size: 14.5px; }
+  .card ul { margin: 8px 0 0 18px; color: var(--text-dim); font-size: 14px; }
+
+  /* ---------- chips ---------- */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip {
+    font-size: 12.5px; font-family: var(--mono);
+    background: rgba(79,140,255,.12); color: var(--accent);
+    border: 1px solid rgba(79,140,255,.3); border-radius: 999px; padding: 3px 10px;
+  }
+  .chip.g { background: rgba(46,204,143,.1); color: var(--green); border-color: rgba(46,204,143,.3); }
+  .chip.a { background: rgba(245,185,66,.1); color: var(--amber); border-color: rgba(245,185,66,.3); }
+
+  /* ---------- timeline ---------- */
+  .timeline { position: relative; margin: 20px 0 0 6px; padding-left: 26px; }
+  .timeline::before {
+    content: ""; position: absolute; left: 7px; top: 4px; bottom: 4px; width: 2px;
+    background: linear-gradient(180deg, var(--accent), var(--accent-2));
+  }
+  .tl-item { position: relative; margin-bottom: 28px; }
+  .tl-item::before {
+    content: ""; position: absolute; left: -25px; top: 8px; width: 12px; height: 12px;
+    background: var(--accent); border-radius: 50%; border: 3px solid var(--bg);
+  }
+  .tl-item .date { font-family: var(--mono); font-size: 13px; color: var(--accent); }
+  .tl-item .title { font-size: 18px; font-weight: 700; margin: 2px 0 6px; }
+  .tl-item .desc { color: var(--text-dim); font-size: 14.5px; }
+  .tl-item .desc ul { margin: 8px 0 0 18px; }
+  .tl-item .desc li { margin-bottom: 4px; }
+
+  /* ---------- code ---------- */
+  pre {
+    background: #0b0f1a; border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px 18px; overflow-x: auto; font-family: var(--mono); font-size: 13px;
+    line-height: 1.65; margin: 12px 0; color: #c9d6f2;
+  }
+  code { font-family: var(--mono); font-size: 13.5px; background: rgba(79,140,255,.1); padding: 2px 6px; border-radius: 5px; }
+  pre code { background: none; padding: 0; }
+
+  /* ---------- table ---------- */
+  .tbl { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14.5px; }
+  .tbl th, .tbl td { border: 1px solid var(--border); padding: 9px 12px; text-align: left; vertical-align: top; }
+  .tbl th { background: var(--bg-soft); font-weight: 700; white-space: nowrap; }
+  .tbl tr:nth-child(even) td { background: rgba(255,255,255,.015); }
+
+  /* ---------- layer colors ---------- */
+  .l-fact { color: var(--fact); } .b-fact { border-color: var(--fact) !important; }
+  .l-mgmt { color: var(--mgmt); } .b-mgmt { border-color: var(--mgmt) !important; }
+  .l-evid { color: var(--evid); } .b-evid { border-color: var(--evid) !important; }
+  .layers { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .layer { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+  .layer .tag { display: inline-block; font-size: 12px; font-family: var(--mono); border-radius: 6px; padding: 3px 10px; margin-bottom: 10px; }
+  .tag.fact { background: rgba(79,140,255,.14); color: var(--fact); }
+  .tag.mgmt { background: rgba(46,204,143,.14); color: var(--mgmt); }
+  .tag.evid { background: rgba(245,185,66,.14); color: var(--evid); }
+  .layer p { color: var(--text-dim); font-size: 14px; }
+  .layer .example { font-family: var(--mono); font-size: 12.5px; color: var(--text-dim); margin-top: 10px; line-height: 1.7; }
+
+  /* ---------- warning bars ---------- */
+  .warn-bar { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
+  .warn-bar .name { width: 150px; font-family: var(--mono); font-size: 12.5px; color: var(--text-dim); text-align: right; }
+  .warn-bar .track { flex: 1; height: 18px; background: #0b0f1a; border-radius: 6px; overflow: hidden; }
+  .warn-bar .fill { height: 100%; border-radius: 6px; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; font-size: 11.5px; color: #0b0f1a; font-family: var(--mono); font-weight: 700; }
+  .warn-bar .cnt { width: 44px; font-family: var(--mono); font-size: 13px; color: var(--text); }
+
+  /* ---------- flow diagram ---------- */
+  .flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 18px 0; }
+  .flow .step {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px; font-size: 13.5px; text-align: center; min-width: 110px; flex: 1;
+  }
+  .flow .step .tag { display: block; font-family: var(--mono); font-size: 11px; color: var(--accent); margin-top: 4px; }
+  .flow .arrow { align-self: center; color: var(--text-dim); font-size: 18px; }
+  @media (max-width: 640px) { .flow .arrow { transform: rotate(90deg); } }
+
+  .callout {
+    border-left: 3px solid var(--amber); background: rgba(245,185,66,.06);
+    padding: 14px 18px; border-radius: 0 10px 10px 0; margin: 16px 0;
+  }
+  .callout strong { color: var(--amber); }
+  .callout.blue { border-color: var(--accent); background: rgba(79,140,255,.06); }
+  .callout.blue strong { color: var(--accent); }
+  .callout.green { border-color: var(--green); background: rgba(46,204,143,.06); }
+  .callout.green strong { color: var(--green); }
+
+  footer {
+    margin-top: 80px; border-top: 1px solid var(--border); padding: 28px 0;
+    color: var(--text-dim); font-size: 13.5px; text-align: center;
+  }
+  .two-col { columns: 2; column-gap: 40px; }
+  @media (max-width: 700px) { .two-col { columns: 1; } }
+  ul.tight { margin-left: 20px; } ul.tight li { margin-bottom: 6px; color: var(--text-dim); }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="brand">Zotero<span>Lit</span></div>
+  <div class="links">
+    <a href="#intro">简介</a>
+    <a href="#problem">问题</a>
+    <a href="#arch">架构</a>
+    <a href="#layers">三层边界</a>
+    <a href="#phases">阶段进展</a>
+    <a href="#evidence">关键证据</a>
+    <a href="#panel">面板与 Skill</a>
+    <a href="#principles">原则</a>
+    <a href="#run">运行</a>
+    <a href="#roadmap">路线图</a>
+  </div>
+</nav>
+
+<main>
+
+  <!-- ================= HERO ================= -->
+  <div class="hero">
+    <div class="kicker">PROJECT PROGRESS · 2026-08-07 · v1.0.0 → feat/phase-4</div>
+    <h1>Zotero <span class="grad">→</span> Obsidian<br>科研知识系统</h1>
+    <p class="sub">本地优先、可审查、可持续维护的科研文献整理系统：把每一次整理变成有来源、有规则、有测试、有可审查 Diff、有人工确认点的可信流程。</p>
+    <div class="quote">
+      核心问题 —— <strong>如何把「AI 帮我整理文献」变成「每一次整理都有来源、有规则、有测试、有可审查 Diff、有人工确认点」。</strong><br>
+      核心原则 —— <strong>缺失就是缺失，AI 或程序不得编造 DOI、摘要、作者、PDF 等事实字段。</strong>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="num">128</div><div class="lbl">自动化测试通过</div></div>
+      <div class="stat"><div class="num">184</div><div class="lbl">真实 Zotero 文献记录</div></div>
+      <div class="stat"><div class="num">168</div><div class="lbl green">Vault 文献笔记</div></div>
+      <div class="stat"><div class="num">667</div><div class="lbl">真实 PDF annotations</div></div>
+      <div class="stat"><div class="num">15</div><div class="lbl amber">关键词子核</div></div>
+      <div class="stat"><div class="num">5</div><div class="lbl green">个研发阶段</div></div>
+    </div>
+  </div>
+
+  <!-- ================= 1 INTRO ================= -->
+  <section id="intro">
+    <h2><span class="no">01</span>项目简介</h2>
+    <p class="lead">Zotero Lit 是一个长期维护的<strong>本地优先 Zotero → Obsidian 科研知识系统</strong>。它读取 Zotero 文献元数据（CSV 导出或 Zotero 7 本地 API），做保真规范化、确定性增强与证据化校验，输出标准化记录、HTML 审查页、Zotero-ready 导出，并把文献投影为一个可持续增量同步的 Obsidian 知识库。</p>
+
+    <div class="grid">
+      <div class="card">
+        <div class="t">输入</div>
+        <p>真实 Zotero CSV 导出（184 条）、YAML 样例、Zotero 7 本地 API（Pyzotero 只读）、单篇重点论文 PDF。</p>
+        <div class="chips"><span class="chip">我的文库.csv</span><span class="chip">YAML</span><span class="chip">Local API</span><span class="chip">PDF</span></div>
+      </div>
+      <div class="card">
+        <div class="t">输出</div>
+        <p>5 类核心产物 + Obsidian Vault：文献笔记、主题 MOC、关键词子核、JSON Canvas、重点论文深度分析。</p>
+        <div class="chips"><span class="chip">records.normalized.json</span><span class="chip">zotero.csl.json</span><span class="chip">evidence.json</span><span class="chip">index.html</span><span class="chip">summary.json</span><span class="chip">obsidian/</span></div>
+      </div>
+      <div class="card">
+        <div class="t">定位</div>
+        <p>项目最初来自「Debug / Test / Diff 与人工判断」课程，现已升级为长期产品；教学材料保留为工程实践资产，不再决定产品范围。</p>
+        <div class="chips"><span class="chip g">产品主线</span><span class="chip a">教学资产</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 2 PROBLEM ================= -->
+  <section id="problem">
+    <h2><span class="no">02</span>要解决的问题</h2>
+    <p class="lead">研究者在收纳文献时面临的真实痛点，以及系统如何把这些问题变成「可信工程」问题。</p>
+    <div class="grid">
+      <div class="card">
+        <div class="t">用户痛点</div>
+        <ul>
+          <li>元数据分散：标题、DOI、作者、主题、PDF、笔记、标签散落在不同地方。</li>
+          <li>Zotero 里条目可保存，但分类、标签、主题页、展示页依赖手工维护。</li>
+          <li>论文越多，越难回答「我有哪些主题」「哪些论文最关键」「哪些条目缺 DOI / PDF / 摘要 / 标签」。</li>
+          <li>文献事实与 Obsidian 研究理解之间缺少可靠、增量、可审查的连接。</li>
+          <li>AI 整理容易产生元数据幻觉、错误归类、伪造 DOI、误读 PDF、覆盖人工分类。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="t">工程问题（作为实验台）</div>
+        <ul>
+          <li>AI 生成的数据是否可信，如何验证来源。</li>
+          <li>PDF 解析、DOI 查询、Zotero 写入失败时如何复现。</li>
+          <li>分类规则改变后，如何用测试防止旧文献被误归类。</li>
+          <li>自动整理与人工判断冲突时，谁拥有最终决定权。</li>
+          <li>大规模重排标签 / collection / HTML 时，如何审查 Diff。</li>
+          <li>如何把「跑了一次没报错」升级为持续的 CI 验证。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout">系统的答案不是「页面好看」，而是：<strong>每篇文献都有原始输入、规范化记录、整理决策和输出结果；每个自动决策都能解释来源。</strong></div>
+  </section>
+
+  <!-- ================= 3 ARCH ================= -->
+  <section id="arch">
+    <h2><span class="no">03</span>系统架构与数据流</h2>
+    <p class="lead">固定的线性 pipeline，每一步把中间结果保留进 evidence 供 debug 与审查。</p>
+
+    <div class="flow">
+      <div class="step">输入加载<span class="tag">loader.py</span></div><div class="arrow">→</div>
+      <div class="step">规范化<span class="tag">normalizer.py</span></div><div class="arrow">→</div>
+      <div class="step">主题分类<span class="tag">classifier.py</span></div><div class="arrow">→</div>
+      <div class="step">确定性增强<span class="tag">enhancer.py</span></div><div class="arrow">→</div>
+      <div class="step">外部解析<span class="tag">resolver.py</span></div><div class="arrow">→</div>
+      <div class="step">LLM stub<span class="tag">llm_advisor.py</span></div><div class="arrow">→</div>
+      <div class="step">五类产物 + Vault<span class="tag">build.py</span></div>
+    </div>
+    <p style="color:var(--text-dim); font-size:13.5px;">增强层只派生可证明字段；外部解析默认关闭、结果只进 <code>external_candidates</code>；LLM stub 只写 <code>ai_suggestions</code>，永不覆盖事实字段。</p>
+
+    <h3>四个扩展能力</h3>
+    <div class="grid">
+      <div class="card"><div class="t">Obsidian 增量同步</div><p><code>obsidian/exporter.py + sync.py</code> — manifest 记录 managed 内容哈希；add/update/skip/conflict/stale 五类计划；人工区保护；冲突整轮零写入；stale 只报告不删除。</p></div>
+      <div class="card"><div class="t">Zotero 本地只读</div><p><code>zotero_local.py</code> — Pyzotero 只读 adapter；读取 items / collections / attachments / child notes / annotations；annotation 按 attachment <code>parentItem</code> 建索引。</p></div>
+      <div class="card"><div class="t">Zotero Web API 写回</div><p><code>zotero_sync.py</code> — create 与按 <code>zotero_key</code> 批量 PATCH 更新；写前快照 <code>zotero.rollback.json</code>，支持 <code>--rollback</code> 恢复；双重确认门槛。</p></div>
+      <div class="card"><div class="t">单篇深度分析</div><p><code>paper_analyze.py</code> — 本地 PDF 全文/图表证据 + DeepSeek OpenAI-compatible JSON 分析；Pydantic schema + 五维评分门禁；私有分析缓存。</p></div>
+    </div>
+  </section>
+
+  <!-- ================= 4 LAYERS ================= -->
+  <section id="layers">
+    <h2><span class="no">04</span>三层边界 —— 最重要的设计约束</h2>
+    <p class="lead">概念层 <code>zotero_item / local_management / evidence</code> 对应实现层 <code>fact / management / evidence</code>。三层边界必须严格保持，这是系统可信性的根基。</p>
+    <div class="layers">
+      <div class="layer b-fact">
+        <span class="tag fact">fact · 事实层</span>
+        <p>Zotero 事实字段：title、creators、doi、publication_title、volume、issue、pages。CSV/Zotero 中已有的字段优先，缺失就是缺失。</p>
+        <div class="example">title / creators[] / doi / url / date / year<br>volume / issue / pages / issn / item_type</div>
+      </div>
+      <div class="layer b-mgmt">
+        <span class="tag mgmt">management · 管理层</span>
+        <p>本地管理字段：主题、标签、PDF/附件、重点论文分析。属于本地决策，不混入 Zotero 事实。</p>
+        <div class="example">topics / collections / tags / pdf<br>attachments / paper_analysis</div>
+      </div>
+      <div class="layer b-evid">
+        <span class="tag evid">evidence · 证据层</span>
+        <p>结构化 warning、字段来源、分类决策、AI 建议、外部候选。只记录「从哪来、为什么」，永不覆盖 fact。</p>
+        <div class="example">warnings / field_sources / decisions<br>ai_suggestions / external_candidates</div>
+      </div>
+    </div>
+    <div class="callout blue" style="margin-top:20px"><strong>隔离红线：</strong>suggestion、模型分析、external resolver 候选<strong>永远不能覆盖 fact</strong>。从 <code>date</code> 派生 <code>year</code> 这种可证明字段可写回 fact，但必须标注来源；从 DOI 派生 URL、从标题猜主题、解释缺失字段，只能进 suggestion / evidence。</div>
+  </section>
+
+  <!-- ================= 5 PHASES ================= -->
+  <section id="phases">
+    <h2><span class="no">05</span>分阶段进展</h2>
+    <p class="lead">从 CLI pipeline 到交互面板，五个阶段逐步构建起完整的可信整理闭环。</p>
+
+    <div class="timeline">
+      <div class="tl-item">
+        <div class="date">2026-07-23</div>
+        <div class="title">阶段 1 · CLI pipeline + 真实 CSV baseline</div>
+        <div class="desc">
+          从第三讲讲义扩展为正式产品。YAML/CSV loader、Zotero column mapping、保真规范化、creator 类型保留（Author/Editor/Translator…）、deterministic enhancement、本地 LLM advisor stub、CSV bad cases、HTML evidence dashboard、external resolver 骨架。
+          <ul>
+            <li>真实 Zotero CSV <code>我的文库.csv</code> 成为 baseline / gold-ish sample，只读、禁止修改。</li>
+            <li>缺失就是缺失：不为了页面完整而编造 DOI、摘要、作者、PDF。</li>
+          </ul>
+          <div class="chips"><span class="chip">CSV baseline</span><span class="chip">bad cases → 回归测试</span><span class="chip">HTML 证据面板</span></div>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="date">2026-08-01 / 08-02</div>
+        <div class="title">阶段 2 · Obsidian 增量同步 + manifest</div>
+        <div class="desc">
+          建立 <code>records → Obsidian Vault</code> 的安全同步：manifest v1 记录 managed 内容 SHA-256；generated/human 所有权边界；add/update/skip/conflict/stale 计划；任意 conflict 整轮零写入；stale 只报告不删除；逐文件原子替换。
+          <div class="chips"><span class="chip">v1.0.0 发布</span><span class="chip">main / feat/* 分支治理</span><span class="chip">human 区保护</span></div>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="date">2026-08-02</div>
+        <div class="title">阶段 3 · Pyzotero 本地 API + ZotLit + annotations</div>
+        <div class="desc">
+          Zotero 7 本地 API 只读接入（Pyzotero）；ZotLit 兼容 frontmatter（<code>zotero-key</code> / <code>zoteroSelectURI</code>）；annotation 全局查询并按 attachment <code>parentItem</code> 建索引（修复 <code>children(PDF)</code> 漏抓）；标题文件名与安全迁移。
+          <div class="chips"><span class="chip g">47 篇真实文献</span><span class="chip g">58 附件</span><span class="chip g">667 条 annotation</span><span class="chip g">Zotero 9.0.6 真实验收</span></div>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="date">2026-08-02 / 08-03</div>
+        <div class="title">阶段 4 · 单篇 PDF + DeepSeek Flash 深度分析</div>
+        <div class="desc">
+          显式 Zotero Key 选择单篇重点论文；本地 PDF 全文/哈希/公式/图表证据；DeepSeek OpenAI-compatible JSON 分析；Pydantic schema + 五维 0–10 评分门禁；关键公式 <code>$$...$$</code> 渲染、矢量图表精准裁剪（非整页截图）；API usage 写入缓存供成本审计。
+          <div class="chips"><span class="chip g">第一篇 8.4/10</span><span class="chip g">第二篇 8.6/10</span><span class="chip g">TRPO 成本 ≈ 0.0321 元</span><span class="chip a">双栏 caption 定位修复</span></div>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="date">2026-08-07</div>
+        <div class="title">阶段 5 · 交互面板 + 配置数据化 + zotero-ops Skill</div>
+        <div class="desc">
+          Flask 交互面板（关键词词表 / 增强策略 / 主题映射 + build / sync 动作）；增强策略「安全旋钮」（规则开关 + 少量参数，不暴露正则）；沉淀 Claude Code 操作 skill <code>/zotero-ops</code>；关键词子核关系图谱（home → topic → keyword → paper）。
+          <div class="chips"><span class="chip g">128 tests</span><span class="chip g">build 回归一致</span><span class="chip">3 个配置文件</span><span class="chip">15 关键词子核</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 6 EVIDENCE ================= -->
+  <section id="evidence">
+    <h2><span class="no">06</span>关键证据</h2>
+    <p class="lead">全部来自真实数据与真实验收，不是演示数据。</p>
+
+    <h3>真实 Zotero CSV · 184 条记录的质量视图</h3>
+    <p style="color:var(--text-dim); font-size:14px;">368 个 warnings，逐类统计（<code>missing_topics=184</code> 是最大来源，因为真实文库里许多条目没有 manual tags）：</p>
+    <div style="margin: 16px 0;">
+      <div class="warn-bar"><div class="name">missing_topics</div><div class="track"><div class="fill" style="width:100%; background:#f5b942;">184</div></div><div class="cnt">184</div></div>
+      <div class="warn-bar"><div class="name">missing_doi</div><div class="track"><div class="fill" style="width:47%; background:#ef6a6a;">87</div></div><div class="cnt">87</div></div>
+      <div class="warn-bar"><div class="name">missing_abstract</div><div class="track"><div class="fill" style="width:28%; background:#ef9a6a;">52</div></div><div class="cnt">52</div></div>
+      <div class="warn-bar"><div class="name">duplicate_doi</div><div class="track"><div class="fill" style="width:9%; background:#4f8cff;">16</div></div><div class="cnt">16</div></div>
+      <div class="warn-bar"><div class="name">missing_authors</div><div class="track"><div class="fill" style="width:9%; background:#4f8cff;">16</div></div><div class="cnt">16</div></div>
+      <div class="warn-bar"><div class="name">missing_pdf</div><div class="track"><div class="fill" style="width:7%; background:#4f8cff;">13</div></div><div class="cnt">13</div></div>
+    </div>
+    <p style="color:var(--text-dim); font-size:14px;">决策计数：<code>deterministic_enhancement:suggested_field = 62</code>（仅派生可证明字段）；AI stub 建议 3 类各 184 条，全部留在 evidence。</p>
+
+    <h3>Obsidian Vault · 细胞状关系图谱</h3>
+    <div class="grid">
+      <div class="card"><div class="t">去重</div><p>按「规范化标题 + DOI/首作者身份」判重，184 条源记录 → <strong>168 篇笔记</strong>（16 篇被去重），被去重条目的 <code>zotero_key</code> 写入 canonical 笔记 <code>duplicate_keys</code>，源 records 始终完整。</p></div>
+      <div class="card"><div class="t">关键词子核</div><p>主题内聚类 size ≥ 2 才建子核，每主题 ≤ 6、每篇 ≤ 3 个关键词；<strong>6 主题 / 15 关键词子核</strong>，簇覆盖 2–40 篇/簇。</p></div>
+      <div class="card"><div class="t">分层与互链</div><p>首页只链 6 主题 + 3 重点文献；主题内文献互链（每篇 4 篇）、跨主题标题关键词桥（每篇 1 篇）；每主题一个 Canvas，生成目录 0 断链、0 节点回链首页。</p></div>
+    </div>
+
+    <h3>阶段 3 · 大规模真实验收</h3>
+    <div class="two-col">
+      <ul class="tight">
+        <li>Zotero 9.0.6：47 篇文献 / 58 附件 / 8 child notes / <strong>667 条 PDF annotation</strong>。</li>
+        <li>首次扩容 38 add / 3 update / 8 skip / 0 conflict。</li>
+        <li>第二次 dry-run <strong>49 skip</strong>，幂等。</li>
+        <li>47 篇笔记 ownership / frontmatter 全部有效，Canvas 48 个文件节点无断链。</li>
+      </ul>
+    </div>
+
+    <h3>阶段 4 · 两篇真实 DeepSeek Flash 分析</h3>
+    <table class="tbl">
+      <tr><th>论文</th><th>页数</th><th>文本字符</th><th>评分</th><th>公式</th><th>图表</th><th>成本</th></tr>
+      <tr><td>第一篇（EXPLORATION VS EXPLOITATION）</td><td>35</td><td>111,762</td><td><strong>8.4 / 10</strong></td><td>6</td><td>6 裁剪 PNG，0 断链</td><td>—</td></tr>
+      <tr><td>第二篇（Trust Region Policy Optimization）</td><td>9</td><td>41,910</td><td><strong>8.6 / 10</strong></td><td>6</td><td>4 精准裁剪（Figure 1/2/4 + Table 1）</td><td>≈ 0.0321 元</td></tr>
+    </table>
+    <p style="color:var(--text-dim); font-size:14px;">第二篇 token 明细：prompt 13,072（缓存命中 0）+ completion 9,525 = <strong>22,597 tokens</strong>；按 Flash 单价核算 ≈ 0.032122 元。API usage 原样写入 <code>source_evidence.usage</code> 与私有分析缓存。</p>
+    <div class="callout">视觉验收曾发现：双栏 PDF 中中文图表标题缺编号时旧定位器退化为整页截图。修复：模型要求保留 <code>Figure N</code> / <code>Table N</code>、caption 只接受以 Figure/Table 开头的真实图注、按栏位裁剪 —— <strong>4 张资源重新生成并人工目检，不再包含整页正文。</strong></div>
+
+    <h3>测试与回归</h3>
+    <div class="chips" style="margin-top:6px">
+      <span class="chip g">128 passed（全量）</span>
+      <span class="chip">build 回归与现状一致</span>
+      <span class="chip">真实 CSV 离线 dry-run 184 条全 no_changes</span>
+      <span class="chip">二次同步 186 skip / 0 conflict</span>
+    </div>
+  </section>
+
+  <!-- ================= 7 PANEL & SKILL ================= -->
+  <section id="panel">
+    <h2><span class="no">07</span>交互面板 + zotero-ops Skill</h2>
+    <p class="lead">让「调整系统」这件事从改代码变成安全旋钮：配置数据化 + 可视化面板 + 一键操作 + 可复用 Skill。</p>
+
+    <h3>配置数据化（安全旋钮，不暴露正则）</h3>
+    <table class="tbl">
+      <tr><th>配置文件</th><th>语义</th><th>Schema 要点</th></tr>
+      <tr><td><code>config/keywords.yaml</code></td><td>关键词词表，<strong>文件存在则整体替换</strong>内置词表（文件为权威）</td><td><code>lexicon: {主题: [{label, phrases}]}</code> + <code>min_cluster_size / max_per_topic / max_per_paper</code></td></tr>
+      <tr><td><code>config/enhance.yaml</code></td><td>9 条增强规则，<strong>逐条 patch 覆盖</strong>默认，缺省回落默认</td><td><code>rules: {规则名: {enabled: bool}}</code> + 两个参数（<code>min_group</code> / <code>fields</code>）</td></tr>
+      <tr><td><code>config/topic_map.yaml</code></td><td>主题 → collection 映射，文件缺失 → 空</td><td><code>topic:</code> 下 <code>  - "Collection"</code></td></tr>
+    </table>
+
+    <h3>Flask 交互面板（http://127.0.0.1:8787）</h3>
+    <div class="grid">
+      <div class="card"><div class="t">① 配置区</div><p>三 tab：关键词词表 / 增强策略 / 主题映射。增删关键词与短语、调阈值、规则开关 + 参数。保存用<strong>原子写</strong>（temp file + rename）。</p></div>
+      <div class="card"><div class="t">② 预览区</div><p>改完词表点「预览聚类」：<strong>只读、不落盘</strong>，看每个关键词子核覆盖多少篇。</p></div>
+      <div class="card"><div class="t">③ 动作区</div><p>build（CSV → 五类产物 + Vault）；sync dry-run → 确认无 conflict 再 apply；最近一次 summary。</p></div>
+    </div>
+    <div class="callout green"><strong>边界：</strong>面板只写 <code>config/</code>、build 输出目录与 Vault，<strong>绝不写真实 Zotero</strong>；改配置后必须重新 build 才生效。</div>
+
+    <h3>沉淀为 Claude Code Skill</h3>
+    <p>整套操作流程固化到 <code>.claude/skills/zotero-ops/SKILL.md</code>，对话中 <code>/zotero-ops</code> 即可调用：命令配方、三个配置文件的 schema、标准工作流（<strong>改配置 → 预览 → build → sync → 看 Vault</strong>）、禁区清单。</p>
+    <pre># 面板（浏览器打开 http://127.0.0.1:8787）
+conda run -n zotero-lit python -m zotero_lit.panel \
+  [--config-dir config] [--records dist_vault_demo/records.normalized.json] [--vault &lt;vault&gt;]</pre>
+  </section>
+
+  <!-- ================= 8 PRINCIPLES ================= -->
+  <section id="principles">
+    <h2><span class="no">08</span>设计原则与安全禁区</h2>
+    <p class="lead">系统的可信性来自这些「宁可不做，也不做错」的边界。</p>
+    <div class="grid">
+      <div class="card"><div class="t">缺失就是缺失</div><p>不让 AI 或程序编造 DOI、摘要、作者、PDF 等事实字段来消除 warning。缺失字段被显式标记，而不是被悄悄补成「看起来合理」。</p></div>
+      <div class="card"><div class="t">建议永不覆盖事实</div><p>suggestion、external candidate、模型分析只能进 <code>ai_suggestions</code> / <code>external_candidates</code> / evidence，永不覆盖 <code>fact</code>。</p></div>
+      <div class="card"><div class="t">双重确认才写 Zotero</div><p>真实写入必须 <code>--sync-zotero --confirm-write</code>；写回（<code>--update</code>）还需 API key、含 tags 时 <code>--confirm-tags</code>、写前落盘 <code>zotero.rollback.json</code>、支持 <code>--rollback</code>。</p></div>
+      <div class="card"><div class="t">冲突整轮零写入</div><p>Obsidian 同步遇到任意 conflict 阻止整轮 apply；stale 只报告不删除；human 区原样保留；PDF 内容视为不可信数据。</p></div>
+      <div class="card"><div class="t">默认不联网</div><p>外部解析必须显式 <code>--resolve-external</code>，request/response 预览进 evidence，敏感 header 脱敏，候选只进 <code>external_candidates</code>。</p></div>
+      <div class="card"><div class="t">模型有门禁</div><p>真实模型只允许对显式选择的单篇论文；默认 source-check，<code>--run-api</code> 才付费，<code>--apply</code> 才写 Vault；Pydantic schema + 五维评分验证。</p></div>
+    </div>
+  </section>
+
+  <!-- ================= 9 RUN ================= -->
+  <section id="run">
+    <h2><span class="no">09</span>运行方式</h2>
+    <p class="lead">核心命令一览（conda 环境 <code>zotero-lit</code>）。</p>
+    <pre># 全量测试
+conda run -n zotero-lit python -m pytest
+
+# Build：CSV/YAML → 五类产物 + obsidian/
+conda run -n zotero-lit python -m zotero_lit.build 我的文库.csv --out dist_real [--config-dir config]
+
+# Obsidian 同步（默认 dry-run，--apply 才写）
+conda run -n zotero-lit python -m zotero_lit.obsidian_sync dist_real/records.normalized.json --vault &lt;vault&gt; [--apply]
+
+# Zotero 7 Local API → Obsidian（默认 dry-run）
+conda run -n zotero-lit python -m zotero_lit.zotero_obsidian_sync --vault &lt;vault&gt; [--apply]
+
+# 单篇重点论文 PDF + DeepSeek 分析（--run-api 才付费，--apply 才写）
+conda run -n zotero-lit python -m zotero_lit.paper_analyze --vault &lt;vault&gt; --zotero-key &lt;KEY&gt; [--run-api] [--apply]
+
+# 交互面板
+conda run -n zotero-lit python -m zotero_lit.panel [--port 8787] [--config-dir config]</pre>
+
+    <h3>Build 产物</h3>
+    <pre>dist_real/
+  records.normalized.json   # 规范化记录（fact / management / evidence 三层）
+  zotero.csl.json           # Zotero-ready CSL JSON
+  evidence.json             # warnings / field_sources / decisions / ai_suggestions
+  index.html                # HTML evidence dashboard
+  summary.json              # 本次构建摘要与 warning 分布
+  obsidian/                 # Vault 投影
+    00 首页/  10 文献/  20 主题/  30 关键词/  90 地图/</pre>
+  </section>
+
+  <!-- ================= 10 ROADMAP ================= -->
+  <section id="roadmap">
+    <h2><span class="no">10</span>路线图与下一步</h2>
+    <div class="grid">
+      <div class="card"><div class="t">近期</div>
+        <ul>
+          <li>真实 Zotero 库的写回 + 回滚人工验收（需 API key + 双重确认）。</li>
+          <li>增加会议、专利、法律、媒体类条目专用字段映射。</li>
+          <li>继续增强 HTML 审查页：组合筛选、record detail、field_sources / ai_suggestions 完整视图。</li>
+        </ul>
+      </div>
+      <div class="card"><div class="t">中期</div>
+        <ul>
+          <li>external resolver：优先 arXiv fallback，再做 Semantic Scholar、OpenAlex；candidate promote / manual confirmation 流程。</li>
+          <li>Zotero PDF attachment 上传、collection key 映射。</li>
+          <li>多模型 / 多次运行的评分稳定性与成本评估。</li>
+        </ul>
+      </div>
+      <div class="card"><div class="t">长期</div>
+        <ul>
+          <li>group library、超大文库与增量 <code>since</code> 同步的真实库性能测试。</li>
+          <li>stale 文件删除 / 归档的独立确认计划与回收站。</li>
+          <li>manifest 损坏时的备份恢复与重建审计。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Zotero Lit · 本地优先科研知识系统 &nbsp;|&nbsp; 更新日期 2026-08-07 &nbsp;|&nbsp; 全量测试 128 passed &nbsp;|&nbsp; 详细文档见 <code>docs/INDEX.md</code> · 交接见 <code>HANDOFF.md</code>
+  </footer>
+
+</main>
+</body>
+</html>

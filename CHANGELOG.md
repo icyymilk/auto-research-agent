@@ -6,6 +6,8 @@
 
 ### Added
 
+- Research Cockpit MVP 已抽离到独立 `ResearchOrchestrator` 工程；PaperClean 仅保留未来 CLI/JSON adapter 职责，不再携带 LangGraph、对话 UI 或编排器测试。
+
 - Pyzotero 1.x 只读接入 Zotero 7 Local API。
 - `zotero-lit-local-sync` / `python -m zotero_lit.zotero_obsidian_sync` 默认 dry-run CLI。
 - Zotero collections、manual/automatic tags、attachments、child notes 和 PDF annotations 映射。
@@ -45,6 +47,8 @@
 - annotations 属于 generated 区，更新和标题重命名继续经过 manifest 冲突检测；human 区原样保留。
 
 ### Validation
+
+- 抽离后的独立 ResearchOrchestrator 通过 13 个契约、工作流、API 与对话审批测试；PaperClean 回归不再加载编排器依赖。
 
 - Zotero 9.0.6 真实库完成 47 篇文献、58 个附件、8 条 child notes 和 667 条 PDF annotation 的隔离 Vault 扩容测试。
 - 第二次 dry-run 49 个 managed artifact 全部 skip；Canvas、manifest、frontmatter、ownership marker 与 human 区保护校验通过。

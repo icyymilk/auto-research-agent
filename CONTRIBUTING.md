@@ -13,7 +13,7 @@
 
 - 一次提交只表达一个可审查目的。
 - 推荐使用 `feat:`、`fix:`、`docs:`、`test:`、`refactor:`、`chore:` 前缀。
-- 不提交 `我的文库.csv`、API key、真实 Vault、`.env` 或 `dist_*`。
+- 不提交 `archives/`（含冻结的 `我的文库.csv` 回归基线）、API key、真实 Vault、`.env` 或 `dist_*`。
 - 不通过修改测试断言来掩盖实现错误。
 
 ## 合并门槛

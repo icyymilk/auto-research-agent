@@ -1,8 +1,56 @@
 # 主会话交接文档
 
-日期: 2026-08-07
+日期: 2026-08-15
 
-## 2026-08-07 交互面板 + 配置数据化 + 沉淀 zotero-ops skill（优先阅读）
+## 2026-08-15 总编排已从 PaperClean 抽离（优先阅读）
+
+- Research Cockpit vertical slice 已完成运行时验证，随后按用户要求抽离为独立 `ResearchOrchestrator` 工程。它拥有独立 package、依赖、测试和 Git 历史；PaperClean 不再包含 `zotero_lit.research`、LangGraph 依赖、编排器 CLI 或前端。
+- 独立编排器增加了始终可见的持续对话输入框和确定性 Supervisor。可询问当前进度、解释某篇候选、用“继续/拒绝/排除第 N 篇并继续”驱动审批；只读对话不会吞掉 LangGraph interrupt。独立测试 13 passed。
+- PaperClean 的边界保持为可信文献事实、Zotero/Obsidian、安全 preview/apply/rollback/verify。未来由 ResearchOrchestrator 经版本化 CLI/JSON adapter 调用，禁止 import 本仓库内部 Python 实现。
+- 两个工程现已是同级目录：`/Users/cyx/Downloads/GIT仓库/PaperClean` 与 `/Users/cyx/Downloads/GIT仓库/ResearchOrchestrator`。Git、分支、依赖和测试互不影响，PaperClean 不再需要忽略或排除编排器目录。
+- 编排器当前 discovery/promotion 仍是 deterministic demo/simulation，真实写入为 0。下一阶段在独立工程内定义 adapter manifest 和调用契约，再接真实 discovery；PaperClean 侧只实现 adapter，不承载编排状态。
+- D039 保留技术选型，D040 作为历史 vertical slice，D041 确立独立工程边界。
+
+## 2026-08-15 Obsidian 关系图谱重构：主主题 + 细分，去中心化（D043）
+
+- 用户反馈图谱不符合常理（LLM 子分类超级小、大量孤立点、主题间该连的没连上）。根因有二：① **键名 bug**：`ai_enhance.py::_apply_topics` 只认 `name`/`label`，但 AI 输出缓存里 topics 用 `topic`(112)/`label`(31)/`name`(8) 三种键 → 74% 标签被静默丢弃 → 184 篇仅 12 篇有主题、172 篇是图谱孤立点；② AI 主题是细粒度自由标签 → 碎片化 + 大小写分裂（`large language models` / `Large Language Models`）。
+- **修复 + 聚合主主题**：`ai_enhance.py` 修键名兼容 `topic/name/label`；`RecordEnhancement` 新增 `parent_topic`（粗粒度聚合主主题），`_batch_system_prompt` 要求稳定大类（LLM/RL/Robotics/Math…）；新增 `_apply_parent_topic` 按 `thresholds.topics` 门禁写 `management.parent_topics`；`AI_ENHANCE_VERSION` 1→2 强制全量重跑（付费 DeepSeek，新 out `dist_real_user_ai3`）。
+- **图谱两层**：`exporter.py` 新增 `_collect_topic_hierarchy`；`20 主题/` 同时生成**主主题 MOC**（`## 子主题` 区块链向细分 + 相关主题）与**细分 MOC**（`## 所属主主题` 回链父），frontmatter 带 `parent`/`children`；`_collect_topics` 合并读 `parent_topics`+`topics` 并按 (record, key) 去重。
+- **去中心化**：`_render_home` 完全退出图谱——不含任何 wikilink，仅统计 + 入口说明；图谱不再有星形中心（home 连全部主题的大 hub 消失）。
+- **链接改进**：`_compute_topic_links` 多信号评分（共享细分 Jaccard / 共享文献 / 标题词，排除父子对），取代单标题词 intersection≥3（原噪声边如 Alignment→drug discovery）。
+- **测试**：+6 用例（键名回归 / parent_topic 写 management / 低于阈值进 suggestion / 缺失 noop / round-trip 带 parent_topic / 主细层次 / 首页无链接），2 个旧 v1 缓存测试改用 `AI_ENHANCE_VERSION`。全量 **219 passed**。
+- 决策见 `docs/decisions.jsonl` D043。真实 Vault 需重跑 AI 后 dry-run + apply 验收图谱（Obsidian Cmd+R 重载）。
+
+## 2026-08-15 废弃 Canvas，Obsidian 关系图谱配色（D042）
+
+- 用户要求「关系图谱需要有颜色，而不是 canvas，废弃掉 canvas 这条路线」。已废弃 JSON Canvas 生成：`obsidian/exporter.py` 删除 `MAPS_DIR`、`_render_canvas`、`_stable_id` 与 topics 循环里的 `.canvas` 生成，summary key `canvases` → `graph_color_groups`。
+- **配色机制**：新增 `build_graph_color_groups()`（exporter.py），生成 6 组 colorGroups（query 顺序即匹配优先级）：`path:"00 首页"` 黄 `#f1c40f` / `path:"20 主题"` 紫 `#9b59b6` / `path:"30 关键词"` 青 `#16a085` / `path:"10 文献" [importance:>=5]` 红 `#e74c3c` / `>=4` 橙 `#f39c12` / `>=3` 绿 `#2ecc71`。`rgb = int(hex.lstrip('#'), 16)`，第一个匹配优先（最具体在前）。
+- **写入**：sync `--apply` 且无 conflict 时 `_write_graph_color_config` 合并写 `.obsidian/graph.json` 的 `colorGroups`（我们 6 组在前、用户已有分组追加在后，其余键原样保留）；`_atomic_write` 自动建目录。
+- **删除**：apply 时删除 manifest 追踪过的 stale `90 地图/*.canvas`（`_is_abandoned_canvas` + `_safe_unlink`，symlink 与未追踪个人 canvas 一律不碰）。graph.json 是 Obsidian 应用配置，不做 manifest 追踪。
+- **测试**：新增 `test_build_graph_color_groups` + 5 个 sync 用例（apply 写 graph.json 6 组首组 home 黄、缺失时创建、保留用户 colorGroups 与其他键、dry-run 不写、删除废弃 canvas 保留个人 canvas）；exporter 删 3 个 canvas 用例；`test_build`/`test_zotero_obsidian_sync` 的 add/skip/stale 计数随 canvas 移除更新（6→4、4→3、3→2）。全量 **214 passed**。
+- 决策见 `docs/decisions.jsonl` D042。Obsidian 若正在运行，改图谱设置关窗时会重写 graph.json → 提示重载 Vault。
+
+## 2026-08-14 封存 CSV，主工作流切换为 Zotero key 读入/写入（优先阅读）
+
+- 用户要求「以后都走 key 读入和写入，不要再去管 csv 数据了」。`我的文库.csv` 已移到 `archives/我的文库.csv`（内容零改动，冻结基线），`tests/test_real_csv_contract.py` 改指该路径继续当回归证据。
+- **key 读取**：`build.py` 新增 `--local` 源模式——`build [--local] [--library-id 0] [--library-type user|group] [--collection <key>] [--limit N] --out <dir> [--ai-enhance|--ai-enhance-reuse]`。走与 CSV build 相同的全流水线（normalize→classify→enhance→[ai_enhance]→resolve_external→stub→五产物+obsidian/），产出 `records.normalized.json` + `ai_enhancement.json`。Local API 读入的 RawRecord 天然带 `zotero_key`，打通「key 读入 → 增强 → Web API 按 key 写回」闭环。`summary.input.format == "zotero"`，含 `items/attachments/notes/annotations/library_id/library_type/collection` 计数。
+- **key 写入**：`zotero_sync --update` 不变（按 `fact.zotero_key` PATCH，`--confirm-write` / `--confirm-tags` 双重确认 + write-ahead `zotero.rollback.json` + `--rollback`）。
+- **tags 写回改合并**：修复真实写回时「tags 整体替换导致库内已有 tags 丢失」的数据安全 bug。`exporters/zotero_api.py` 新增 `merge_zotero_tags(existing, target)`（按 tag 名 union，existing 在前、target 补缺）；`zotero_sync.py::sync_updates_from_records_file` 字段循环对 `tags` 先合并再比对，target ⊆ existing 判 `unchanged` 不 PATCH；rollback 快照仍记写前原 tags 可精确恢复。
+- **面板默认源切 Local API**：`PanelApp` 构造 `csv` 默认 `""`（legacy），新增 `library_id/library_type/collection/limit`；`POST /api/build` 加 `source`（默认 `local`，`csv` 走旧路径）；`panel_html.py` build 表单加数据源下拉。`zotero_obsidian_sync.py` 保留为 Vault-only 快捷同步（无五产物）。
+- **测试**：196 passed。新增 tests/test_build_local.py（5 例：local 全产物、reuse 缓存、缺缓存报错、CLI 校验）+ test_zotero_update.py +4 合并用例 + test_panel.py +1 local 源。
+- 决策见 `docs/decisions.jsonl` D037。
+
+## 2026-08-14 AI 字段增强（DeepSeek 批量推断 + 置信度写回 + 图谱重要性着色）
+
+- 新增第三条来源轨道 `ai`（`ai_source`），模块 `src/zotero_lit/ai_enhance.py`。Pydantic schema（`extra="forbid"`、`confidence ∈ [0,1]`）、`DEFAULT_AI_ENHANCE_CONFIG`（batch_size=10、thresholds{topics .8/tags .8/keywords .7/abstract .6/year .9/importance .7/metadata .6}、cluster_descriptions{enabled, batch_size=10}、apply_topics_to_management=True）、`load_ai_enhance_config`（patch 语义，未知键忽略）、`run_ai_enhance`（DeepSeek OpenAI-compatible 分批 JSON 输出 + 聚类描述 pass + usage 汇总 + 按记录回退）、`apply_ai_enhance`（置信度门禁）、`AiEnhancementResult` 缓存。
+- **触发（默认 off、零 API）**：build 互斥 `--ai-enhance`（run，需 `.env` 有 `DEEPSEEK_API_KEY`）与 `--ai-enhance-reuse`（读 `<out>/ai_enhancement.json`）；`summary.ai_enhancement` 记计数。面板新增第 4 tab「AI 增强」（阈值滑杆/批参数/开关）+ 动作区「AI 增强」按钮（`POST /api/ai-enhance`，注入 ai_client），`PUT /api/config/ai_enhance` 原子写 `config/ai_enhance.yaml`。
+- **核心原则（简洁版）**：AI 推断只补缺、不覆盖已有事实；AI 内容显式标注 `ai-generated`；写回 Zotero 走现有双重确认（`--confirm-write` / `--confirm-tags`）；AI 年份不写 Zotero date。
+- **落点**：topics/tags append-only（`source="ai"`）；ai_keywords 写 `management.ai_keywords`；AI 摘要只写 `management.ai_abstract`（**绝不写 `fact.abstract_note`**，`missing_abstract` 警告保留）；year 仅 `fact.year` 缺失且 conf≥0.9 写本地 fact + `field_sources["year"]="ai_source"`；metadata_candidates 永远只进 ai_suggestions；importance 写 `management.importance` + `importance_reason`。
+- **Obsidian**：frontmatter 加 `importance`/`ai_keywords`；关系图谱按 importance 上色（`build_graph_color_groups()` → `.obsidian/graph.json` colorGroups：home 黄 / topic 紫 / keyword 青 / paper importance≥5 红 ≥4 橙 ≥3 绿，canvas 路线已废弃）；首页 featured = paper_analysis 非空 或 importance≥4；关键词子核 note 渲染 `cluster_descriptions` 描述（generated 区）；`sync_obsidian_vault`/`plan_obsidian_sync` 透传 `keywords_config` + `cluster_descriptions`。
+- **Zotero 写回（带 AI 标注，走现有双重确认）**：`_zotero_tags` 允许 AI 来源 topic/tag 并加 `ai-generated`/`ai:tags`；`_update_payload_for_record` 显式映射 `management.ai_abstract` → `abstractNote`（加 `ai:abstract` + `ai-generated`）；AI 年份因 `FACT_TO_ZOTERO_FIELDS` 无 `year` 键不写 date；写回仍走 write-ahead `zotero.rollback.json` + `--rollback`。
+- 决策见 `docs/decisions.jsonl` D036；计划见 `docs/plans/2026-08-14-ai-field-enhancement.md`。全量测试 **196 passed**（新增 tests/test_ai_enhance.py 37 例 + test_panel/test_obsidian_exporter/test_zotero_update 共 +19 + D037 新增 tests/test_build_local.py 5 例与合并/面板用例）；无 `--ai-enhance` 时 build 回归与现状完全一致（184 条 / 368 warnings）。
+
+## 2026-08-07 交互面板 + 配置数据化 + 沉淀 zotero-ops skill（历史）
 
 - 新增 Flask 交互面板 `zotero_lit.panel`（console script `zotero-lit-panel`），启动：
   `conda run -n zotero-lit python -m zotero_lit.panel [--config-dir config] [--records dist_vault_demo/records.normalized.json] [--vault <vault>]`，浏览器打开 http://127.0.0.1:8787。
@@ -43,7 +91,7 @@
 - `build` 新增 `obsidian/` Vault 输出。
 - 每篇记录生成稳定 Markdown 文献笔记。
 - 已确认 topic 生成主题 MOC。
-- 生成 JSON Canvas 总览和主题地图。
+- 曾生成 JSON Canvas 总览和主题地图（D042 起废弃，改由 `.obsidian/graph.json` colorGroups 给关系图谱配色）。
 - 笔记包含 `zotero-lit:generated` 与 `zotero-lit:human` 所有权标记。
 - AI topic suggestion 不进入主题图。
 - `.zotero-lit/manifest.json` 记录程序管理内容哈希。
@@ -63,8 +111,10 @@
 
 - JSON Canvas 直接遵循官方开放格式。
 - 阶段 2/3 优先采用 Pyzotero，不继续扩张自写 Zotero HTTP 层。
-- 保持 ZotLit frontmatter 兼容，未来插件化优先上游贡献或 MIT fork。
-- 不复制 GPL/AGPL 项目代码进入核心。
+- 保持 ZotLit frontmatter 兼容；后续论文发现、筛选、全文解析、综述、Idea、实验和写作优先复用成熟开源项目，通过 CLI/API/adapter/fork 作为独立模块接入，由 Agent 编排。
+- 当前是个人、本地科研系统，不以商业化、多租户或公开分发的许可证兼容性作为选型门槛；仍记录项目来源、版本和许可证，不删除署名或规避明确义务。若未来对外分发或商业化，再重新做完整许可证审查。
+- PaperClean 不继续膨胀成包办全部科研环节的单体；它保留 Zotero/Obsidian、可信事实、evidence、安全写入与人工数据保护职责，外部模块通过稳定结构化接口协作。
+- Agent 编排不能绕过 dry-run、显式确认、冲突零写入、建议不覆盖事实等安全边界。
 
 阶段 3 已完成，首次真实端到端验收也已通过：9 篇真实文献、13 个附件和 4 条 child notes 已同步到隔离测试 Vault；首次 apply 11 add，二次 apply 11 skip，人工区保留，generated 区篡改产生 conflict 并整轮零写入。后续发现旧 adapter 依赖 `children(PDF)` 导致 annotation 漏抓，现已改为单次查询 annotation 并按 `parentItem` 建索引；带标注文献的定向复验成功读取 24 条 annotation（19 highlight、5 text），24 个页码、PDF 深链和稳定 block id 均进入隔离 Vault。当前仅 manual tag → topic MOC/Canvas 仍缺真实数据验收。详细证据见 `docs/reports/2026-08-02-zotero-e2e-acceptance.md`。
 
@@ -132,13 +182,13 @@ Zotero Local API 仍只读；Zotero Web API 写入（create 新建或按 Key 更
 
 2026-07-23 已补充“AI 对抗性审计 → Git issue → PR → CI → evidence review”闭环。资料来源包括 NIST AI RMF / OpenAI red teaming / Microsoft red teaming lessons / OWASP GenAI Red Teaming Guide / GitHub Copilot coding agent issue-PR 工作流。教案中强调:对抗性审计的终点不是发现问题,而是把发现转成可复现 issue、可审查 PR、可回归测试和可采信 evidence。
 
-当前主输入是用户导出的真实 Zotero CSV:
+主输入已切换为 Zotero key 读入（Zotero 7 Local API）：
 
 ```text
-我的文库.csv
+build --local [--library-id 0] [--library-type user|group] [--collection <key>] [--limit N] --out <dir>
 ```
 
-不要修改这个文件。它是 baseline / gold-ish sample, 用来证明 pipeline 不会把 Zotero 导出的正确数据读坏。
+原真实 Zotero CSV `我的文库.csv` 已封存为 `archives/我的文库.csv`（冻结基线，内容零改动）。不再维护 CSV 数据；该文件仅作归档回归证据（`tests/test_real_csv_contract.py` 指向 `archives/我的文库.csv`，证明 pipeline 不会把 Zotero 导出的正确数据读坏）。
 
 ## 1. 先读哪些文档
 
@@ -178,6 +228,7 @@ Zotero Local API 仍只读；Zotero Web API 写入（create 新建或按 Key 更
 - Zotero sync CLI:从 `records.normalized.json` 生成 `zotero.write_plan.json`;默认 dry-run,真实写入必须 `--sync-zotero --confirm-write`。
 - Zotero 写回 CLI(`--update`):按 `fact.zotero_key` 批量 `PATCH /items` 更新同一条目(不新建重复项);只写回 deterministic 增强字段(derived DOI、normalized ISSN)与整理 tags(tags 需 `--confirm-tags`);suggestion(arxiv_id、DOI→url、主题猜测)一律不写回。
 - 回滚保护:写回前批量 GET 当前条目,把修改字段原值 + version 原子写入 `zotero.rollback.json`(write-ahead;任一 GET 失败整轮零写入);`--rollback <file>` 恢复原值或清除新增字段,同样需 `--confirm-write`。
+- AI 字段增强轨道(`ai_source`):DeepSeek 批量推断主题/标签/AI 关键词/缺失摘要/年份/元数据候选/聚类描述/重要性评级,置信度门禁写回;`--ai-enhance` / `--ai-enhance-reuse` 触发;importance → Obsidian frontmatter + 图谱 colorGroups 着色 + 首页 featured;Zotero 写回带 `ai-generated` / `ai:<field>` 标注走现有双重确认,AI 年份不写 date。
 - Pyzotero 本地只读 adapter：读取 Zotero 7 top-level items、collections、attachments、notes，并单次查询 PDF annotations 后按 `parentItem` 关联。
 - ZotLit 兼容 Obsidian frontmatter、聚合 annotation 概览和 Zotero 证据入口。
 - Zotero Local API → Obsidian 默认 dry-run CLI：`python -m zotero_lit.zotero_obsidian_sync --vault <vault>`。
@@ -190,6 +241,7 @@ Zotero Local API 仍只读；Zotero Web API 写入（create 新建或按 Key 更
 - [src/zotero_lit/validator.py](src/zotero_lit/validator.py): 本地校验。
 - [src/zotero_lit/normalizer.py](src/zotero_lit/normalizer.py): 字段规范化和来源标注。
 - [src/zotero_lit/enhancer.py](src/zotero_lit/enhancer.py): deterministic enhancement。
+- [src/zotero_lit/ai_enhance.py](src/zotero_lit/ai_enhance.py): AI 字段增强轨道（DeepSeek 批量推断 + 置信度门禁 + 聚类描述 + 缓存）。
 - [src/zotero_lit/llm_advisor.py](src/zotero_lit/llm_advisor.py): 本地 LLM advisor stub。
 - [src/zotero_lit/classifier.py](src/zotero_lit/classifier.py): topic → collection 规则分类。
 - [src/zotero_lit/exporters/csl_json.py](src/zotero_lit/exporters/csl_json.py): CSL JSON 导出。
@@ -234,13 +286,19 @@ conda run -n zotero-lit python -m pytest
 最新已知测试结果:
 
 ```text
-128 passed
+196 passed
 ```
 
-真实 CSV 构建已通过:
+key 读入全流水线已通过（需 Zotero 7 运行）:
 
 ```bash
-conda run -n zotero-lit python -m zotero_lit.build 我的文库.csv --out dist_real
+conda run -n zotero-lit python -m zotero_lit.build --local --out dist_real_local [--ai-enhance|--ai-enhance-reuse]
+```
+
+归档 CSV 回归基线也已通过:
+
+```bash
+conda run -n zotero-lit python -m zotero_lit.build archives/我的文库.csv --out dist_archived_regression
 ```
 
 真实 CSV 摘要:
@@ -398,7 +456,7 @@ fact / management / warnings / field_sources / decisions / ai_suggestions
 
 禁区:
 
-- 不要修改 `我的文库.csv` 原始文件。
+- 不要修改 `archives/我的文库.csv`（冻结基线，仅回归测试用；主工作流走 key 读入/写入）。
 - 真实模型只允许走 D030 的单篇、显式 `--run-api`、schema 验证和事实隔离边界。
 - 不要向真实 Zotero library 写入, 除非用户明确要求并通过既有双重确认。
 - 不要让 AI 或程序编造 DOI、摘要、作者、PDF 等事实字段。
@@ -455,18 +513,23 @@ id, date, status, decision, context, rationale, supersedes, overturned_by, histo
 ```text
 请先阅读 AGENTS.md，再按 docs/INDEX.md 的顺序阅读 HANDOFF.md、spec.md、problem.md、memory.md、docs/decisions.jsonl 和当前任务计划。
 
-当前项目是 Zotero → Obsidian 科研知识系统。真实 Zotero CSV `我的文库.csv`
-已能只读构建到 `dist_real/`；阶段 3 已完成 Pyzotero Local API 只读
-adapter、ZotLit frontmatter、annotation 聚合阅读卡片和标题文件名安全迁移。
-阶段 4 已完成单篇 PDF source-check、DeepSeek Flash 全文分析、关键公式与
-图表裁剪的真实验收。测试当前 80 passed。第三讲材料仅作为历史和工程实践资产。
+当前项目是 Zotero → Obsidian 科研知识系统。主输入已切为 key 读入：
+`build --local`（Zotero 7 Local API）跑全流水线产出 `records.normalized.json`，
+Web API `zotero_sync --update` 按 key 写回。原 `我的文库.csv` 已封存为
+`archives/我的文库.csv`（冻结基线，仅回归测试）。阶段 3 已完成 Pyzotero
+Local API 只读 adapter、ZotLit frontmatter、annotation 聚合阅读卡片和标题
+文件名安全迁移。阶段 4 已完成单篇 PDF source-check、DeepSeek Flash 全文分析、
+关键公式与图表裁剪的真实验收。测试当前 196 passed。第三讲材料仅作为历史和
+工程实践资产。
 
-不要修改 `我的文库.csv`。PDF/真实模型仅允许按 D030 对用户显式选择的
-单篇论文执行；默认 source-check，只有 `--run-api` 才调用 DeepSeek
-compatible 端点，只有 `--apply` 才写 Vault。不要真实写入 Zotero,除非用户
-明确要求并使用 `--sync-zotero --confirm-write`。Crossref 只能通过显式
-`--resolve-external` 开关调用,且请求/响应日志必须进入 evidence。不要让
-suggestion、模型分析或 external resolver 覆盖 fact 字段。
+不要修改 `archives/我的文库.csv`（冻结基线）。PDF/真实模型仅允许按 D030 对
+用户显式选择的单篇论文执行；默认 source-check，只有 `--run-api` 才调用
+DeepSeek compatible 端点，只有 `--apply` 才写 Vault。不要真实写入 Zotero,
+除非用户明确要求并使用 `--sync-zotero --confirm-write`（写回 payload 含
+tags 时另需 `--confirm-tags`）。Crossref 只能通过显式 `--resolve-external`
+开关调用,且请求/响应日志必须进入 evidence。不要让 suggestion、模型分析或
+external resolver 覆盖 fact 字段。写回 tags 与库内现有 tags 合并（
+`merge_zotero_tags`），绝不整体替换。
 
 当前已完成 YAML/CSV loader、column mapping report、creator 类型映射、CSV bad cases、deterministic enhancement layer、本地 LLM advisor stub、CSL JSON/evidence/HTML/summary 输出。HTML evidence dashboard 已支持 warning code 筛选、creator 类型展示、CSV mapping 和 row format warnings 展示。External resolver 已有 Crossref DOI 查询骨架,默认关闭,显式 `--resolve-external` 时联网,请求/响应日志进入 evidence。Zotero sync 已支持 dry-run 写入计划和显式确认后的 Web API create item 请求。
 
@@ -477,8 +540,8 @@ suggestion、模型分析或 external resolver 覆盖 fact 字段。
 
 验收标准:
 conda run -n zotero-lit python -m pytest
-conda run -n zotero-lit python -m zotero_lit.build examples/good/zotero-export-sample.csv --out dist_csv
-conda run -n zotero-lit python -m zotero_lit.build 我的文库.csv --out dist_real
+conda run -n zotero-lit python -m zotero_lit.build --local --out dist_real_local   # key 读入全流水线（需 Zotero 运行）
+conda run -n zotero-lit python -m zotero_lit.build archives/我的文库.csv --out dist_archived_regression  # 归档基线回归
 
 完成后同步更新 HANDOFF.md、docs/INDEX.md、memory.md、docs/decisions.jsonl 和必要的 spec.md。
 ```

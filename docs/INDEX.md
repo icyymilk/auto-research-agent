@@ -1,42 +1,50 @@
 # 文档索引
 
-日期: 2026-08-02
+日期: 2026-08-15
 
 ## 推荐阅读顺序
 
-1. [Agent 项目工作规约](../AGENTS.md)
-2. [主会话交接文档](../HANDOFF.md)
-3. [目标 Spec](../spec.md)
-4. [项目问题定义](../problem.md)
-5. [项目记忆与决策索引](../memory.md)
-6. [决策 JSONL 日志](decisions.jsonl)
-7. [Mac 本地开发环境说明](mac-dev-environment.md)
-8. [当前 annotation 索引修复计划](plans/2026-08-02-zotero-annotation-index-fix.md)
-9. [较大规模真实 Vault 验收计划](plans/2026-08-02-large-zotero-vault-acceptance.md)
-10. [较大规模真实 Vault 验收报告](reports/2026-08-02-large-zotero-vault-acceptance.md)
-11. [两级科研文献笔记设计](plans/2026-08-02-two-tier-paper-notes-design.md)
-12. [两级科研文献笔记实施计划](plans/2026-08-02-two-tier-paper-notes-implementation.md)
-13. [Paper Analyze 模板与格式修正](plans/2026-08-02-paper-analyze-template-fidelity.md)
-14. [论文标题文件名与安全迁移设计](plans/2026-08-02-title-based-paper-filenames-design.md)
-15. [Pyzotero / ZotLit 阶段 3 实施计划](plans/2026-08-02-pyzotero-zotlit-phase-3.md)
-16. [首次真实 Zotero 端到端验收](reports/2026-08-02-zotero-e2e-acceptance.md)
-17. [开源生态调研](research/2026-08-01-open-source-literature-landscape.md)
-18. [阶段 4 PDF 与 DeepSeek 分析计划](plans/2026-08-02-openai-paper-analysis-phase-4.md)
-19. [阶段 4 DeepSeek Flash 验收](reports/2026-08-02-phase-4-deepseek-acceptance.md)
-20. [系统交互面板 + 沉淀操作系统 Skill 计划](plans/2026-08-07-control-panel-and-zotero-ops-skill.md)
-21. [zotero-ops Skill](../.claude/skills/zotero-ops/SKILL.md) — `/zotero-ops` 操作系统的命令配方、配置 schema 与禁区
+1. [项目进度展示](../docs/项目进度展示.html) — 面向展示的进度总览（HTML，浏览器直接打开）
+2. [Agent 项目工作规约](../AGENTS.md)
+3. [主会话交接文档](../HANDOFF.md)
+4. [目标 Spec](../spec.md)
+5. [项目问题定义](../problem.md)
+6. [项目记忆与决策索引](../memory.md)
+7. [决策 JSONL 日志](decisions.jsonl)
+8. [Mac 本地开发环境说明](mac-dev-environment.md)
+9. [当前 annotation 索引修复计划](plans/2026-08-02-zotero-annotation-index-fix.md)
+10. [较大规模真实 Vault 验收计划](plans/2026-08-02-large-zotero-vault-acceptance.md)
+11. [较大规模真实 Vault 验收报告](reports/2026-08-02-large-zotero-vault-acceptance.md)
+12. [两级科研文献笔记设计](plans/2026-08-02-two-tier-paper-notes-design.md)
+13. [两级科研文献笔记实施计划](plans/2026-08-02-two-tier-paper-notes-implementation.md)
+14. [Paper Analyze 模板与格式修正](plans/2026-08-02-paper-analyze-template-fidelity.md)
+15. [论文标题文件名与安全迁移设计](plans/2026-08-02-title-based-paper-filenames-design.md)
+16. [Pyzotero / ZotLit 阶段 3 实施计划](plans/2026-08-02-pyzotero-zotlit-phase-3.md)
+17. [首次真实 Zotero 端到端验收](reports/2026-08-02-zotero-e2e-acceptance.md)
+18. [开源生态调研](research/2026-08-01-open-source-literature-landscape.md)
+19. [阶段 4 PDF 与 DeepSeek 分析计划](plans/2026-08-02-openai-paper-analysis-phase-4.md)
+20. [阶段 4 DeepSeek Flash 验收](reports/2026-08-02-phase-4-deepseek-acceptance.md)
+21. [系统交互面板 + 沉淀操作系统 Skill 计划](plans/2026-08-07-control-panel-and-zotero-ops-skill.md)
+22. [zotero-ops Skill](../.claude/skills/zotero-ops/SKILL.md) — `/zotero-ops` 操作系统的命令配方、配置 schema 与禁区
+23. [AI 字段增强计划](plans/2026-08-14-ai-field-enhancement.md) — DeepSeek 批量推断 + 置信度写回 + 图谱重要性着色
+24. [封存 CSV 主工作流切 key 计划](plans/2026-08-14-csv-archive-key-workflow.md) — 我的文库.csv 封存 archives/，build --local 走 Zotero Local API，tags 写回合并
+25. [AI 科研操作系统架构与既有实践调研](research/2026-08-14-ai-research-operating-system-landscape.md) — 从论文发现、证据综合、知识图谱、Idea、实验到写作的整体蓝图，以及 Semantic Scholar、ASReview、Elicit、ORKG、PaperQA2、STORM、ResearchAgent、AI Scientist 等实践解剖
+26. [LangGraph 科研总编排与 Research Cockpit 设计](plans/2026-08-15-langgraph-research-cockpit-design.md) — 历史架构设计；实现现已抽离为独立 ResearchOrchestrator
+27. [Research Cockpit MVP 实施计划](plans/2026-08-15-research-cockpit-mvp-implementation.md) — 历史纵向切片计划；代码已抽离
+28. [Research Cockpit MVP 验收报告](reports/2026-08-15-research-cockpit-mvp-acceptance.md) — 抽离前的恢复、审批和零真实写入证据
 
 ## 项目定义类文档
 
 | 文档 | 作用 | 状态 |
 |---|---|---|
+| [README.md](../README.md) | 项目入口：简介、核心原则、阶段进展、快速开始、命令、配置与路线图 | 已扩充 |
 | [AGENTS.md](../AGENTS.md) | 规定基于外部项目文档开工、实施、验收和完工回写的强制流程 | 最新 |
 | [problem.md](../problem.md) | 定义为什么做这个项目、解决什么用户问题和教学问题 | 已确认 |
 | [spec.md](../spec.md) | 定义输入、输出、字段映射、模块和验收标准 | 已确认 |
 | [HANDOFF.md](../HANDOFF.md) | 给主会话接手的当前状态、约束和下一步 | 最新 |
 | [memory.md](../memory.md) | 历史记忆和决策索引, 不重复完整交接状态 | 已重构 |
 | [docs/decisions.jsonl](decisions.jsonl) | 逐条记录决策状态、历史、是否被推翻 | 最新 |
-| [项目汇报.md](../项目汇报.md) | 面向汇报的项目目标、系统流程、实现进展、验证结果和路线图 | 已新增 |
+| [项目进度展示.html](项目进度展示.html) | 面向展示的项目目标、系统流程、分阶段进展、关键证据、运行方式与路线图（浏览器直接打开） | 已新增 |
 | [CHANGELOG.md](../CHANGELOG.md) | 稳定版本和未发布变更记录 | 已新增 |
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | main、feat/*、验证和发布规范 | 已新增 |
 
@@ -60,7 +68,13 @@
 | [docs/plans/2026-08-02-openai-paper-analysis-phase-4.md](plans/2026-08-02-openai-paper-analysis-phase-4.md) | 单篇 PDF 证据、DeepSeek compatible JSON 分析与双门禁 | 已实施 |
 | [docs/reports/2026-08-02-phase-4-deepseek-acceptance.md](reports/2026-08-02-phase-4-deepseek-acceptance.md) | frontmatter 迁移、两篇真实 PDF、Flash 用量成本与 Level 2 验收 | 已通过，2026-08-03 补充 |
 | [docs/plans/2026-08-07-control-panel-and-zotero-ops-skill.md](plans/2026-08-07-control-panel-and-zotero-ops-skill.md) | Flask 交互面板、关键词词表/增强策略配置数据化、沉淀 zotero-ops skill | 已实施 |
+| [docs/plans/2026-08-14-ai-field-enhancement.md](plans/2026-08-14-ai-field-enhancement.md) | AI 字段增强轨道：DeepSeek 批量推断、置信度门禁、图谱重要性着色、Zotero 写回 ai-generated 标注 | 已实施 |
+| [docs/plans/2026-08-14-csv-archive-key-workflow.md](plans/2026-08-14-csv-archive-key-workflow.md) | 封存 CSV、build --local 走 Zotero Local API key 读入、tags 写回合并、面板默认源切 Local API | 已实施 |
+| [docs/plans/2026-08-15-langgraph-research-cockpit-design.md](plans/2026-08-15-langgraph-research-cockpit-design.md) | LangGraph 总编排、Pydantic 契约、人工审批与长任务恢复设计 | 历史；实现已抽离 |
+| [docs/plans/2026-08-15-research-cockpit-mvp-implementation.md](plans/2026-08-15-research-cockpit-mvp-implementation.md) | Research Cockpit MVP 纵向切片实施计划 | 历史；代码已抽离 |
+| [docs/reports/2026-08-15-research-cockpit-mvp-acceptance.md](reports/2026-08-15-research-cockpit-mvp-acceptance.md) | 抽离前 LangGraph/SQLite 重启恢复、审批、API、前端和零真实写入验收 | 历史证据 |
 | [docs/research/2026-08-01-open-source-literature-landscape.md](research/2026-08-01-open-source-literature-landscape.md) | GitHub 开源生态、复用和许可证策略 | 已完成 |
+| [docs/research/2026-08-14-ai-research-operating-system-landscape.md](research/2026-08-14-ai-research-operating-system-landscape.md) | AI 科研操作系统全链路蓝图、既有优秀实践、开源采用判断与分阶段路线 | 已完成调研，尚未转为实施 Spec |
 
 ## 讲义与教学材料
 
@@ -84,18 +98,19 @@
 | [src/zotero_lit/normalizer.py](../src/zotero_lit/normalizer.py) | DOI、作者、Zotero 字段规范化 | 已创建 |
 | [src/zotero_lit/enhancer.py](../src/zotero_lit/enhancer.py) | 本地 deterministic enhancement: DOI/URL/ISSN/年份/重复 DOI 检查 | 已创建 |
 | [src/zotero_lit/llm_advisor.py](../src/zotero_lit/llm_advisor.py) | 本地 LLM advisor stub, 只写入 `ai_suggestions` | 已创建 |
+| [src/zotero_lit/ai_enhance.py](../src/zotero_lit/ai_enhance.py) | AI 字段增强轨道:DeepSeek 批量推断、置信度门禁、聚类描述、缓存 | 已新增 |
 | [src/zotero_lit/classifier.py](../src/zotero_lit/classifier.py) | 规则主题分类 | 已创建 |
 | [src/zotero_lit/build.py](../src/zotero_lit/build.py) | 本地 CLI pipeline 入口 | 已创建 |
 | [src/zotero_lit/render_html.py](../src/zotero_lit/render_html.py) | HTML evidence dashboard, 支持 warning 筛选、creator 类型、CSV mapping 展示 | 已增强 |
 | [src/zotero_lit/resolver.py](../src/zotero_lit/resolver.py) | External resolver, 支持显式 Crossref DOI 查询和 request/response 日志 | 已新增 |
 | [src/zotero_lit/exporters/zotero_api.py](../src/zotero_lit/exporters/zotero_api.py) | Zotero Web API item payload 映射 | 已新增 |
 | [src/zotero_lit/zotero_sync.py](../src/zotero_lit/zotero_sync.py) | Zotero sync dry-run/write + 按 Key 更新写回 + 回滚 CLI | 已新增 |
-| [src/zotero_lit/obsidian/exporter.py](../src/zotero_lit/obsidian/exporter.py) | Obsidian Markdown、主题 MOC、关键词子核、去重与关系图谱分层导出；每主题 Canvas | 已新增 |
+| [src/zotero_lit/obsidian/exporter.py](../src/zotero_lit/obsidian/exporter.py) | Obsidian Markdown、主题 MOC、关键词子核、去重与关系图谱分层导出；build_graph_color_groups() 图谱配色（canvas 已废弃） | 已新增 |
 | [src/zotero_lit/obsidian/sync.py](../src/zotero_lit/obsidian/sync.py) | manifest、同步规划、人工区合并、冲突与原子写入 | 已新增 |
 | [src/zotero_lit/obsidian_sync.py](../src/zotero_lit/obsidian_sync.py) | 默认 dry-run 的 Obsidian 同步 CLI | 已新增 |
 | [src/zotero_lit/zotero_local.py](../src/zotero_lit/zotero_local.py) | Pyzotero 只读本地 API adapter、附件/笔记/annotations 映射 | 已新增 |
 | [src/zotero_lit/zotero_obsidian_sync.py](../src/zotero_lit/zotero_obsidian_sync.py) | Zotero 7 Local API → Obsidian 默认 dry-run CLI | 已新增 |
-| [src/zotero_lit/panel.py](../src/zotero_lit/panel.py) | Flask 交互面板（配置/预览/build/sync/summary API），console script `zotero-lit-panel` | 已新增 |
+| [src/zotero_lit/panel.py](../src/zotero_lit/panel.py) | Flask 交互面板（配置四 tab 含 AI 增强/预览/build/sync/ai-enhance/summary API），console script `zotero-lit-panel` | 已新增 |
 | [src/zotero_lit/panel_html.py](../src/zotero_lit/panel_html.py) | 面板单页前端（HTML+CSS+JS 字符串） | 已新增 |
 | [.claude/skills/zotero-ops/SKILL.md](../.claude/skills/zotero-ops/SKILL.md) | Claude Code 操作系统 skill（`/zotero-ops`）：命令配方、配置 schema、标准工作流、禁区 | 已新增 |
 | [examples/good/minimal.yaml](../examples/good/minimal.yaml) | 成功样例输入 | 已创建 |
@@ -127,7 +142,9 @@
 
 ```bash
 conda run -n zotero-lit python -m pytest
-conda run -n zotero-lit python -m zotero_lit.build 我的文库.csv --out dist_real
+conda run -n zotero-lit python -m zotero_lit.build --local --out dist_real  # key 读入全流水线（需 Zotero 运行）
+conda run -n zotero-lit python -m zotero_lit.build --local --out dist_real_ai --ai-enhance-reuse  # AI 增强（读缓存零 API）
+conda run -n zotero-lit python -m zotero_lit.build archives/我的文库.csv --out dist_archived_regression  # 归档回归
 conda run -n zotero-lit python -m zotero_lit.panel  # 交互面板 http://127.0.0.1:8787
 ```
 
@@ -144,7 +161,7 @@ dist_real/
     00 首页/
     10 文献/
     20 主题/
-    90 地图/
+    30 关键词/
 ```
 
 并且满足:
@@ -163,8 +180,10 @@ dist_real/
 - 小规模联网测试已验证 Crossref 成功候选和 Crossref 404 响应日志;arXiv DOI 需要后续 fallback resolver。
 - Zotero sync 默认 dry-run 生成写入计划;真实写入必须 `--sync-zotero --confirm-write`。
 - Zotero 写回（`--update`）按 zotero_key 批量 PATCH 更新同一条目（不新建重复项），只写回增强字段 + 整理 tags；写回前落盘 `zotero.rollback.json`，`--rollback` 恢复。
+- AI 字段增强（D036）默认关闭；`--ai-enhance` 付费调用 DeepSeek、`--ai-enhance-reuse` 读缓存零 API；AI 推断只补缺不覆盖事实，AI 摘要/元数据候选不写 fact，importance 驱动 Obsidian 图谱节点着色；写回 Zotero 带 `ai-generated` / `ai:<field>` 标注并走现有双重确认，AI 年份不写 date。
+- 主工作流切 key（D037）：`build --local` 走 Zotero 7 Local API 读入跑全流水线产出 `records.normalized.json`，Web API `zotero_sync --update` 按 `zotero_key` 写回；tags 写回与库内现有 tags 合并（`merge_zotero_tags`）绝不整体替换；`我的文库.csv` 封存 `archives/` 仅回归。
 - Obsidian exporter 只使用可信事实和已确认主题，生成内容具有确定性。
-- Canvas 文件节点全部引用真实存在的 Vault 文件。
+- Obsidian 关系图谱配色（D042）：build_graph_color_groups() 生成分层 + importance 的 colorGroups，apply 时合并写 `.obsidian/graph.json`（query 顺序即匹配优先级，用户分组保留在后），并删除 manifest 追踪过的废弃 `90 地图/*.canvas`。
 - 真实 Vault 默认 dry-run；manifest 管理增量更新，conflict 零写入，stale 不删除。
 - Zotero 7 Local API 只读接入；manual tags 可进入主题图，automatic tags 不进入。
 - ZotLit 常用 frontmatter 与 PDF annotations 可确定性生成，human 区更新时保留。
