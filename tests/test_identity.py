@@ -104,6 +104,29 @@ def test_same_title_different_author_not_merged() -> None:
     assert resolution.matched_zotero_key is None
 
 
+def test_doi_conflict_prevents_merge() -> None:
+    records = [_zotero_record("KEY5", title="Attention Is All You Need", doi="10.2/attn")]
+    candidate = _candidate(
+        "c1",
+        title="Attention Is All You Need",
+        doi="10.9999/other",
+        creators=[{"family": "Vaswani", "given": "A"}],
+    )
+    resolution = resolve_candidates([candidate], records)[0]
+    assert resolution.library_status == "ambiguous"
+    assert resolution.conflicts[0]["type"] == "doi_conflict"
+    assert resolution.matched_zotero_key is None
+
+
+def test_missing_doi_still_allows_title_merge() -> None:
+    records = [_zotero_record("KEY6", title="Fill Me", doi=None, family="Vaswani")]
+    candidate = _candidate("c1", title="Fill Me", doi="10.3/fill", creators=[{"family": "Vaswani", "given": "A"}])
+    resolution = resolve_candidates([candidate], records)[0]
+    assert resolution.library_status == "in_library"
+    assert resolution.matched_zotero_key == "KEY6"
+    assert resolution.evidence[0]["signal"] == "title_first_author"
+
+
 def test_merged_source_ids_from_arxiv_url() -> None:
     records = [_zotero_record("KEYX", title="Paper X", doi="10.1234/x", family="Doe")]
     candidate = _candidate(

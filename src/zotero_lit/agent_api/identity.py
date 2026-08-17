@@ -175,7 +175,38 @@ def resolve_one(
             if (family and _first_author_family(record) == family)
             or (doi and normalize_doi(record.fact.get("doi")) == doi)
         ]
-        if len(strong) == 1:
+        doi_conflicts: list[Any] = []
+        if doi:
+            # 候选带 DOI 且与库内记录 DOI 不一致 → DOI 冲突。自动合并会把库内
+            # 真实 DOI 覆盖成候选值，也可能 create 出重复条目；禁止自动合并，
+            # 标记 ambiguous，让上层按 conflict 处理。
+            doi_conflicts = [
+                record
+                for record in strong
+                if normalize_doi(record.fact.get("doi")) not in (None, doi)
+            ]
+        if doi_conflicts:
+            status = "ambiguous"
+            conflicts.append(
+                {
+                    "type": "doi_conflict",
+                    "candidate_doi": doi,
+                    "title": candidate.title,
+                    "library_keys": [
+                        str(record.fact.get("zotero_key") or record.id)
+                        for record in doi_conflicts
+                    ],
+                }
+            )
+            evidence.append(
+                {
+                    "signal": "title_first_author",
+                    "matched_by": "none",
+                    "count": len(doi_conflicts),
+                    "detail": "title + first author match but DOI differs; not auto-merged",
+                }
+            )
+        elif len(strong) == 1:
             record = strong[0]
             matched_key = str(record.fact.get("zotero_key") or "")
             status = "in_library"

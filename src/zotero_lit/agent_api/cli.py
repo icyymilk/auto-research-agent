@@ -36,6 +36,37 @@ def _render(envelope: OperationEnvelope) -> str:
     return json.dumps(envelope.model_dump(mode="json", exclude_none=True), ensure_ascii=False, indent=2)
 
 
+def _norm_library_type(value: str | None) -> str:
+    """把 user/user-library 与 group/group-library 等别名归一到单一值用于目标比较。"""
+    normalized = (value or "").strip().lower()
+    if normalized in ("group", "groups", "group-library"):
+        return "group"
+    if normalized in ("user", "users", "user-library"):
+        return "user"
+    return normalized
+
+
+def _check_plan_target(args: argparse.Namespace, plan: PromotionPlan, *, operation: str) -> None:
+    """promotion apply/verify 的库目标必须与 plan.target 一致，禁止覆盖写目标。
+
+    审批 hash 绑定的是 plan.target 的 Diff；若允许 CLI 覆盖实际写入库，会出现
+    "审批 A 库的 Diff 却写入 B 库"的目标篡改，故目标不一致直接拒绝。
+    """
+    requested_id = str(args.library_id or plan.target.library_id)
+    requested_type = args.library_type or plan.target.library_type
+    if requested_id != str(plan.target.library_id) or _norm_library_type(requested_type) != _norm_library_type(
+        plan.target.library_type
+    ):
+        raise_typed(
+            ErrorCode.INPUT_VALIDATION_ERROR,
+            f"{operation} library target must match the plan target",
+            context={
+                "requested": f"zotero:{requested_type}/{requested_id}",
+                "plan_target": f"zotero:{plan.target.library_type}/{plan.target.library_id}",
+            },
+        )
+
+
 def _cmd_capabilities(args: argparse.Namespace) -> tuple[OperationEnvelope, int]:
     report = build_capabilities()
     envelope = envelope_succeeded(
@@ -151,6 +182,7 @@ def _cmd_promotion_apply(args: argparse.Namespace) -> tuple[OperationEnvelope, i
         plan = PromotionPlan(**json.loads(Path(args.plan).read_text(encoding="utf-8")))
     except (OSError, ValueError) as error:
         raise_typed(ErrorCode.INPUT_VALIDATION_ERROR, "cannot read promotion plan", context={"detail": str(error)})
+    _check_plan_target(args, plan, operation="promotion.apply")
     has_writes = any(item.action in ("create", "update") for item in plan.items)
     api_key = args.api_key or os.environ.get("ZOTERO_API_KEY")
     if has_writes and not api_key:
@@ -159,7 +191,7 @@ def _cmd_promotion_apply(args: argparse.Namespace) -> tuple[OperationEnvelope, i
             "promotion.apply needs ZOTERO_API_KEY (--api-key or env) for create/update actions",
         )
     client = ZoteroSyncClient(
-        library_id=args.library_id or plan.target.library_id,
+        library_id=plan.target.library_id,
         library_type=plan.target.library_type,
         api_key=api_key or "",
     ) if api_key else None
@@ -193,11 +225,8 @@ def _cmd_promotion_verify(args: argparse.Namespace) -> tuple[OperationEnvelope, 
         plan = PromotionPlan(**json.loads(Path(args.plan).read_text(encoding="utf-8")))
     except (OSError, ValueError) as error:
         raise_typed(ErrorCode.INPUT_VALIDATION_ERROR, "cannot read promotion plan", context={"detail": str(error)})
-    summary = promotion_verify(
-        plan,
-        library_id=args.library_id or plan.target.library_id,
-        library_type=args.library_type or plan.target.library_type,
-    )
+    _check_plan_target(args, plan, operation="promotion.verify")
+    summary = promotion_verify(plan)
     envelope = envelope_succeeded(
         operation="promotion.verify",
         result=summary,

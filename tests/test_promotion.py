@@ -117,6 +117,27 @@ def test_preview_creates_create_skip_conflict() -> None:
     assert any(w.code == "identity_ambiguous" for w in plan.warnings)
 
 
+def test_preview_doi_conflict_is_conflict_not_update() -> None:
+    records = [_record("KEYC", title="Conflict Paper", doi="10.30/library", family="Lee", venue="V")]
+    candidates = [
+        _candidate("c1", title="Conflict Paper", doi="10.31/candidate", creators=[{"family": "Lee", "given": "M"}])
+    ]
+    plan = promotion_preview(candidates, records=records)
+    item = plan.items[0]
+    assert item.action == "conflict"
+    assert item.zotero_diff.action == "conflict"
+    assert any(w.code == "identity_ambiguous" for w in plan.warnings)
+
+
+def test_preview_zotero_key_match_doi_conflict_is_conflict() -> None:
+    records = [_record("KEYD", title="Keyed Paper", doi="10.32/library")]
+    candidates = [_candidate("c1", zotero_key="KEYD", title="Keyed Paper", doi="10.33/candidate")]
+    plan = promotion_preview(candidates, records=records)
+    item = plan.items[0]
+    assert item.action == "conflict"
+    assert item.zotero_diff.reason.startswith("DOI differs")
+
+
 def test_preview_update_when_field_differs() -> None:
     records = [_record("KEYU", title="Update Paper", doi="10.7/u", venue="Old Venue", family="Lee")]
     candidates = [
@@ -242,6 +263,103 @@ def test_reapplying_old_plan_after_create_is_stale() -> None:
     assert exc.value.code == ErrorCode.STALE_APPROVAL
 
 
+class MismatchTargetClient:
+    library_id = "9999999"
+    library_type = "group"
+
+    def create_items(self, items):
+        return {"response": {"body": {"successful": {}, "failed": {}}}}
+
+
+class PatchFailClient:
+    library_id = "0"
+    library_type = "user"
+
+    def get_items(self, keys):
+        return {"response": {"body": [{"key": "KEYU", "version": 1, "DOI": None, "publicationTitle": "Old"}]}}
+
+    def update_items(self, payloads):
+        return {
+            "mode": "per_item_patch",
+            "count": 1,
+            "results": [
+                {
+                    "request": {"url": "https://api.zotero.org/users/0/items/KEYU"},
+                    "response": {"status_code": 412, "body_preview": None},
+                    "error": {"type": "HTTPError", "message": "version conflict"},
+                }
+            ],
+        }
+
+
+def test_apply_update_failure_raises() -> None:
+    records = [_record("KEYU", title="Upd Fail", doi=None, venue="Old")]
+    candidates = [_candidate("c1", zotero_key="KEYU", title="Upd Fail", doi="10.34/new", venue="New")]
+    plan = promotion_preview(candidates, records=records)
+    assert plan.items[0].action == "update"
+    with pytest.raises(AgentError) as exc:
+        promotion_apply(
+            plan,
+            approved_artifact_hash=plan.artifact_hash,
+            idempotency_key="uf-1",
+            zotero_client=PatchFailClient(),
+            records=records,
+        )
+    assert exc.value.code == ErrorCode.WRITE_VERIFICATION_FAILED
+    assert to_typed_error(exc.value).side_effects_may_have_occurred is True
+
+
+def test_apply_rejects_client_target_mismatch() -> None:
+    candidates = [_candidate("c1", title="Mismatch Paper", doi="10.26/mm")]
+    plan = promotion_preview(candidates, records=[])
+    with pytest.raises(AgentError) as exc:
+        promotion_apply(
+            plan,
+            approved_artifact_hash=plan.artifact_hash,
+            idempotency_key="mm-1",
+            zotero_client=MismatchTargetClient(),
+            records=[],
+        )
+    assert exc.value.code == ErrorCode.INPUT_VALIDATION_ERROR
+    assert "plan target" in exc.value.message
+
+
+def test_cli_promotion_apply_rejects_mismatched_target(capsys, monkeypatch, tmp_path) -> None:
+    records = [_record("KEY1", title="Existing", doi="10.27/existing", family="Lee")]
+    monkeypatch.setattr("zotero_lit.agent_api.promotion._load_library", lambda **kw: records)
+    candidates = [_candidate("c1", title="Existing", doi="10.27/existing", creators=[{"family": "Lee", "given": "M"}])]
+    plan = promotion_preview(candidates, records=records)
+    plan_file = tmp_path / "plan.json"
+    plan_file.write_text(plan.model_dump_json(indent=2), encoding="utf-8")
+    assert main(
+        [
+            "promotion", "apply",
+            "--plan", str(plan_file),
+            "--approved-hash", plan.artifact_hash,
+            "--idempotency-key", "cli-mm-1",
+            "--library-id", "9999999",
+            "--library-type", "group",
+        ]
+    ) == 4
+    env = json.loads(capsys.readouterr().out)
+    assert env["status"] == "failed"
+    assert env["errors"][0]["code"] == "INPUT_VALIDATION_ERROR"
+
+
+def test_cli_promotion_verify_rejects_mismatched_target(capsys, monkeypatch, tmp_path) -> None:
+    candidates = [_candidate("c1", title="Verify MM", doi="10.28/vmm")]
+    plan = promotion_preview(candidates, records=[])
+    plan_file = tmp_path / "plan.json"
+    plan_file.write_text(plan.model_dump_json(indent=2), encoding="utf-8")
+    monkeypatch.setattr("zotero_lit.agent_api.promotion._load_library", lambda **kw: [])
+    assert main(
+        ["promotion", "verify", "--plan", str(plan_file), "--library-id", "9999999", "--library-type", "group"]
+    ) == 4
+    env = json.loads(capsys.readouterr().out)
+    assert env["status"] == "failed"
+    assert env["errors"][0]["code"] == "INPUT_VALIDATION_ERROR"
+
+
 def test_verify_success() -> None:
     candidates = [_candidate("c1", title="Verify Paper", doi="10.13/verify")]
     plan = promotion_preview(candidates, records=[])
@@ -250,6 +368,31 @@ def test_verify_success() -> None:
     assert result["verified"] is True
     assert result["checked"] == 1
     assert result["failures"] == []
+
+
+def test_verify_update_checks_field_values_success() -> None:
+    records_before = [_record("KEYU", title="Verify Upd", doi="10.40/u", venue="Old")]
+    candidates = [_candidate("c1", zotero_key="KEYU", title="Verify Upd", doi="10.40/u", venue="New")]
+    plan = promotion_preview(candidates, records=records_before)
+    assert plan.items[0].action == "update"
+    records_after = [_record("KEYU", title="Verify Upd", doi="10.40/u", venue="New")]
+    result = promotion_verify(plan, records=records_after)
+    assert result["verified"] is True
+    assert result["checked"] == 1
+
+
+def test_verify_update_detects_unwritten_field() -> None:
+    records_before = [_record("KEYU", title="Verify Upd", doi="10.40/u", venue="Old")]
+    candidates = [_candidate("c1", zotero_key="KEYU", title="Verify Upd", doi="10.40/u", venue="New")]
+    plan = promotion_preview(candidates, records=records_before)
+    records_after = [_record("KEYU", title="Verify Upd", doi="10.40/u", venue="Old")]
+    with pytest.raises(AgentError) as exc:
+        promotion_verify(plan, records=records_after)
+    assert exc.value.code == ErrorCode.WRITE_VERIFICATION_FAILED
+    context = exc.value.context["failures"]
+    assert context[0]["field"] == "publicationTitle"
+    assert context[0]["expected"] == "New"
+    assert context[0]["actual"] == "Old"
 
 
 def test_verify_failure_raises() -> None:

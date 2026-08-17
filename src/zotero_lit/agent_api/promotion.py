@@ -20,6 +20,7 @@ from ..model import NormalizedRecord
 from ..normalizer import normalize_doi
 from ..obsidian.exporter import PAPERS_DIR, _safe_paper_filename
 from ..zotero_local import LocalZoteroError
+from ..zotero_sync import _write_failures
 from .contracts import (
     AgentWarning,
     CandidatePaper,
@@ -36,6 +37,35 @@ from .library import load_normalized_records
 from .receipts import build_receipt
 
 _CREATOR_TYPES = ("author", "editor", "translator", "seriesEditor", "bookAuthor", "contributor")
+
+
+def _web_library_type(value: str | None) -> str:
+    """把 user/user-library 与 group/group-library 等别名归一到 Zotero Web API 库路径段。"""
+    normalized = (value or "").strip().lower()
+    if normalized in ("group", "groups", "group-library"):
+        return "groups"
+    if normalized in ("user", "users", "user-library"):
+        return "users"
+    return normalized
+
+
+def _check_client_target(plan: PromotionPlan, client: Any) -> None:
+    """防御性检查：传入的写客户端必须与 plan.target 指向同一库，禁止审批 A 库写 B 库。"""
+    client_id = getattr(client, "library_id", None)
+    client_type = getattr(client, "library_type", None)
+    if client_id is None or client_type is None:
+        return
+    if str(client_id) != str(plan.target.library_id) or _web_library_type(str(client_type)) != _web_library_type(
+        plan.target.library_type
+    ):
+        raise_typed(
+            ErrorCode.INPUT_VALIDATION_ERROR,
+            "promotion.apply write target must match plan target",
+            context={
+                "client_target": f"zotero:{client_type}/{client_id}",
+                "plan_target": f"zotero:{plan.target.library_type}/{plan.target.library_id}",
+            },
+        )
 
 
 def load_candidates(path: str | Path) -> list[CandidatePaper]:
@@ -112,6 +142,25 @@ def _candidate_delta(candidate: CandidatePaper, record: NormalizedRecord) -> lis
     return fields
 
 
+_ZOTERO_FIELD_TO_FACT = {"DOI": "doi", "publicationTitle": "publication_title"}
+
+
+def _field_expected(candidate: CandidatePaper, zotero_field: str) -> Any:
+    if zotero_field == "DOI":
+        return normalize_doi(candidate.doi)
+    if zotero_field == "publicationTitle":
+        return str(candidate.venue or "")
+    return None
+
+
+def _field_actual(record: NormalizedRecord, zotero_field: str) -> Any:
+    if zotero_field == "DOI":
+        return normalize_doi(record.fact.get("doi"))
+    if zotero_field == "publicationTitle":
+        return str(record.fact.get("publication_title") or "")
+    return None
+
+
 def _note_path(candidate: CandidatePaper) -> str:
     stem = _safe_paper_filename(candidate.title or candidate.candidate_id)
     return f"{PAPERS_DIR}/{stem}.md"
@@ -139,6 +188,26 @@ def _plan_item(
             (r for r in library_records if str(r.fact.get("zotero_key") or "") == resolution.matched_zotero_key),
             None,
         )
+        if record is not None:
+            candidate_doi = normalize_doi(candidate.doi)
+            record_doi = normalize_doi(record.fact.get("doi"))
+            if candidate_doi and record_doi and candidate_doi != record_doi:
+                # 防御性门禁：候选与库内记录 DOI 不一致（如 zotero_key 命中但 DOI
+                # 不同），拒绝把库内真实 DOI 覆盖成候选值，标 conflict。
+                return PromotionItem(
+                    candidate_id=candidate.candidate_id,
+                    canonical_id=resolution.canonical_id,
+                    action="conflict",
+                    library_status="in_library",
+                    matched_zotero_key=resolution.matched_zotero_key,
+                    zotero_diff=ZoteroDiff(
+                        action="conflict",
+                        zotero_key=resolution.matched_zotero_key,
+                        reason=f"DOI differs from library item ({record_doi} vs {candidate_doi}); refusing to overwrite",
+                    ),
+                    vault_diff=VaultDiff(action="conflict", reason="DOI conflict"),
+                    evidence=resolution.evidence,
+                )
         fields = _candidate_delta(candidate, record) if record is not None else []
         action = "update" if fields else "skip"
         return PromotionItem(
@@ -272,7 +341,14 @@ def _apply_update(candidate: CandidatePaper, key: str, client: Any, *, rollback_
         return
     if rollback_ref:
         _write_update_snapshot(rollback_ref, key, current)
-    client.update_items([payload])
+    result = client.update_items([payload])
+    failures = _write_failures(result)
+    if failures:
+        raise_typed(
+            ErrorCode.WRITE_VERIFICATION_FAILED,
+            "update PATCH did not succeed for matched library item; verify before retrying",
+            context={"key": key, "failures": failures},
+        )
 
 
 def _write_update_snapshot(path: str | Path, key: str, current: dict[str, Any]) -> None:
@@ -304,6 +380,7 @@ def promotion_apply(
     rollback_out: str | Path | None = None,
 ) -> Any:
     """重算 preview（当前库状态）→ 校验审批 hash → 执行 Diff → 返回 receipt。"""
+    _check_client_target(plan, zotero_client)
     current = promotion_preview(
         plan.target.candidates,
         library_id=plan.target.library_id,
@@ -365,7 +442,7 @@ def promotion_verify(
     library_type: str | None = None,
     records: list[NormalizedRecord] | None = None,
 ) -> dict[str, Any]:
-    """重读当前库，逐项核对 create/update 目标是否已按预期身份存在。"""
+    """重读当前库，逐项核对 create/update 目标是否已按预期身份存在，update 再核对字段值。"""
     records = records if records is not None else _load_library(
         library_id=library_id or plan.target.library_id,
         library_type=library_type or plan.target.library_type,
@@ -374,7 +451,7 @@ def promotion_verify(
     resolutions = resolve_candidates(plan.target.candidates, records)
     failures: list[dict[str, Any]] = []
     checked = 0
-    for item, resolution in zip(plan.items, resolutions):
+    for item, candidate, resolution in zip(plan.items, plan.target.candidates, resolutions):
         if item.action not in ("create", "update"):
             continue
         checked += 1
@@ -387,6 +464,40 @@ def promotion_verify(
                     "actual_library_status": resolution.library_status,
                 }
             )
+            continue
+        if item.action == "update":
+            record = next(
+                (
+                    r
+                    for r in records
+                    if str(r.fact.get("zotero_key") or "") == resolution.matched_zotero_key
+                ),
+                None,
+            )
+            if record is None:
+                failures.append(
+                    {
+                        "candidate_id": item.candidate_id,
+                        "expected": "update",
+                        "detail": "matched library item not found in records",
+                    }
+                )
+                continue
+            for field in item.zotero_diff.payload_fields:
+                if field not in _ZOTERO_FIELD_TO_FACT:
+                    continue
+                expected = _field_expected(candidate, field)
+                actual = _field_actual(record, field)
+                if expected != actual:
+                    failures.append(
+                        {
+                            "candidate_id": item.candidate_id,
+                            "matched_zotero_key": resolution.matched_zotero_key,
+                            "field": field,
+                            "expected": expected,
+                            "actual": actual,
+                        }
+                    )
     if failures:
         raise_typed(
             ErrorCode.WRITE_VERIFICATION_FAILED,
