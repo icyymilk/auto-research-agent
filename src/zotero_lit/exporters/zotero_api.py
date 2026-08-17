@@ -117,15 +117,24 @@ def _zotero_tags(
 
 
 def merge_zotero_tags(existing: list[dict], target: list[dict]) -> list[dict]:
-    """按 tag 名 union 合并；existing 在前，target 中不重复的补在后面。"""
+    """按 tag 名 union 合并；existing 在前，target 中不重复的补在后面。
+
+    保留库内现有 tag 的 type（0=automatic / 1=manual）：Zotero 读回的 tags 总带
+    type，若合并时丢弃，目标值与库内值永不等价，每次 update 都重复 PATCH 且剥掉
+    type 元数据。
+    """
     seen: set[str] = set()
-    merged: list[dict[str, str]] = []
+    merged: list[dict[str, Any]] = []
     for tags in (existing, target):
         for tag in tags:
             name = tag.get("tag") if isinstance(tag, dict) else tag
-            if name and str(name) not in seen:
+            if not name or str(name) in seen:
+                continue
+            seen.add(str(name))
+            if isinstance(tag, dict) and "type" in tag:
+                merged.append({"tag": str(name), "type": tag["type"]})
+            else:
                 merged.append({"tag": str(name)})
-                seen.add(str(name))
     return merged
 
 

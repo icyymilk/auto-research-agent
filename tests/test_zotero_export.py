@@ -25,6 +25,20 @@ class FakeZoteroHttpClient:
         return FakeZoteroResponse({"successful": {"0": {"key": "ABCD1234"}}}, status=200)
 
 
+class FakeZoteroPartialFailHttpClient:
+    """create 响应部分成功部分失败，验证失败不再被记为成功。"""
+
+    def __init__(self):
+        self.requests = []
+
+    def open(self, request, timeout):
+        self.requests.append({"method": request.get_method(), "url": request.full_url})
+        return FakeZoteroResponse(
+            {"successful": {"0": {"key": "ABCD1234"}}, "failed": {"1": {"code": 400, "message": "invalid"}}},
+            status=200,
+        )
+
+
 class FakeZoteroResponse:
     def __init__(self, payload, status=200, headers=None):
         self.payload = payload
@@ -78,6 +92,27 @@ def test_zotero_sync_dry_run_writes_plan_without_http_requests():
         assert plan["items"][0]["action"] == "create_item"
         assert out_path.exists()
         assert http_client.requests == []
+
+
+def test_zotero_sync_create_reports_failed_items():
+    with TemporaryDirectory() as temp_dir:
+        build("examples/good/minimal.yaml", temp_dir)
+        http_client = FakeZoteroPartialFailHttpClient()
+        client = ZoteroSyncClient(library_id="12345", api_key="secret", http_client=http_client)
+
+        plan = sync_from_records_file(
+            Path(temp_dir) / "records.normalized.json",
+            library_id="12345",
+            api_key="secret",
+            out_path=Path(temp_dir) / "zotero.write_plan.json",
+            dry_run=False,
+            confirm_write=True,
+            client=client,
+        )
+
+        assert plan["created"] == 1
+        assert plan["failed"] == 1
+        assert plan["failures"][0]["index"] == "1"
 
 
 def test_zotero_sync_requires_confirm_for_real_write():

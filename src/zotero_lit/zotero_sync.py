@@ -221,6 +221,60 @@ def _values_equal(a: Any, b: Any) -> bool:
     return a == b
 
 
+def _write_failures(sync_result: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """从 update_items 的逐项 results 中提取失败明细（网络 error 或 HTTP >= 400）。
+
+    统一判定点：任何"写失败但被当作成功"的地方都必须经过这里，确保失败能进入
+    plan/log 并让 CLI 退出码非零。
+    """
+    if not isinstance(sync_result, dict):
+        return []
+    failures: list[dict[str, Any]] = []
+    for result in sync_result.get("results", []):
+        response = result.get("response", {})
+        status = response.get("status_code")
+        if result.get("error") or (status is not None and int(status) >= 400):
+            failures.append(
+                {
+                    "status_code": status,
+                    "error": result.get("error"),
+                    "url": (result.get("request") or {}).get("url"),
+                    "body_preview": response.get("body_preview"),
+                }
+            )
+    return failures
+
+
+def _parse_create_outcome(sync_result: dict[str, Any]) -> tuple[int, list[dict[str, Any]]]:
+    """从 create_items 的单个响应提取成功数与被拒明细。
+
+    Zotero Web API 写响应是 {"successful": {...}, "failed": {...}}（按索引），
+    网络错误在 sync_result["error"]；统一在此解析，避免把失败误记为成功。
+    """
+    if sync_result.get("error"):
+        return 0, [{"status_code": None, "error": sync_result["error"], "index": None}]
+    response = sync_result.get("response", {})
+    status = response.get("status_code")
+    body = response.get("body")
+    if isinstance(body, dict):
+        successful = body.get("successful", {})
+        failed = body.get("failed", {})
+        successes = successful if isinstance(successful, dict) else {}
+        failure_items = (
+            [
+                {"index": str(index), "error": reason, "status_code": status}
+                for index, reason in failed.items()
+            ]
+            if isinstance(failed, dict)
+            else []
+        )
+        return len(successes), failure_items
+    if isinstance(body, list):
+        successes = [item for item in body if isinstance(item, dict) and item.get("key")]
+        return len(successes), []
+    return 0, [{"status_code": status, "error": {"type": "unexpected_response", "message": "no parseable body"}, "index": None}]
+
+
 def _item_field(item: dict[str, Any], zotero_field: str) -> Any:
     # Zotero Web API returns tags inside item.data.tags; older fake shapes put
     # them at the top level. Prefer data, fall back to top-level.
@@ -345,11 +399,16 @@ def sync_updates_from_records_file(
             + "\n",
         )
         plan["rollback_file"] = str(rollback_path)
-    plan["updated"] = len(to_patch)
     plan["unchanged"] = sum(1 for item in plan["items"] if item.get("policy") == "unchanged")
     if to_patch:
         plan["sync_result"] = client.update_items(to_patch)
+        failures = _write_failures(plan["sync_result"])
+        plan["updated"] = len(to_patch) - len(failures)
+        if failures:
+            plan["failed"] = len(failures)
+            plan["failures"] = failures
     else:
+        plan["updated"] = 0
         plan["sync_result"] = {"request": None, "response": {"status_code": None, "body_preview": "no_items_to_patch"}}
     Path(out_path).write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return plan
@@ -412,10 +471,15 @@ def rollback_from_snapshot_file(
         if payload:
             restore_payloads.append({"key": entry["zotero_key"], "version": version, **payload})
 
-    doc["restored"] = len(restore_payloads)
     if restore_payloads:
         doc["sync_result"] = client.update_items(restore_payloads)
+        failures = _write_failures(doc["sync_result"])
+        doc["restored"] = len(restore_payloads) - len(failures)
+        if failures:
+            doc["failed"] = len(failures)
+            doc["failures"] = failures
     else:
+        doc["restored"] = 0
         doc["sync_result"] = {"request": None, "response": {"status_code": None, "body_preview": "no_restore_needed"}}
     Path(out_path).write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return doc
@@ -466,6 +530,11 @@ def sync_from_records_file(
             http_client=http_client,
         )
         plan["sync_result"] = client.create_items([item["zotero_item"] for item in plan["items"]])
+        created_count, failures = _parse_create_outcome(plan["sync_result"])
+        plan["created"] = created_count
+        if failures:
+            plan["failed"] = len(failures)
+            plan["failures"] = failures
 
     Path(out_path).write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return plan
@@ -504,7 +573,7 @@ def main(argv: list[str] | None = None) -> int:
             confirm_write=args.confirm_write,
         )
         print(json.dumps({"mode": doc["mode"], "restored": doc.get("restored", 0)}, ensure_ascii=False, indent=2))
-        return 0
+        return 1 if doc.get("failed") else 0
 
     if not args.records:
         raise SystemExit("records path is required (or --rollback).")
@@ -534,7 +603,7 @@ def main(argv: list[str] | None = None) -> int:
                 indent=2,
             )
         )
-        return 0
+        return 1 if plan.get("aborted") or plan.get("failed") else 0
 
     out_path = args.out or "zotero.write_plan.json"
     plan = sync_from_records_file(
@@ -547,7 +616,7 @@ def main(argv: list[str] | None = None) -> int:
         confirm_write=args.confirm_write,
     )
     print(json.dumps({"mode": plan["mode"], "items": len(plan["items"])}, ensure_ascii=False, indent=2))
-    return 0
+    return 1 if plan.get("failed") else 0
 
 
 if __name__ == "__main__":

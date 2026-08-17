@@ -115,6 +115,18 @@ class FakeZoteroGetFailHttpClient:
         raise HTTPError(request.full_url, 500, "boom", {}, None)
 
 
+class FakeZoteroPatchFailHttpClient:
+    """GET 正常、PATCH 一律 412（乐观锁版本冲突）的假客户端。"""
+
+    def __init__(self, library_items):
+        self.library_items = {item["key"]: item for item in library_items}
+
+    def open(self, request, timeout):
+        if request.get_method() == "GET":
+            return FakeZoteroResponse(list(self.library_items.values()), status=200)
+        raise HTTPError(request.full_url, 412, "version conflict", {}, None)
+
+
 def test_update_plan_builds_payloads_from_enhancement_decisions():
     record = _record(
         doi="10.1000/xyz",
@@ -417,6 +429,115 @@ def test_update_aborts_round_when_get_fails():
         assert not (Path(temp_dir) / "zotero.rollback.json").exists()
 
 
+def test_update_reports_patch_failures():
+    with TemporaryDirectory() as temp_dir:
+        records_path = Path(temp_dir) / "records.normalized.json"
+        records_path.write_text(
+            json.dumps([_record(doi="10.1000/xyz", decisions=[_enhancement("doi", "10.1000/xyz")])]),
+            encoding="utf-8",
+        )
+        out_path = Path(temp_dir) / "zotero.update_log.json"
+        http_client = FakeZoteroPatchFailHttpClient([{"key": "ABC12345", "version": 7, "data": {"DOI": None}, "tags": []}])
+        client = ZoteroSyncClient(library_id="12345", api_key="secret", http_client=http_client)
+
+        plan = sync_updates_from_records_file(
+            records_path,
+            library_id="12345",
+            api_key="secret",
+            out_path=out_path,
+            dry_run=False,
+            confirm_write=True,
+            client=client,
+        )
+
+        assert plan["updated"] == 0
+        assert plan["failed"] == 1
+        assert plan["failures"][0]["status_code"] == 412
+
+
+def test_rollback_reports_patch_failures():
+    with TemporaryDirectory() as temp_dir:
+        snapshot_path = Path(temp_dir) / "zotero.rollback.json"
+        snapshot_path.write_text(
+            json.dumps(
+                {
+                    "schema": "zotero.rollback.v1",
+                    "entries": [
+                        {
+                            "zotero_key": "ABC12345",
+                            "version": 7,
+                            "before": {"DOI": "10.original/doi"},
+                            "modified_fields": ["DOI"],
+                        }
+                    ],
+                }
+            ),
+            encoding="utf-8",
+        )
+        out_path = Path(temp_dir) / "zotero.rollback.log.json"
+        http_client = FakeZoteroPatchFailHttpClient([{"key": "ABC12345", "version": 9, "data": {}, "tags": []}])
+        client = ZoteroSyncClient(library_id="12345", api_key="secret", http_client=http_client)
+
+        doc = rollback_from_snapshot_file(
+            snapshot_path,
+            library_id="12345",
+            api_key="secret",
+            out_path=out_path,
+            confirm_write=True,
+            client=client,
+        )
+
+        assert doc["restored"] == 0
+        assert doc["failed"] == 1
+        assert doc["failures"][0]["status_code"] == 412
+
+
+def test_cli_update_exits_nonzero_when_aborted(capsys, monkeypatch, tmp_path):
+    import zotero_lit.zotero_sync as zs
+
+    def fake(*args, **kw):
+        return {
+            "mode": "write",
+            "stats": {"to_update": 1, "skipped_missing_key": 0, "skipped_no_changes": 0},
+            "aborted": True,
+            "abort_reason": "get_failed",
+        }
+
+    monkeypatch.setattr(zs, "sync_updates_from_records_file", fake)
+    records_path = tmp_path / "records.normalized.json"
+    records_path.write_text("[]", encoding="utf-8")
+    out_path = tmp_path / "zotero.update_log.json"
+
+    assert (
+        zs.main(
+            [
+                str(records_path), "--out", str(out_path), "--library-id", "12345",
+                "--update", "--sync-zotero", "--confirm-write", "--api-key", "k",
+            ]
+        )
+        == 1
+    )
+
+
+def test_cli_rollback_exits_nonzero_when_failed(capsys, monkeypatch, tmp_path):
+    import zotero_lit.zotero_sync as zs
+
+    def fake(*args, **kw):
+        return {"mode": "rollback", "restored": 0, "failed": 1, "failures": []}
+
+    monkeypatch.setattr(zs, "rollback_from_snapshot_file", fake)
+    snapshot_path = tmp_path / "zotero.rollback.json"
+    snapshot_path.write_text("{}", encoding="utf-8")
+    out_path = tmp_path / "zotero.rollback.log.json"
+
+    assert (
+        zs.main(
+            ["--rollback", str(snapshot_path), "--out", str(out_path), "--library-id", "12345", "--confirm-write"]
+        )
+        == 1
+    )
+
+
 def test_rollback_restores_original_values_and_clears_absent_fields():
     with TemporaryDirectory() as temp_dir:
         snapshot_path = Path(temp_dir) / "zotero.rollback.json"
@@ -627,6 +748,74 @@ def test_update_merges_existing_library_tags_before_patching():
         # rollback 记录写前原 tags，可精确恢复
         snapshot = json.loads((Path(temp_dir) / "zotero.rollback.json").read_text(encoding="utf-8"))
         assert snapshot["entries"][0]["before"]["tags"] == [{"tag": "manual"}]
+
+
+def test_update_preserves_existing_tag_type_and_skips_redundant_patch():
+    with TemporaryDirectory() as temp_dir:
+        records_path = Path(temp_dir) / "records.normalized.json"
+        records_path.write_text(
+            json.dumps([_record(topics=["rl"], decisions=[_enhancement("doi", "10.1000/xyz")])]),
+            encoding="utf-8",
+        )
+        out_path = Path(temp_dir) / "zotero.update_log.json"
+        # 库内已有带 type 的目标 tag（manual=1）→ 合并后应与库内等价，不再重复 PATCH
+        http_client = FakeZoteroUpdateHttpClient(
+            [{"key": "ABC12345", "version": 7, "data": {"DOI": "10.1000/xyz", "tags": [{"tag": "rl", "type": 1}]}}]
+        )
+        client = ZoteroSyncClient(library_id="12345", api_key="secret", http_client=http_client)
+
+        plan = sync_updates_from_records_file(
+            records_path,
+            library_id="12345",
+            api_key="secret",
+            out_path=out_path,
+            dry_run=False,
+            confirm_write=True,
+            confirm_tags=True,
+            client=client,
+        )
+
+        methods = [req["method"] for req in http_client.requests]
+        assert methods == ["GET"]
+        assert plan["updated"] == 0
+        assert plan["unchanged"] == 1
+
+
+def test_update_merge_preserves_existing_tag_type():
+    from zotero_lit.exporters.zotero_api import merge_zotero_tags
+
+    merged = merge_zotero_tags([{"tag": "manual", "type": 1}], [{"tag": "rl"}])
+    assert merged == [{"tag": "manual", "type": 1}, {"tag": "rl"}]
+
+
+def test_update_adds_tag_preserving_existing_type_in_payload():
+    with TemporaryDirectory() as temp_dir:
+        records_path = Path(temp_dir) / "records.normalized.json"
+        records_path.write_text(
+            json.dumps([_record(topics=["rl"], decisions=[_enhancement("doi", "10.1000/xyz")])]),
+            encoding="utf-8",
+        )
+        out_path = Path(temp_dir) / "zotero.update_log.json"
+        http_client = FakeZoteroUpdateHttpClient(
+            [{"key": "ABC12345", "version": 7, "data": {"DOI": None, "tags": [{"tag": "manual", "type": 1}]}}]
+        )
+        client = ZoteroSyncClient(library_id="12345", api_key="secret", http_client=http_client)
+
+        plan = sync_updates_from_records_file(
+            records_path,
+            library_id="12345",
+            api_key="secret",
+            out_path=out_path,
+            dry_run=False,
+            confirm_write=True,
+            confirm_tags=True,
+            client=client,
+        )
+
+        patch_body = json.loads(http_client.requests[1]["data"])
+        assert patch_body["tags"] == [{"tag": "manual", "type": 1}, {"tag": "rl"}]
+        snapshot = json.loads((Path(temp_dir) / "zotero.rollback.json").read_text(encoding="utf-8"))
+        assert snapshot["entries"][0]["before"]["tags"] == [{"tag": "manual", "type": 1}]
 
 
 def test_update_with_all_target_tags_already_present_is_unchanged():
