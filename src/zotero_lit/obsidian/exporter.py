@@ -220,6 +220,7 @@ def render_obsidian_vault(
         (topic, label): Path(KEYWORDS_DIR) / _safe_filename(topic) / f"{_safe_filename(label)}.md"
         for topic, label in keyword_records
     }
+    _ensure_unique_paths(keyword_paths.values(), "keyword path collision")
 
     for record in ordered_records:
         files[note_paths[id(record)]] = _render_paper_note(
@@ -328,7 +329,9 @@ def _paper_identity_suffix(record: NormalizedRecord) -> str:
 
 
 def _normalized_title_key(title: Any) -> str:
-    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]+", " ", str(title or "").lower())).strip()
+    # 保留 Unicode 字母数字（含中文/西里尔等），否则中文标题全部坍缩成空串，
+    # 结合同姓首作者会被 _same_identity 误判为重复而丢笔记。
+    return re.sub(r"\s+", " ", re.sub(r"[^\w]+", " ", str(title or "").lower())).strip()
 
 
 def _record_canonical_rank(record: NormalizedRecord) -> int:
@@ -370,7 +373,10 @@ def _dedupe_records(
 ) -> tuple[list[NormalizedRecord], dict[int, list[str]]]:
     groups: dict[str, list[NormalizedRecord]] = defaultdict(list)
     for record in records:
-        groups[_normalized_title_key(record.fact.get("title"))].append(record)
+        key = _normalized_title_key(record.fact.get("title"))
+        # 空 key（无标题或全符号标题）不做标题分组，避免不同论文坍缩到同一桶
+        # 后被 _same_identity 误判为重复而丢笔记。
+        groups[key or f"__empty_title_{id(record)}__"].append(record)
 
     kept: list[NormalizedRecord] = []
     duplicate_keys: dict[int, list[str]] = {}
@@ -1375,7 +1381,9 @@ def _topic_wiki_link(topic: str, topic_paths: dict[str, Path] | None) -> str:
 def _safe_filename(value: str) -> str:
     safe = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "-", value.strip())
     safe = re.sub(r"\s+", " ", safe).strip(" .")
-    return safe[:120] or "untitled"
+    # 与 _safe_paper_filename 一致按 UTF-8 字节截断：120 字符的中文 label 可达 360+
+    # 字节，超过文件系统 255 字节组件上限会 ENAMETOOLONG。
+    return _truncate_filename(safe) or "untitled"
 
 
 def _safe_paper_filename(value: str) -> str:

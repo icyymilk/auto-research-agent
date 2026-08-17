@@ -444,6 +444,22 @@ def test_apply_preserves_user_color_groups_and_other_keys(tmp_path: Path):
     assert data["search"] == 'path:"00 首页"'
 
 
+def test_apply_does_not_clobber_symlinked_graph_json(tmp_path: Path):
+    vault = tmp_path / "Vault"
+    outside = tmp_path / "shared-graph.json"
+    outside.write_text(json.dumps({"colorGroups": [{"query": "tag:#keep", "color": {"a": 1, "rgb": 0}}]}), encoding="utf-8")
+    (vault / ".obsidian").mkdir(parents=True)
+    (vault / ".obsidian" / "graph.json").symlink_to(outside)
+
+    sync_obsidian_vault([_record()], vault, apply=True)
+
+    graph = vault / ".obsidian" / "graph.json"
+    assert graph.is_symlink()
+    assert json.loads(outside.read_text(encoding="utf-8")) == {
+        "colorGroups": [{"query": "tag:#keep", "color": {"a": 1, "rgb": 0}}]
+    }
+
+
 def test_dry_run_does_not_write_graph_json(tmp_path: Path):
     vault = tmp_path / "Vault"
     sync_obsidian_vault([_record()], vault, apply=True)

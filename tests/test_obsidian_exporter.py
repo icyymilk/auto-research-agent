@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 import yaml
 
 from zotero_lit.model import NormalizedRecord
@@ -9,6 +10,7 @@ from zotero_lit.obsidian import export_obsidian_vault
 from zotero_lit.obsidian.exporter import (
     _canonical_topic,
     _collect_topics,
+    _safe_filename,
     build_graph_color_groups,
     load_keywords_config,
     preview_keyword_clusters,
@@ -236,6 +238,33 @@ def test_duplicate_stable_identity_collapses_to_one_note(tmp_path: Path):
 
     assert (tmp_path / "10 文献" / "A Reliable Research Workflow.md").exists()
     assert summary["notes"] == 1
+    assert summary["deduplicated"] == 1
+
+
+def test_distinct_chinese_titles_not_false_duplicated(tmp_path: Path):
+    records = [
+        _record(record_id="cn-1", zotero_key="CNKEY1", title="科研工作流研究", doi=None),
+        _record(record_id="cn-2", zotero_key="CNKEY2", title="智能代理综述", doi=None),
+    ]
+
+    summary = export_obsidian_vault(records, tmp_path)
+
+    notes = [p for p in (tmp_path / "10 文献").glob("*.md")]
+    assert len(notes) == 2
+    assert summary["notes"] == 2
+    assert summary["deduplicated"] == 0
+
+
+def test_identical_chinese_title_still_deduplicated(tmp_path: Path):
+    records = [
+        _record(record_id="cn-1", zotero_key="SAMEKEY", title="科研工作流研究", doi=None),
+        _record(record_id="cn-2", zotero_key="OTHERKEY", title="科研工作流研究", doi=None),
+    ]
+
+    summary = export_obsidian_vault(records, tmp_path)
+
+    notes = [p for p in (tmp_path / "10 文献").glob("*.md")]
+    assert len(notes) == 1
     assert summary["deduplicated"] == 1
 
 
@@ -803,6 +832,53 @@ def test_render_uses_custom_keywords_config(tmp_path: Path):
 
     assert summary["keywords"] == 1
     assert any("my subfield.md" in path.as_posix() for path in files)
+
+
+def test_safe_filename_truncates_multibyte_labels_by_bytes(tmp_path: Path):
+    # 120 字符中文 label 有 360+ 字节，超过文件系统 255 字节组件上限会 ENAMETOOLONG。
+    name = _safe_filename("汉" * 120)
+
+    assert len(name) <= 120
+    assert len(name.encode("utf-8")) <= 200
+    assert name == "汉" * 66
+
+
+def test_safe_filename_keeps_ascii_labels_unchanged():
+    assert _safe_filename("Monte Carlo Tree Search") == "Monte Carlo Tree Search"
+    assert _safe_filename("  spaced  ") == "spaced"
+
+
+def test_keyword_labels_that_sanitize_to_same_path_raise_collision(tmp_path: Path):
+    records = [
+        _record(
+            record_id="paper-a",
+            zotero_key="KEYA",
+            title="Sub:Field Study One",
+            topics=("llm",),
+            doi="10.1000/aa",
+        ),
+        _record(
+            record_id="paper-b",
+            zotero_key="KEYB",
+            title="Sub-Field Study Two",
+            topics=("llm",),
+            doi="10.1000/bb",
+        ),
+    ]
+    config = {
+        "lexicon": {
+            "llm": [
+                ("sub:field", ["sub:field"]),
+                ("sub-field", ["sub-field"]),
+            ]
+        },
+        "min_cluster_size": 1,
+        "max_per_topic": 6,
+        "max_per_paper": 3,
+    }
+
+    with pytest.raises(ValueError, match="keyword path collision"):
+        render_obsidian_vault(records, keywords_config=config)
 
 
 def test_preview_keyword_clusters_returns_counts():

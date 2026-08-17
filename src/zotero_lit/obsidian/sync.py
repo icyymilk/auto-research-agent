@@ -471,8 +471,11 @@ def _write_graph_color_config(vault: Path, color_groups: list[dict[str, Any]]) -
     我们的分组先匹配先上色）。
     """
     target = vault / ".obsidian" / "graph.json"
+    if target.is_symlink():
+        # 不穿透也不覆盖用户的 symlink（可能指向多端同步的 graph.json）。
+        return
     data: dict[str, Any] = {}
-    if target.exists() and target.is_file() and not target.is_symlink():
+    if target.exists() and target.is_file():
         try:
             loaded = json.loads(target.read_text(encoding="utf-8"))
             if isinstance(loaded, dict):
