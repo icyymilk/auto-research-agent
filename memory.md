@@ -72,6 +72,7 @@
 | D043 | active | Obsidian 关系图谱重构：AI 新增 parent_topic 聚合主主题（写 management.parent_topics）+ 细分 topics 两层；修复 AI topics 键名兼容 bug（topic/name/label，原 74% 标签被丢弃致 172/184 文献无主题）；AI_ENHANCE_VERSION 2 强制重跑；20 主题 生成主/细 MOC 层次（子主题/所属主主题区块）；首页完全退出图谱（无 wikilink）；主题间链接多信号评分（共享细分/共享文献/标题词，排除父子对） |
 | D044 | active | AI 字段增强默认关 DeepSeek thinking：config/ai_enhance.yaml 新增 thinking{mode: disabled|enabled, effort}，默认 disabled+low（reasoning_effort=low + thinking.type=disabled），避免推理模型把 max_tokens 烧光在 reasoning 上返回空 JSON（v1 曾 35 调用/11 errors/仅 70/184 items）；实测 1.2s/11 completion tokens |
 | D045 | active | Obsidian 主题名同义词归一：exporter 加 TOPIC_ALIASES/_canonical_topic，AI 同义拼写归一到规范名（Large Language Models/LLMs→LLM；MCTS/Monte-Carlo Tree Search/tree search→Monte Carlo Tree Search），collect/hierarchy/paper note 统一应用；修复 LLM/Large Language Models 分裂成两簇、MCTS/tree search 互不相连；真实数据 LLM 37 篇/MCTS 17 篇，LLM↔MCTS 互连 |
+| D046 | active | PaperClean 定位“文献基础设施 + 安全执行层”：新增 agent_api Facade（console script `paperclean`），所有操作统一返回 OperationEnvelope JSON；P0 只读操作（capabilities/health/schema/library status/identity resolve + CanonicalPaper）；P1 promotion 纵向切片（identity 确定性查重 → Zotero/Vault 联合 Diff + artifact_hash 审批绑定 → apply→verify→receipt）；幂等靠重解析当前状态不引入 state store；审批绑定不替代人工确认 |
 
 ## 4. 已稳定的项目原则
 
@@ -134,6 +135,7 @@
 | 2026-08-15 | Research Cockpit MVP 完成：三段 interrupt、SQLite 重启恢复、Candidate Pool、Promotion Diff、artifact hash 审批与三栏前端；全量 214 passed，真实写入 0 | completed-verified-mvp |
 | 2026-08-15 | Research Cockpit 抽离为独立 ResearchOrchestrator；增加持续对话输入和确定性 Supervisor；独立 13 passed，PaperClean 移除 LangGraph 与编排代码 | completed-verified-decoupling |
 | 2026-08-15 | 废弃 Canvas 路线：Obsidian 关系图谱配色写 .obsidian/graph.json colorGroups（分层 + importance），apply 时删除废弃 90 地图/*.canvas 保留个人 canvas；全量 214 passed | completed-verified |
+| 2026-08-17 | Agent Facade P0+P1：agent_api 包统一 OperationEnvelope 机器接口 + identity/promotion 纵向切片（审批绑定 artifact_hash、幂等靠重解析）；新增 43 测试，全量 269 passed；P0 冒烟与 promotion preview 对隔离测试 group 6633124 通过（apply/verify 真实写入人工验收待 API key） | completed-verified |
 
 ## 6. 当前可验证状态
 
@@ -148,7 +150,7 @@ conda run -n zotero-lit python -m zotero_lit.build archives/我的文库.csv --o
 最新测试结果：
 
 ```text
-196 passed
+269 passed
 ```
 
 归档 CSV（真实 Zotero 导出）build 摘要:

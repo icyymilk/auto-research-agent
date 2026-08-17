@@ -542,6 +542,55 @@ build 无该开关时行为与之前完全一致。
   `extra_body.thinking.type=disabled`），结构化 JSON 直接返回；`enabled` 时
   仅传 `reasoning_effort` 保留推理。
 
+### 8.6 Agent Facade 契约（D046）
+
+PaperClean 是上层 Agent 可信任的“文献基础设施 + 安全执行层”，不是科研 Agent
+本身。所有机器接口统一走 `src/zotero_lit/agent_api/`（console script
+`paperclean`）的 Pydantic v2 契约，Agent 只解析一种 `OperationEnvelope` 结构，
+不读日志/HTML。
+
+- **契约版本**（`schema_version`，升级据此判断 SCHEMA_INCOMPATIBLE）：
+  - `paperclean.agent.v1`（OperationEnvelope，所有操作统一信封）
+  - `paperclean.canonical-paper.v1`（CanonicalPaper：稳定文献对象 =
+    身份 + 可信事实，上层发现/综述模块的输入）
+  - `paperclean.identity-resolution.v1`（identity resolve 输出）
+  - `paperclean.promotion-plan.v1`（待审批的 Zotero/Vault 联合 Diff）
+  - `paperclean.operation-receipt.v1`（apply 后的可追踪写入结果）
+  - `paperclean.capabilities.v1` / `paperclean.health.v1`
+- **三层边界映射（沿袭 §3.1）**：`CanonicalPaper` 的 `identity` 承载
+  doi/arxiv_id/openreview_id/zotero_key/normalized_title；`library_status`
+  （in_library / not_in_library / ambiguous / unknown）由 `fact.zotero_key`
+  与身份匹配共同决定；`arxiv_id` 只进 `identity`，**绝不写回 fact**（无该事实
+  字段）。`source` = zotero（有 key）/ external。
+- **操作清单**（capabilities 可枚举）：`capabilities` / `health` / `schema`
+  / `library status` / `identity resolve` 为只读；`promotion preview`（
+  write_mode=preview，生成联合 Diff 与 artifact_hash）→ 审批 →
+  `promotion apply`（write_mode=applied，需 `--approved-hash` +
+  `--idempotency-key`）→ `promotion verify`（重读库逐项核对）。
+- **身份查重顺序**（`identity resolve`）：zotero_key 精确 → 归一 DOI 精确 →
+  归一标题 + 首作者姓；同一层多个命中 → `ambiguous`（IDENTITY_AMBIGUOUS），
+  证据不足不自动合并；同标题不同作者 → conflict 且不自动合并。
+- **审批绑定与幂等**：apply 先重算当前库状态的 preview，`approved_artifact_hash`
+  必须等于当前 Diff 的 artifact_hash，否则 `STALE_APPROVAL`（退出码 5）。
+  artifact_hash 对 operation_id 不敏感（稳定、可复现）。**幂等不依赖 state
+  store**（D041：PaperClean 不承载编排状态）：重复 promote 命中“已在库”→
+  skip；Diff 变化后旧审批失效。审批绑定是 agent 级门禁，不替代既有
+  `--sync-zotero --confirm-write` / `--confirm-tags` 人工确认。
+- **退出码约定**：0=ok、3=Zotero 不可用、4=输入校验失败、5=审批失效、
+  6=写验证失败、1=其它；错误统一 `TypedError`（code/message/retryable/
+  safe_to_retry/side_effects_may_have_occurred/context）进 envelope。
+  `WRITE_OUTCOME_AMBIGUOUS`（退出码 1）：create_items 响应未返回 item key，
+  写结果未确认——此时 **side_effects_may_have_occurred=True、safe_to_retry=False**，
+  上层 Agent 必须先 verify 再决定是否重试，避免重复 create。
+- **实现边界**：apply 只处理 Zotero 写入（create 走 `ZoteroSyncClient.create_items`，
+  解析 Web API 的 `{"successful": {"0": {"key": ...}}, "failed": {}}` 写响应形状，
+  提取不到 key 抛 `WRITE_OUTCOME_AMBIGUOUS`；update 走 `update_items` + 写前
+  rollback 快照）；VaultDiff 在 preview 中规划，真实 Vault 写入仍走既有
+  obsidian_sync 流程（conflict 零写入 / human 区保护）。
+- **总调度对接**：面向 ResearchOrchestrator 的操作手册见
+  `docs/orchestrator-adapter-handoff.md`（操作清单 / Envelope 契约 / 退出码 /
+  安全边界 / E2E 验收证据 / 接入步骤）。
+
 ## 9. 当前验收标准
 
 第一版完成即通过的标准:

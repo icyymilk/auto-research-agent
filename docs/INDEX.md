@@ -32,6 +32,8 @@
 26. [LangGraph 科研总编排与 Research Cockpit 设计](plans/2026-08-15-langgraph-research-cockpit-design.md) — 历史架构设计；实现现已抽离为独立 ResearchOrchestrator
 27. [Research Cockpit MVP 实施计划](plans/2026-08-15-research-cockpit-mvp-implementation.md) — 历史纵向切片计划；代码已抽离
 28. [Research Cockpit MVP 验收报告](reports/2026-08-15-research-cockpit-mvp-acceptance.md) — 抽离前的恢复、审批和零真实写入证据
+29. [Agent Facade P0+P1 计划](plans/2026-08-17-agent-facade-p0-p1.md) — PaperClean 定位"文献基础设施 + 安全执行层"；agent_api 包统一 OperationEnvelope 机器接口 + identity/promotion 纵向切片（审批绑定、幂等靠重解析）
+30. [总调度系统 Adapter 交接](orchestrator-adapter-handoff.md) — 给 ResearchOrchestrator 的 `paperclean` CLI 接口交接：操作清单、Envelope 契约、promotion 审批/幂等语义、退出码、安全边界、E2E 验收证据与接入步骤（跨仓对齐）
 
 ## 项目定义类文档
 
@@ -73,6 +75,8 @@
 | [docs/plans/2026-08-15-langgraph-research-cockpit-design.md](plans/2026-08-15-langgraph-research-cockpit-design.md) | LangGraph 总编排、Pydantic 契约、人工审批与长任务恢复设计 | 历史；实现已抽离 |
 | [docs/plans/2026-08-15-research-cockpit-mvp-implementation.md](plans/2026-08-15-research-cockpit-mvp-implementation.md) | Research Cockpit MVP 纵向切片实施计划 | 历史；代码已抽离 |
 | [docs/reports/2026-08-15-research-cockpit-mvp-acceptance.md](reports/2026-08-15-research-cockpit-mvp-acceptance.md) | 抽离前 LangGraph/SQLite 重启恢复、审批、API、前端和零真实写入验收 | 历史证据 |
+| [docs/plans/2026-08-17-agent-facade-p0-p1.md](plans/2026-08-17-agent-facade-p0-p1.md) | Agent Facade P0+P1：统一 OperationEnvelope 机器接口、identity/promotion 纵向切片、审批绑定与幂等设计 | 已实施 |
+| [docs/orchestrator-adapter-handoff.md](orchestrator-adapter-handoff.md) | 给总调度系统 ResearchOrchestrator 的 adapter 交接：操作清单、Envelope 契约、promotion 审批/幂等、退出码、安全边界、E2E 验收证据与接入步骤 | 已就绪 |
 | [docs/research/2026-08-01-open-source-literature-landscape.md](research/2026-08-01-open-source-literature-landscape.md) | GitHub 开源生态、复用和许可证策略 | 已完成 |
 | [docs/research/2026-08-14-ai-research-operating-system-landscape.md](research/2026-08-14-ai-research-operating-system-landscape.md) | AI 科研操作系统全链路蓝图、既有优秀实践、开源采用判断与分阶段路线 | 已完成调研，尚未转为实施 Spec |
 
@@ -112,6 +116,7 @@
 | [src/zotero_lit/zotero_obsidian_sync.py](../src/zotero_lit/zotero_obsidian_sync.py) | Zotero 7 Local API → Obsidian 默认 dry-run CLI | 已新增 |
 | [src/zotero_lit/panel.py](../src/zotero_lit/panel.py) | Flask 交互面板（配置四 tab 含 AI 增强/预览/build/sync/ai-enhance/summary API），console script `zotero-lit-panel` | 已新增 |
 | [src/zotero_lit/panel_html.py](../src/zotero_lit/panel_html.py) | 面板单页前端（HTML+CSS+JS 字符串） | 已新增 |
+| [src/zotero_lit/agent_api/](../src/zotero_lit/agent_api/) | Agent Facade：Pydantic v2 契约 + OperationEnvelope + capabilities/health/schema/library/identity/promotion/receipts/cli，console script `paperclean`（D046） | 已新增 |
 | [.claude/skills/zotero-ops/SKILL.md](../.claude/skills/zotero-ops/SKILL.md) | Claude Code 操作系统 skill（`/zotero-ops`）：命令配方、配置 schema、标准工作流、禁区 | 已新增 |
 | [examples/good/minimal.yaml](../examples/good/minimal.yaml) | 成功样例输入 | 已创建 |
 | [examples/bad/invalid-doi.yaml](../examples/bad/invalid-doi.yaml) | 失败样例输入, 用于复现 invalid DOI / missing PDF | 已创建 |

@@ -2,6 +2,53 @@
 
 日期: 2026-08-15
 
+## 2026-08-17 Agent Facade P0+P1：PaperClean 定位"文献基础设施 + 安全执行层"（优先阅读）
+
+- 用户明确 PaperClean 不是"科研 Agent 本身"，而是上层 Agent 可信任的
+  **"文献基础设施 + 安全执行层"**（科研系统的"编译器 + 数据库事务层"）。新增
+  `src/zotero_lit/agent_api/`（console script `paperclean`）作为统一机器接口：
+  **所有操作返回 `OperationEnvelope` JSON**（schema_version/operation/
+  operation_id/status/input_hash/artifact_hash/side_effects/artifacts/warnings/
+  errors/receipt），Agent 只解析这一种结构，不读日志/HTML。契约版本
+  `paperclean.*.v1`（envelope/canonical-paper/identity-resolution/promotion-plan/
+  operation-receipt/capabilities/health），可 `paperclean schema --out` 导出 JSON Schema。
+- **P0 只读基础**：`capabilities` / `health` / `schema` / `library status` /
+  `identity resolve` + `CanonicalPaper` 投影（`record_to_canonical`，arxiv_id 只进
+  `identity` 不写回 fact）。纯增量，未触碰 build/zotero_sync/obsidian_sync 现有写入逻辑。
+- **P1 promotion 纵向切片**：`identity resolve` 确定性查重（zotero_key 精确 →
+  归一 DOI → 归一标题+首作者，同层多命中 ambiguous 不自动合并）→ `promotion preview`
+  生成 Zotero/Vault 联合 Diff + `artifact_hash` → 审批 → `promotion apply` →
+  `promotion verify` → `OperationReceipt`。
+- **审批绑定与幂等**：apply 先重算当前库状态 preview，`--approved-hash` 必须等于当前
+  Diff 的 artifact_hash 否则 `STALE_APPROVAL`（退出码 5）；**幂等不引入 state store**
+  （D041）——重复 promote 命中"已在库"→ skip。审批绑定是 agent 级门禁，**不替代**
+  既有 `--sync-zotero --confirm-write` / `--confirm-tags` 人工确认。
+- **退出码**：0=ok、3=Zotero 不可用、4=输入校验、5=审批失效、6=写验证失败、1=其它；
+  错误统一 `TypedError`（retryable/safe_to_retry/side_effects_may_have_occurred）。
+  `WRITE_OUTCOME_AMBIGUOUS`（退出码 1）：create 响应未返回 item key，写结果未确认，
+  side_effects_may_have_occurred=True / safe_to_retry=False，Agent 先 verify 再决定重试。
+- **测试**：新增 tests/test_agent_api.py + test_health.py + test_identity.py +
+  test_promotion.py（44 例，含 CLI capsys + FakeZoteroClient apply/幂等/STALE_APPROVAL/
+  WRITE_OUTCOME_AMBIGUOUS/verify）。全量 **270 passed**。
+- **E2E 验收（已完成，2026-08-17）**：对隔离测试 group 6633124 走通真实写入全链路：
+  干净 preview（create 1）→ apply（创建 BZ2NEUMV，receipt.created=[BZ2NEUMV]）→
+  verify（verified=True, checked=1）→ 重放同一 plan 触发 **STALE_APPROVAL**（退出码 5，
+  因库状态变化 diff 改变）→ 全新 preview 变 skip（幂等靠重解析成立，matched
+  BZ2NEUMV）→ 再 apply 纯 skip 零写入。**E2E 抓到真 bug**：Zotero Web API 写响应是
+  `{"successful": {"0": {"key": ...}}, "failed": {}}` 而非扁平数组，原解析逻辑误报
+  "无 key"→ 已修 `_extract_created_keys` + 引入 `WRITE_OUTCOME_AMBIGUOUS`。测试条目
+  （78E2HD27/DNUG48WZ/RFDHJC5N/BZ2NEUMV）均已清理。
+- **冒烟**（Zotero 运行中）：`capabilities`、`schema --out`（7 文件）、`health`（Local
+  API ok）、`library status --limit 3`（真实库 3 篇 in_library）、`identity resolve`
+  （命中 PPO in_library / 未命中 not_in_library）、`promotion preview` 对隔离测试
+  group 6633124 生成 create 计划。
+- **跨仓交接**：给总调度系统 ResearchOrchestrator 的 adapter 交接文档已就绪
+  （`docs/orchestrator-adapter-handoff.md`，含操作清单/Envelope 契约/promotion 审批/
+  幂等/退出码/安全边界/E2E 验收证据/接入步骤）；`capabilities` 已把 `promotion.apply`/
+  `promotion.verify` 标记为 `available=true`（P1 验收后翻转）。
+- 决策见 `docs/decisions.jsonl` D046；计划见
+  `docs/plans/2026-08-17-agent-facade-p0-p1.md`；契约见 `spec.md` §8.6。
+
 ## 2026-08-15 总编排已从 PaperClean 抽离（优先阅读）
 
 - Research Cockpit vertical slice 已完成运行时验证，随后按用户要求抽离为独立 `ResearchOrchestrator` 工程。它拥有独立 package、依赖、测试和 Git 历史；PaperClean 不再包含 `zotero_lit.research`、LangGraph 依赖、编排器 CLI 或前端。
@@ -252,6 +299,7 @@ build --local [--library-id 0] [--library-type user|group] [--collection <key>] 
 - [src/zotero_lit/build.py](src/zotero_lit/build.py): CLI pipeline 入口。
 - [src/zotero_lit/zotero_local.py](src/zotero_lit/zotero_local.py): Pyzotero Local API 只读 adapter。
 - [src/zotero_lit/zotero_obsidian_sync.py](src/zotero_lit/zotero_obsidian_sync.py): 本地 Zotero → Obsidian 安全同步 CLI。
+- [src/zotero_lit/agent_api/](src/zotero_lit/agent_api/): Agent Facade（D046）——`contracts/errors/envelope/canonical/capabilities/health/library/identity/promotion/receipts/cli`，console script `paperclean`，统一 OperationEnvelope 机器接口。
 
 样例和教学材料:
 
@@ -286,7 +334,7 @@ conda run -n zotero-lit python -m pytest
 最新已知测试结果:
 
 ```text
-196 passed
+269 passed
 ```
 
 key 读入全流水线已通过（需 Zotero 7 运行）:
@@ -470,7 +518,13 @@ fact / management / warnings / field_sources / decisions / ai_suggestions
 
 建议下一位 agent 优先做:
 
-1. 对真实 Zotero 库做写回 + 回滚人工验收(需 API key):
+1. promotion apply/verify 对隔离测试 group 6633124 的真实写入人工验收（D046，需 `ZOTERO_API_KEY`）:
+   - 对 `docs/plans/2026-08-17-agent-facade-p0-p1.md` 的 preview 计划执行
+     `promotion apply --plan preview.json --approved-hash <hash> --idempotency-key <k> --api-key <key>`，
+     再 `promotion verify --plan preview.json`，确认 receipt 与 verified 结果。
+   - 二次 apply（同一 idempotency_key / 同一计划）应因 Diff 变化触发 STALE_APPROVAL，
+     或重算 preview 后变 skip，绝不重复创建。
+2. 对真实 Zotero 库做写回 + 回滚人工验收(需 API key):
    - 选一条有增强字段或带 topics/tags 的记录执行 `--update --sync-zotero --confirm-write [--confirm-tags]`,验证库内条目被更新而非新建。
    - 用生成的 `zotero.rollback.json` 执行 `--rollback --sync-zotero --confirm-write`,验证字段被恢复。
    - 确认 `zotero.update_plan.json` / `zotero.update_log.json` 均无 API key 明文。

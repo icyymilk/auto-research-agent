@@ -36,7 +36,7 @@ conda env create -f environment.yml
 conda activate zotero-lit
 python -m pip install -e .
 
-# 全量测试（最新已知结果 196 passed）
+# 全量测试（最新已知结果 269 passed）
 conda run -n zotero-lit python -m pytest
 
 # 单个测试文件 / 单个用例
@@ -100,6 +100,20 @@ conda run -n zotero-lit python -m zotero_lit.paper_analyze --vault <vault> --zot
 conda run -n zotero-lit python -m zotero_lit.panel \
   [--config-dir config] [--records dist_vault_demo/records.normalized.json] [--vault <vault>]
 # 浏览器打开 http://127.0.0.1:8787
+
+# Agent Facade（D046，console script `paperclean`；所有操作返回 OperationEnvelope JSON）
+conda run -n zotero-lit python -m zotero_lit.agent_api.cli capabilities
+conda run -n zotero-lit python -m zotero_lit.agent_api.cli health [--vault <vault>]
+conda run -n zotero-lit python -m zotero_lit.agent_api.cli schema --out dist_agent_schema
+conda run -n zotero-lit python -m zotero_lit.agent_api.cli library status --limit 5
+conda run -n zotero-lit python -m zotero_lit.agent_api.cli identity resolve --input candidates.json
+# promotion 纵向切片：preview（生成联合 Diff + artifact_hash）→ apply（需 --approved-hash + --idempotency-key + API key）→ verify
+conda run -n zotero-lit python -m zotero_lit.agent_api.cli promotion preview --input candidates.json \
+  --library-id 6633124 --library-type group --vault /tmp/promotion_test_vault --out dist_promotion/preview.json
+conda run -n zotero-lit python -m zotero_lit.agent_api.cli promotion apply --plan dist_promotion/preview.json \
+  --approved-hash <hash> --idempotency-key promo-test-001 --api-key "$ZOTERO_API_KEY" --out dist_promotion/receipt.json
+conda run -n zotero-lit python -m zotero_lit.agent_api.cli promotion verify --plan dist_promotion/preview.json
+# 退出码：0=ok、3=Zotero 不可用、4=输入校验、5=审批失效（STALE_APPROVAL）、6=写验证失败、1=其它
 ```
 
 配置文件（都在 `config/`，均可选，缺失时用内置默认）：
@@ -137,6 +151,7 @@ load_records(input) 或 fetch_local_records()  # 前者 loader.py 调度 YAML / 
 - `exporters/zotero_api.py`：normalized records → Zotero Web API item payload。
 - `zotero_sync.py`：Zotero Web API CLI——create（新建）与 `--update`（按 `fact.zotero_key` 批量 `PATCH /items` 写回增强字段 + 整理 tags），写回前批量 GET 保存修改字段原值 + version 到 `zotero.rollback.json`（write-ahead），并提供 `--rollback` 恢复。**tags 写回与库内现有 tags 合并**（`exporters/zotero_api.py::merge_zotero_tags`：existing 在前、target 补缺，绝不整体替换）。AI 字段显式写回：`management.ai_abstract` → `abstractNote`（带 `ai:abstract` + `ai-generated` 标注）；AI topics/tags 经 `_zotero_tags` 加 `ai-generated`/`ai:tags`；AI 年份因 `FACT_TO_ZOTERO_FIELDS` 无 `year` 键不写 date。
 - `panel.py` + `panel_html.py`：Flask 交互面板（console script `zotero-lit-panel`）。配置区四 tab（关键词词表 / 增强策略 / 主题映射 / AI 增强，PUT 原子写 `config/*.yaml`）、预览区（`POST /api/preview/keywords` 只读聚类）、动作区（`POST /api/build`（`source` 默认 `local`，经 Local API；`csv` legacy）、`POST /api/sync`、`POST /api/ai-enhance`（run/reuse，注入 ai_client）、`GET /api/summary`）。面板只写 `config/`、build 输出目录与 Vault，绝不写真实 Zotero。
+- `agent_api/`：Agent Facade（D046，console script `paperclean`）——上层 Agent 的"文献基础设施 + 安全执行层"统一机器接口。所有操作返回 `OperationEnvelope` JSON（契约版本 `paperclean.*.v1`，`paperclean schema --out` 导出 JSON Schema）；P0 只读操作（capabilities/health/schema/library status/identity resolve + `CanonicalPaper` 投影，arxiv_id 只进 identity 不写回 fact）；P1 promotion 纵向切片（identity 确定性查重 zotero_key→归一 DOI→归一标题+首作者，同层多命中 ambiguous 不自动合并 → Zotero/Vault 联合 Diff + artifact_hash 审批绑定 → apply（先重算 preview，approved hash 不等于当前 Diff hash 抛 STALE_APPROVAL）→ verify → receipt）。幂等靠"重新解析当前状态"（不引入 state store）：重复 promote 命中已在库变 skip。审批绑定是 agent 级门禁，不替代真实库写入的双重人工确认。退出码 0/3/4/5/6/1。
 
 数据模型在 `model.py`：`NormalizedRecord` 是核心，字段是 `fact / management / warnings / field_sources / decisions / ai_suggestions / external_candidates`。重点论文分析经全文、schema 与单篇门禁验证后进入 `management.paper_analysis`。
 
@@ -167,4 +182,4 @@ load_records(input) 或 fetch_local_records()  # 前者 loader.py 调度 YAML / 
 
 ## 测试约定
 
-`tests/` 下按模块分文件，已覆盖：loader、csv_loader、csv_bad_cases、csv_build、real_csv_contract、build、build_local、validator、normalizer、enhancer、enhance_config、classifier、llm_advisor、resolver、external_build、render_html、zotero_export、zotero_update、obsidian_exporter、obsidian_sync、zotero_local、zotero_obsidian_sync、paper_analysis、paper_analyze、panel、ai_enhance。CSV bad cases 包括无标题、非法 DOI、重复 DOI、错位 CSV、缺核心列（在 `examples/bad/` 下）。新增功能按相同分层补测试；负例和回归用例与正例同等重要。AI 增强测试覆盖置信度门禁（<阈值→ai_suggestions，≥阈值→写 management/fact.year）、AI 摘要不写 fact/警告保留、AI 年份不覆盖已有与 field_sources、元数据候选只进 suggestions、缓存 round-trip、Zotero 写回 ai-generated/ai:<field> 标注与 --confirm-tags 门禁。`build_local` 测试覆盖 `build --local` 全产物、reuse 缓存、缺缓存报错与 CLI 互斥；`zotero_update` 测试覆盖 tags 合并（保留库内现有 tags、去重、ai 标记、target⊆existing 不 PATCH）。操作系统的技能沉淀在 `.claude/skills/zotero-ops/SKILL.md`（`/zotero-ops` 调用）。
+`tests/` 下按模块分文件，已覆盖：loader、csv_loader、csv_bad_cases、csv_build、real_csv_contract、build、build_local、validator、normalizer、enhancer、enhance_config、classifier、llm_advisor、resolver、external_build、render_html、zotero_export、zotero_update、obsidian_exporter、obsidian_sync、zotero_local、zotero_obsidian_sync、paper_analysis、paper_analyze、panel、ai_enhance、agent_api、health、identity、promotion。agent_api 测试覆盖 envelope 形状、错误码→retryable 映射、record_to_canonical（arxiv 从 url 提取 / 无 key→unknown）、capabilities 清单、schema 导出 JSON Schema、health 探针（monkeypatch pyzotero client / env / vault 路径）、identity 匹配（zotero_key/DOI/标题+首作者 / ambiguous 不合并 / evidence 结构）、promotion（preview create/update/skip/conflict + artifact_hash 稳定；apply 校验审批 hash 失配→STALE_APPROVAL；幂等重复 promote 变 skip；verify 通过/失败；CLI main([...]) + capsys 断言 envelope JSON 与退出码 3/4/5/6）。CSV bad cases 包括无标题、非法 DOI、重复 DOI、错位 CSV、缺核心列（在 `examples/bad/` 下）。新增功能按相同分层补测试；负例和回归用例与正例同等重要。AI 增强测试覆盖置信度门禁（<阈值→ai_suggestions，≥阈值→写 management/fact.year）、AI 摘要不写 fact/警告保留、AI 年份不覆盖已有与 field_sources、元数据候选只进 suggestions、缓存 round-trip、Zotero 写回 ai-generated/ai:<field> 标注与 --confirm-tags 门禁。`build_local` 测试覆盖 `build --local` 全产物、reuse 缓存、缺缓存报错与 CLI 互斥；`zotero_update` 测试覆盖 tags 合并（保留库内现有 tags、去重、ai 标记、target⊆existing 不 PATCH）。操作系统的技能沉淀在 `.claude/skills/zotero-ops/SKILL.md`（`/zotero-ops` 调用）。
