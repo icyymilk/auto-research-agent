@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import yaml
 
+from zotero_lit.ai_enhance import AI_ENHANCE_VERSION, load_ai_enhance_config
 from zotero_lit.classifier import load_topic_map
 from zotero_lit.enhancer import load_enhance_config
 from zotero_lit.model import NormalizedRecord
@@ -73,7 +75,7 @@ def test_get_config_returns_effective_defaults(tmp_path: Path):
 
     data = client.get("/api/config").get_json()
 
-    assert set(data) == {"keywords", "enhance", "topic_map"}
+    assert set(data) == {"keywords", "enhance", "topic_map", "ai_enhance"}
     assert data["keywords"]["min_cluster_size"] == 2
     assert data["keywords"]["lexicon"]["llm"]
     assert set(data["enhance"]["rules"]) == {
@@ -188,7 +190,7 @@ def test_build_endpoint_runs_pipeline(tmp_path: Path):
 
     response = client.post(
         "/api/build",
-        json={"csv": "examples/good/zotero-export-sample.csv", "out": str(out)},
+        json={"source": "csv", "csv": "examples/good/zotero-export-sample.csv", "out": str(out)},
     )
 
     assert response.status_code == 200
@@ -215,12 +217,83 @@ def test_build_endpoint_uses_enhance_config_from_config_dir(tmp_path: Path):
 
     response = client.post(
         "/api/build",
-        json={"csv": str(input_file), "out": str(out), "config_dir": str(config_dir)},
+        json={"source": "csv", "csv": str(input_file), "out": str(out), "config_dir": str(config_dir)},
     )
 
     assert response.status_code == 200
     records = yaml.safe_load((out / "records.normalized.json").read_text(encoding="utf-8"))
     assert records[0]["fact"]["doi"] is None
+
+
+class _FakeZoteroClient:
+    def __init__(self) -> None:
+        self.children_calls: list[str] = []
+
+    def top(self, **kwargs):
+        return "top-query"
+
+    def collections(self, **kwargs):
+        return "collections-query"
+
+    def collection_items_top(self, collection, **kwargs):
+        return []
+
+    def children(self, item, **kwargs):
+        self.children_calls.append(item)
+        return f"children:{item}"
+
+    def items(self, **kwargs):
+        return "annotations-query"
+
+    def everything(self, query):
+        return {
+            "top-query": [
+                {
+                    "data": {
+                        "key": "PAPER1",
+                        "version": 7,
+                        "itemType": "journalArticle",
+                        "title": "Alpha Paper",
+                        "creators": [
+                            {
+                                "creatorType": "author",
+                                "firstName": "Ada",
+                                "lastName": "Lovelace",
+                            },
+                        ],
+                        "abstractNote": "Verified abstract",
+                        "publicationTitle": "Reliable Systems",
+                        "date": "2026-07-01",
+                        "DOI": "10.1000/LOCAL",
+                        "tags": [],
+                        "collections": [],
+                        "dateAdded": "2026-07-01T00:00:00Z",
+                        "dateModified": "2026-07-02T00:00:00Z",
+                    }
+                }
+            ],
+            "collections-query": [],
+            "children:PAPER1": [],
+            "annotations-query": [],
+        }[query]
+
+
+def test_build_endpoint_local_source_runs_pipeline(tmp_path: Path):
+    panel = PanelApp(config_dir=tmp_path / "config", records=tmp_path / "records.normalized.json")
+    panel.local_params = {"client": _FakeZoteroClient()}
+    client = panel.app.test_client()
+    out = tmp_path / "built_local"
+
+    response = client.post(
+        "/api/build",
+        json={"source": "local", "out": str(out)},
+    )
+
+    assert response.status_code == 200
+    summary = response.get_json()["summary"]
+    assert summary["input"]["format"] == "zotero"
+    assert summary["records"] == 1
+    assert (out / "summary.json").exists()
 
 
 def test_sync_endpoint_dry_run_returns_plan(tmp_path: Path):
@@ -264,3 +337,178 @@ def test_sync_endpoint_missing_vault_returns_400(tmp_path: Path):
     response = client.post("/api/sync", json={"apply": False})
 
     assert response.status_code == 400
+
+def _fake_ai_response(payload: dict) -> SimpleNamespace:
+    return SimpleNamespace(
+        id="response-1",
+        usage=SimpleNamespace(
+            model_dump=lambda **_: {
+                "prompt_tokens": 100,
+                "completion_tokens": 50,
+                "total_tokens": 150,
+            }
+        ),
+        choices=[
+            SimpleNamespace(
+                message=SimpleNamespace(
+                    content=json.dumps(payload, ensure_ascii=False)
+                )
+            )
+        ],
+    )
+
+
+def _fake_ai_client() -> PanelApp:
+    def _base_item():
+        return {
+            "confidence": 0.9,
+            "reason": "r",
+            "topics": [],
+            "tags": [],
+            "ai_keywords": [],
+            "abstract": None,
+            "year": None,
+            "metadata_candidates": [],
+            "importance": None,
+            "importance_reason": None,
+        }
+
+    payloads = [
+        {"records": [_base_item(), _base_item()]},
+        {
+            "descriptions": [
+                {"topic": "llm", "label": "language model", "description": "研究语言模型。"}
+            ]
+        },
+    ]
+
+    class _Completions:
+        def __init__(self):
+            self.calls = []
+
+        def create(self, **kwargs):
+            self.calls.append(kwargs)
+            return _fake_ai_response(payloads.pop(0))
+
+    chat_completions = _Completions()
+
+    class _Chat:
+        completions = chat_completions
+
+    return SimpleNamespace(chat=_Chat())
+
+
+def test_get_config_includes_ai_enhance_defaults(tmp_path: Path):
+    client = _make_panel(tmp_path).app.test_client()
+
+    data = client.get("/api/config").get_json()
+
+    assert data["ai_enhance"]["thresholds"]["topics"] == 0.8
+    assert data["ai_enhance"]["batch_size"] == 10
+
+
+def test_put_ai_enhance_writes_file_round_trip(tmp_path: Path):
+    config_dir = tmp_path / "config"
+    client = _make_panel(tmp_path, config_dir).app.test_client()
+    payload = {"thresholds": {"topics": 0.5}, "max_records": 3}
+
+    response = client.put("/api/config/ai_enhance", json=payload)
+
+    assert response.status_code == 200
+    assert response.get_json()["ok"] is True
+    loaded = load_ai_enhance_config(config_dir / "ai_enhance.yaml")
+    assert loaded["thresholds"]["topics"] == 0.5
+    assert loaded["max_records"] == 3
+
+
+def test_put_ai_enhance_malformed_returns_400(tmp_path: Path):
+    client = _make_panel(tmp_path).app.test_client()
+
+    response = client.put(
+        "/api/config/ai_enhance", json={"thresholds": {"topics": "bad"}}
+    )
+
+    assert response.status_code == 400
+    assert response.get_json()["ok"] is False
+
+
+def test_put_ai_enhance_out_of_range_returns_400(tmp_path: Path):
+    client = _make_panel(tmp_path).app.test_client()
+
+    response = client.put(
+        "/api/config/ai_enhance", json={"thresholds": {"topics": 1.5}}
+    )
+
+    assert response.status_code == 400
+
+
+def test_ai_enhance_endpoint_runs_with_injected_client(tmp_path: Path):
+    records = tmp_path / "records.normalized.json"
+    _write_records(records)
+    out = tmp_path / "ai_out"
+    client = PanelApp(
+        config_dir=tmp_path / "config",
+        records=records,
+        csv="examples/good/zotero-export-sample.csv",
+        out_dir=tmp_path / "out",
+        ai_client=_fake_ai_client(),
+    ).app.test_client()
+
+    response = client.post(
+        "/api/ai-enhance",
+        json={"records": str(records), "out": str(out), "mode": "run"},
+    )
+
+    assert response.status_code == 200
+    result = response.get_json()
+    assert result["ok"] is True
+    assert result["mode"] == "run"
+    assert result["counts"]["records"] == 2
+    assert (out / "ai_enhancement.json").exists()
+    assert (out / "records.normalized.json").exists()
+    written = json.loads((out / "records.normalized.json").read_text(encoding="utf-8"))
+    assert written[0]["management"].get("ai_keywords") == []
+
+
+def test_ai_enhance_reuse_requires_cache(tmp_path: Path):
+    records = tmp_path / "records.normalized.json"
+    _write_records(records)
+    out = tmp_path / "ai_reuse"
+    client = _make_panel(tmp_path).app.test_client()
+
+    response = client.post(
+        "/api/ai-enhance",
+        json={"records": str(records), "out": str(out), "mode": "reuse"},
+    )
+
+    assert response.status_code == 400
+    assert "缓存不存在" in response.get_json()["error"]
+
+
+def test_ai_enhance_reuse_reads_cache(tmp_path: Path):
+    records = tmp_path / "records.normalized.json"
+    _write_records(records)
+    out = tmp_path / "ai_run"
+    out.mkdir(parents=True, exist_ok=True)
+    cache = {
+        "version": AI_ENHANCE_VERSION,
+        "items": {},
+        "order": [],
+        "cluster_descriptions": [],
+        "usage": [],
+        "errors": [],
+        "meta": {"model": "deepseek-test", "mode": "run"},
+    }
+    (out / "ai_enhancement.json").write_text(
+        json.dumps(cache), encoding="utf-8"
+    )
+    client = _make_panel(tmp_path).app.test_client()
+
+    response = client.post(
+        "/api/ai-enhance",
+        json={"records": str(records), "out": str(out), "mode": "reuse"},
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["mode"] == "reuse"
+    assert response.get_json()["usage"] == []

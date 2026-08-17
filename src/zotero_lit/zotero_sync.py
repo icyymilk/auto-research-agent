@@ -8,13 +8,27 @@ from typing import Any
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from .exporters.zotero_api import FACT_TO_ZOTERO_FIELDS, _zotero_tags, records_to_zotero_items
+from .exporters.zotero_api import FACT_TO_ZOTERO_FIELDS, _zotero_tags, merge_zotero_tags, records_to_zotero_items
 from .resolver import _body_preview, _safe_headers
 
 
 class UrllibZoteroHttpClient:
     def open(self, request: Request, timeout: float):
         return urlopen(request, timeout=timeout)
+
+
+def _api_library_segment(library_type: str) -> str:
+    """把 user/group（Local API 风格，单数）与 users/groups（Web API 风格，复数）统一到 Web API 路径段。
+
+    Zotero Web API 库路径必须是复数（users/<id>/... 与 groups/<id>/...），
+    build --local 用单数 user|group，zotero_sync 直拼 URL，需在此归一。
+    """
+    t = (library_type or "users").strip().lower()
+    if t in ("group", "groups", "group-library"):
+        return "groups"
+    if t in ("user", "users", "user-library"):
+        return "users"
+    return t
 
 
 class ZoteroSyncClient:
@@ -29,7 +43,7 @@ class ZoteroSyncClient:
     ) -> None:
         self.library_id = library_id
         self.api_key = api_key
-        self.library_type = library_type
+        self.library_type = _api_library_segment(library_type)
         self.http_client = http_client or UrllibZoteroHttpClient()
         self.timeout = timeout
 
@@ -133,6 +147,7 @@ class ZoteroSyncClient:
 
 def _update_payload_for_record(record: dict[str, Any]) -> dict[str, Any]:
     fact = record.get("fact", {})
+    management = record.get("management", {})
     payload: dict[str, Any] = {}
     for decision in record.get("decisions", []):
         if not isinstance(decision, dict):
@@ -146,10 +161,22 @@ def _update_payload_for_record(record: dict[str, Any]) -> dict[str, Any]:
         if current in (None, ""):
             continue
         payload[FACT_TO_ZOTERO_FIELDS[field]] = current
-    tags = _zotero_tags(record.get("management", {}))
+    tags = _zotero_tags(management)
+    ai_abstract = management.get("ai_abstract")
+    ai_text = ai_abstract.get("text") if isinstance(ai_abstract, dict) else None
+    if ai_text:
+        # AI 摘要写回 abstractNote 并显式标注；本地 fact.abstract_note 仍不写。
+        payload["abstractNote"] = ai_text
+        _add_tag_marker(tags, "ai:abstract")
+        _add_tag_marker(tags, "ai-generated")
     if tags:
         payload["tags"] = tags
     return payload
+
+
+def _add_tag_marker(tags: list[dict[str, str]], tag: str) -> None:
+    if all(item.get("tag") != tag for item in tags):
+        tags.append({"tag": tag})
 
 
 def build_update_plan(records: list[dict[str, Any]], *, library_id: str, library_type: str = "users") -> dict[str, Any]:
@@ -277,6 +304,9 @@ def sync_updates_from_records_file(
         before: dict[str, Any] = {}
         for field, target in item_plan["payload"].items():
             current = _item_field(item, field)
+            if field == "tags":
+                # 库内现有 tags 优先保留，目标 tags 只补缺，绝不整体替换。
+                target = merge_zotero_tags(current or [], target)
             if _values_equal(current, target):
                 continue
             before[field] = current if current not in (None, []) else None

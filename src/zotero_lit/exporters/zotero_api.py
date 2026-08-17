@@ -83,20 +83,50 @@ def _zotero_creators(creators: list[dict[str, Any]]) -> list[dict[str, str]]:
     return zotero_creators
 
 
-def _zotero_tags(management: dict[str, Any]) -> list[dict[str, str]]:
+AI_SOURCE_MARKERS = ("ai-generated", "ai:tags")
+
+
+def _zotero_tags(
+    management: dict[str, Any],
+    *,
+    add_ai_markers: bool = True,
+) -> list[dict[str, str]]:
     tags: list[dict[str, str]] = []
-    seen = set()
+    seen: set[str] = set()
+    has_ai = False
     for topic in management.get("topics", []):
         name = topic.get("name") if isinstance(topic, dict) else topic
         if name and name not in seen:
             tags.append({"tag": str(name)})
-            seen.add(name)
+            seen.add(str(name))
+            if isinstance(topic, dict) and topic.get("source") == "ai":
+                has_ai = True
     for tag in management.get("tags", []):
         name = tag.get("name") if isinstance(tag, dict) else tag
         if name and name not in seen:
             tags.append({"tag": str(name)})
-            seen.add(name)
+            seen.add(str(name))
+            if isinstance(tag, dict) and tag.get("source") == "ai":
+                has_ai = True
+    if add_ai_markers and has_ai:
+        for marker in AI_SOURCE_MARKERS:
+            if marker not in seen:
+                tags.append({"tag": marker})
+                seen.add(marker)
     return tags
+
+
+def merge_zotero_tags(existing: list[dict], target: list[dict]) -> list[dict]:
+    """按 tag 名 union 合并；existing 在前，target 中不重复的补在后面。"""
+    seen: set[str] = set()
+    merged: list[dict[str, str]] = []
+    for tags in (existing, target):
+        for tag in tags:
+            name = tag.get("tag") if isinstance(tag, dict) else tag
+            if name and str(name) not in seen:
+                merged.append({"tag": str(name)})
+                seen.add(str(name))
+    return merged
 
 
 def _attachment_note(attachments: list[dict[str, Any]]) -> str:

@@ -10,6 +10,14 @@ from typing import Any
 import yaml
 from flask import Flask, jsonify, request
 
+from .ai_enhance import (
+    AiEnhanceError,
+    AiEnhancementResult,
+    _THRESHOLD_KEYS,
+    apply_ai_enhance,
+    load_ai_enhance_config,
+    run_ai_enhance,
+)
 from .build import build
 from .classifier import load_topic_map
 from .enhancer import DEFAULT_ENHANCE_CONFIG, load_enhance_config
@@ -29,6 +37,7 @@ CONFIG_FILENAMES = {
     "keywords": "keywords.yaml",
     "enhance": "enhance.yaml",
     "topic_map": "topic_map.yaml",
+    "ai_enhance": "ai_enhance.yaml",
 }
 
 RULE_LABELS: dict[str, str] = {
@@ -96,15 +105,27 @@ class PanelApp:
         *,
         config_dir: str | Path = "config",
         records: str | Path = "dist_vault_demo/records.normalized.json",
-        csv: str | Path = "我的文库.csv",
+        csv: str | Path = "",
         vault: str | Path = "",
         out_dir: str | Path = "dist_real",
+        ai_client: Any | None = None,
+        library_id: str | int = "0",
+        library_type: str = "user",
+        collection: str | None = None,
+        limit: int | None = None,
     ) -> None:
         self.config_dir = Path(config_dir)
         self.records_path = Path(records)
-        self.csv_path = Path(csv)
+        self.csv_path = Path(csv) if str(csv) else None
         self.vault_path = Path(vault) if str(vault) else None
         self.out_dir = Path(out_dir)
+        self.ai_client = ai_client
+        self.local_params = {
+            "library_id": library_id,
+            "library_type": library_type,
+            "collection": collection,
+            "limit": limit,
+        }
         self.app = Flask(__name__)
         self._register_routes()
 
@@ -121,6 +142,8 @@ class PanelApp:
             return effective
         if kind == "enhance":
             return load_enhance_config(path)
+        if kind == "ai_enhance":
+            return load_ai_enhance_config(path)
         return load_topic_map(path)
 
     def _write_config(self, kind: str, payload: Any) -> None:
@@ -128,6 +151,8 @@ class PanelApp:
             self._validate_keywords(payload)
         elif kind == "enhance":
             payload = self._validate_enhance(payload)
+        elif kind == "ai_enhance":
+            payload = self._validate_ai_enhance(payload)
         elif kind == "topic_map":
             self._validate_topic_map(payload)
         else:
@@ -178,6 +203,58 @@ class PanelApp:
             ):
                 raise ValueError(f"主题 {topic} 的集合列表不合法")
 
+    @staticmethod
+    def _validate_ai_enhance(payload: Any) -> dict[str, Any]:
+        if not isinstance(payload, dict):
+            raise ValueError("ai_enhance config 必须是一个对象")
+        normalized: dict[str, Any] = {}
+        for key in ("model", "base_url"):
+            if key in payload:
+                if not isinstance(payload[key], str) or not payload[key]:
+                    raise ValueError(f"{key} 必须是非空字符串")
+                normalized[key] = payload[key]
+        if "batch_size" in payload:
+            if not isinstance(payload["batch_size"], int) or payload["batch_size"] < 1:
+                raise ValueError("batch_size 必须是不小于 1 的整数")
+            normalized["batch_size"] = payload["batch_size"]
+        if "max_records" in payload:
+            if not isinstance(payload["max_records"], int) or payload["max_records"] < 0:
+                raise ValueError("max_records 必须是非负整数")
+            normalized["max_records"] = payload["max_records"]
+        if "thresholds" in payload:
+            if not isinstance(payload["thresholds"], dict):
+                raise ValueError("thresholds 必须是一个对象")
+            thresholds: dict[str, Any] = {}
+            for name, value in payload["thresholds"].items():
+                if name not in _THRESHOLD_KEYS:
+                    continue
+                if isinstance(value, bool) or not isinstance(value, (int, float)):
+                    raise ValueError(f"thresholds.{name} 必须是 0–1 的数值")
+                value = float(value)
+                if not (0 <= value <= 1):
+                    raise ValueError(f"thresholds.{name} 必须在 0–1 之间")
+                thresholds[name] = value
+            normalized["thresholds"] = thresholds
+        if "cluster_descriptions" in payload:
+            cd = payload["cluster_descriptions"]
+            if not isinstance(cd, dict):
+                raise ValueError("cluster_descriptions 必须是一个对象")
+            cd_normalized: dict[str, Any] = {}
+            if "enabled" in cd:
+                if not isinstance(cd["enabled"], bool):
+                    raise ValueError("cluster_descriptions.enabled 必须是布尔值")
+                cd_normalized["enabled"] = cd["enabled"]
+            if "batch_size" in cd:
+                if not isinstance(cd["batch_size"], int) or cd["batch_size"] < 1:
+                    raise ValueError("cluster_descriptions.batch_size 必须是不小于 1 的整数")
+                cd_normalized["batch_size"] = cd["batch_size"]
+            normalized["cluster_descriptions"] = cd_normalized
+        if "apply_topics_to_management" in payload:
+            if not isinstance(payload["apply_topics_to_management"], bool):
+                raise ValueError("apply_topics_to_management 必须是布尔值")
+            normalized["apply_topics_to_management"] = payload["apply_topics_to_management"]
+        return normalized
+
     def _load_preview_records(self) -> list[Any]:
         if not self.records_path.exists():
             raise ValueError(f"records 文件不存在: {self.records_path}")
@@ -199,6 +276,7 @@ class PanelApp:
                     "keywords": self._effective_config("keywords"),
                     "enhance": self._effective_config("enhance"),
                     "topic_map": self._effective_config("topic_map"),
+                    "ai_enhance": self._effective_config("ai_enhance"),
                 }
             )
 
@@ -231,14 +309,74 @@ class PanelApp:
             except ValueError as exc:
                 return jsonify({"ok": False, "error": str(exc)}), 400
 
+        @app.post("/api/ai-enhance")
+        def run_ai_enhance_route():
+            try:
+                payload = request.get_json(force=True) or {}
+                records_path = payload.get("records") or self.records_path
+                out_dir = Path(payload.get("out") or self.out_dir)
+                mode = payload.get("mode") or "run"
+                if mode not in ("run", "reuse"):
+                    raise ValueError("mode 必须是 run 或 reuse")
+                records = load_normalized_records(records_path)
+                ai_config = load_ai_enhance_config(self.config_dir / "ai_enhance.yaml")
+                keywords_config = load_keywords_config(self.config_dir / "keywords.yaml")
+                if mode == "run":
+                    result = run_ai_enhance(
+                        records,
+                        ai_config,
+                        client=self.ai_client,
+                        keywords_config=keywords_config,
+                    )
+                    _atomic_write(
+                        out_dir / "ai_enhancement.json",
+                        json.dumps(result.to_dict(), ensure_ascii=False, indent=2) + "\n",
+                    )
+                else:
+                    cache_path = out_dir / "ai_enhancement.json"
+                    if not cache_path.exists():
+                        raise ValueError(f"AI 增强缓存不存在: {cache_path}")
+                    result = AiEnhancementResult.from_dict(
+                        json.loads(cache_path.read_text(encoding="utf-8"))
+                    )
+                apply_ai_enhance(records, result, ai_config)
+                _atomic_write(
+                    out_dir / "records.normalized.json",
+                    json.dumps(
+                        [record.to_dict() for record in records],
+                        ensure_ascii=False,
+                        indent=2,
+                    )
+                    + "\n",
+                )
+                return jsonify(
+                    {
+                        "ok": True,
+                        "mode": mode,
+                        "counts": result.summary_counts(records),
+                        "usage": result.usage,
+                        "errors": result.errors,
+                    }
+                )
+            except (AiEnhanceError, ValueError, FileNotFoundError) as exc:
+                return jsonify({"ok": False, "error": str(exc)}), 400
+
         @app.post("/api/build")
         def run_build():
             try:
                 payload = request.get_json(force=True) or {}
-                csv_path = payload.get("csv") or self.csv_path
+                source = payload.get("source") or "local"
                 out_dir = payload.get("out") or self.out_dir
                 config_dir = payload.get("config_dir") or self.config_dir
-                summary = build(csv_path, out_dir, config_dir=config_dir)
+                if source == "local":
+                    summary = build(None, out_dir, config_dir=config_dir, zotero_local=self.local_params)
+                elif source == "csv":
+                    csv_path = payload.get("csv") or self.csv_path
+                    if not csv_path:
+                        raise ValueError("缺少 CSV 输入路径")
+                    summary = build(csv_path, out_dir, config_dir=config_dir)
+                else:
+                    raise ValueError("source 必须是 local 或 csv")
                 self.out_dir = Path(out_dir)
                 return jsonify({"ok": True, "summary": summary})
             except Exception as exc:  # noqa: BLE001 - surface any pipeline error to the panel
@@ -296,9 +434,18 @@ def main(argv: list[str] | None = None) -> int:
         default="dist_vault_demo/records.normalized.json",
         help="预览聚类所用的 records.normalized.json",
     )
-    parser.add_argument("--csv", default="我的文库.csv", help="build 默认输入 CSV")
+    parser.add_argument("--csv", default="", help="build 默认输入 CSV（已封存到 archives/，仅 legacy CSV 构建用）")
     parser.add_argument("--vault", default="", help="sync 默认 Vault 目录")
     parser.add_argument("--out-dir", default="dist_real", help="build 默认输出目录")
+    parser.add_argument("--library-id", default="0", help="Zotero Local API 默认 library id（默认 0）")
+    parser.add_argument(
+        "--library-type",
+        choices=("user", "group"),
+        default="user",
+        help="Zotero Local API 默认 library type",
+    )
+    parser.add_argument("--collection", default=None, help="可选 Zotero collection key")
+    parser.add_argument("--limit", type=int, default=None, help="可选 top-level items 上限")
     args = parser.parse_args(argv)
 
     panel = PanelApp(
@@ -307,6 +454,10 @@ def main(argv: list[str] | None = None) -> int:
         csv=args.csv,
         vault=args.vault,
         out_dir=args.out_dir,
+        library_id=args.library_id,
+        library_type=args.library_type,
+        collection=args.collection,
+        limit=args.limit,
     )
     print(f"zotero-lit panel: http://{args.host}:{args.port}  (config_dir={args.config_dir})")
     panel.app.run(host=args.host, port=args.port, debug=False, threaded=True)

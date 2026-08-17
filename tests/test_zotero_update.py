@@ -7,10 +7,31 @@ from urllib.error import HTTPError
 
 from zotero_lit.zotero_sync import (
     ZoteroSyncClient,
+    _api_library_segment,
     build_update_plan,
     rollback_from_snapshot_file,
     sync_updates_from_records_file,
 )
+
+
+@pytest.mark.parametrize(
+    "raw,expected",
+    [
+        ("users", "users"),
+        ("user", "users"),
+        ("groups", "groups"),
+        ("group", "groups"),
+        ("GROUP", "groups"),
+        ("User-Library", "users"),
+        ("", "users"),
+    ],
+)
+def test_api_library_segment_maps_singular_and_plural(raw, expected):
+    assert _api_library_segment(raw) == expected
+
+
+def test_api_library_segment_passthrough_unknown_value():
+    assert _api_library_segment("shared") == "shared"
 
 
 def _if_unmodified(request_log):
@@ -495,3 +516,235 @@ def test_api_key_not_in_update_plan_or_write_log_plaintext():
         assert "hunter2-secret" not in json.dumps(plan, ensure_ascii=False)
         assert "hunter2-secret" not in (Path(temp_dir) / "zotero.rollback.json").read_text(encoding="utf-8")
         assert "hunter2-secret" not in out_path.read_text(encoding="utf-8")
+
+
+def test_update_plan_ai_topics_get_ai_generated_markers():
+    record = _record(
+        doi="10.1000/xyz",
+        decisions=[_enhancement("doi", "10.1000/xyz")],
+        topics=[{"name": "rl", "source": "ai"}],
+    )
+
+    plan = build_update_plan([record], library_id="12345")
+
+    tags = plan["items"][0]["payload"]["tags"]
+    assert tags == [{"tag": "rl"}, {"tag": "ai-generated"}, {"tag": "ai:tags"}]
+
+
+def test_update_plan_maps_ai_abstract_to_abstractNote_with_markers():
+    record = _record(doi="10.1000/xyz", decisions=[_enhancement("doi", "10.1000/xyz")])
+    record["management"]["ai_abstract"] = {"text": "AI abstract.", "confidence": 0.9}
+
+    plan = build_update_plan([record], library_id="12345")
+
+    payload = plan["items"][0]["payload"]
+    assert payload["abstractNote"] == "AI abstract."
+    assert payload["tags"] == [{"tag": "ai:abstract"}, {"tag": "ai-generated"}]
+
+
+def test_update_plan_ai_year_never_writes_date():
+    record = _record(
+        doi="10.1000/xyz",
+        decisions=[
+            _enhancement("doi", "10.1000/xyz"),
+            {
+                "kind": "fact_enhancement",
+                "value": {"field": "year", "value": 2019},
+                "source": "ai_source",
+                "reason": "ai inferred",
+            },
+        ],
+    )
+    record["fact"]["year"] = 2019
+    record["field_sources"]["year"] = "ai_source"
+
+    plan = build_update_plan([record], library_id="12345")
+
+    payload = plan["items"][0]["payload"]
+    assert "date" not in payload
+    assert "year" not in payload
+    assert payload["DOI"] == "10.1000/xyz"
+
+
+def test_ai_markers_trigger_confirm_tags_gate():
+    with TemporaryDirectory() as temp_dir:
+        records_path = Path(temp_dir) / "records.normalized.json"
+        records_path.write_text(
+            json.dumps(
+                [
+                    _record(
+                        doi="10.1000/xyz",
+                        decisions=[_enhancement("doi", "10.1000/xyz")],
+                        topics=[{"name": "rl", "source": "ai"}],
+                    )
+                ]
+            ),
+            encoding="utf-8",
+        )
+
+        with pytest.raises(ValueError, match="confirm_tags"):
+            sync_updates_from_records_file(
+                records_path,
+                library_id="12345",
+                api_key="secret",
+                out_path=Path(temp_dir) / "zotero.update_plan.json",
+                dry_run=False,
+                confirm_write=True,
+                confirm_tags=False,
+                http_client=FakeZoteroUpdateHttpClient([]),
+            )
+
+
+def test_update_merges_existing_library_tags_before_patching():
+    with TemporaryDirectory() as temp_dir:
+        records_path = Path(temp_dir) / "records.normalized.json"
+        records_path.write_text(
+            json.dumps([_record(topics=["rl"], decisions=[_enhancement("doi", "10.1000/xyz")])]),
+            encoding="utf-8",
+        )
+        out_path = Path(temp_dir) / "zotero.update_log.json"
+        http_client = FakeZoteroUpdateHttpClient(
+            [{"key": "ABC12345", "version": 7, "data": {"DOI": None, "tags": [{"tag": "manual"}]}}]
+        )
+        client = ZoteroSyncClient(library_id="12345", api_key="secret", http_client=http_client)
+
+        plan = sync_updates_from_records_file(
+            records_path,
+            library_id="12345",
+            api_key="secret",
+            out_path=out_path,
+            dry_run=False,
+            confirm_write=True,
+            confirm_tags=True,
+            client=client,
+        )
+
+        methods = [req["method"] for req in http_client.requests]
+        assert methods == ["GET", "PATCH"]
+        patch_body = json.loads(http_client.requests[1]["data"])
+        # 库内现有 manual tag 保留，新增 rl 补在后面，绝不整体替换
+        assert patch_body["tags"] == [{"tag": "manual"}, {"tag": "rl"}]
+        # rollback 记录写前原 tags，可精确恢复
+        snapshot = json.loads((Path(temp_dir) / "zotero.rollback.json").read_text(encoding="utf-8"))
+        assert snapshot["entries"][0]["before"]["tags"] == [{"tag": "manual"}]
+
+
+def test_update_with_all_target_tags_already_present_is_unchanged():
+    with TemporaryDirectory() as temp_dir:
+        records_path = Path(temp_dir) / "records.normalized.json"
+        records_path.write_text(
+            json.dumps([_record(topics=["rl"], decisions=[_enhancement("doi", "10.1000/xyz")])]),
+            encoding="utf-8",
+        )
+        out_path = Path(temp_dir) / "zotero.update_log.json"
+        # 库内已有全部目标 tag，merge 后与当前相等 → 不 PATCH
+        http_client = FakeZoteroUpdateHttpClient(
+            [
+                {
+                    "key": "ABC12345",
+                    "version": 7,
+                    "data": {"DOI": "10.1000/xyz", "tags": [{"tag": "rl"}, {"tag": "manual"}]},
+                }
+            ]
+        )
+        client = ZoteroSyncClient(library_id="12345", api_key="secret", http_client=http_client)
+
+        plan = sync_updates_from_records_file(
+            records_path,
+            library_id="12345",
+            api_key="secret",
+            out_path=out_path,
+            dry_run=False,
+            confirm_write=True,
+            confirm_tags=True,
+            client=client,
+        )
+
+        methods = [req["method"] for req in http_client.requests]
+        assert methods == ["GET"]
+        assert plan["items"][0]["policy"] == "unchanged"
+        assert plan["updated"] == 0
+
+
+def test_update_merges_ai_markers_with_existing_tags():
+    with TemporaryDirectory() as temp_dir:
+        records_path = Path(temp_dir) / "records.normalized.json"
+        records_path.write_text(
+            json.dumps(
+                [
+                    _record(
+                        doi="10.1000/xyz",
+                        decisions=[_enhancement("doi", "10.1000/xyz")],
+                        topics=[{"name": "rl", "source": "ai"}],
+                    )
+                ]
+            ),
+            encoding="utf-8",
+        )
+        out_path = Path(temp_dir) / "zotero.update_log.json"
+        http_client = FakeZoteroUpdateHttpClient(
+            [{"key": "ABC12345", "version": 7, "data": {"DOI": None, "tags": [{"tag": "manual"}]}}]
+        )
+        client = ZoteroSyncClient(library_id="12345", api_key="secret", http_client=http_client)
+
+        plan = sync_updates_from_records_file(
+            records_path,
+            library_id="12345",
+            api_key="secret",
+            out_path=out_path,
+            dry_run=False,
+            confirm_write=True,
+            confirm_tags=True,
+            client=client,
+        )
+
+        patch_body = json.loads(http_client.requests[1]["data"])
+        assert patch_body["tags"] == [
+            {"tag": "manual"},
+            {"tag": "rl"},
+            {"tag": "ai-generated"},
+            {"tag": "ai:tags"},
+        ]
+
+
+def test_update_merges_ai_abstract_markers_with_existing_tags():
+    with TemporaryDirectory() as temp_dir:
+        records_path = Path(temp_dir) / "records.normalized.json"
+        records_path.write_text(
+            json.dumps(
+                [
+                    _record(
+                        doi="10.1000/xyz",
+                        decisions=[_enhancement("doi", "10.1000/xyz")],
+                    )
+                ]
+            ),
+            encoding="utf-8",
+        )
+        records = json.loads(records_path.read_text(encoding="utf-8"))
+        records[0]["management"]["ai_abstract"] = {"text": "AI abstract.", "confidence": 0.9}
+        records_path.write_text(json.dumps(records), encoding="utf-8")
+        out_path = Path(temp_dir) / "zotero.update_log.json"
+        http_client = FakeZoteroUpdateHttpClient(
+            [{"key": "ABC12345", "version": 7, "data": {"DOI": None, "tags": [{"tag": "manual"}]}}]
+        )
+        client = ZoteroSyncClient(library_id="12345", api_key="secret", http_client=http_client)
+
+        plan = sync_updates_from_records_file(
+            records_path,
+            library_id="12345",
+            api_key="secret",
+            out_path=out_path,
+            dry_run=False,
+            confirm_write=True,
+            confirm_tags=True,
+            client=client,
+        )
+
+        patch_body = json.loads(http_client.requests[1]["data"])
+        assert patch_body["abstractNote"] == "AI abstract."
+        assert patch_body["tags"] == [
+            {"tag": "manual"},
+            {"tag": "ai:abstract"},
+            {"tag": "ai-generated"},
+        ]

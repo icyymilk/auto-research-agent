@@ -6,7 +6,8 @@ from zotero_lit.build import build
 
 
 def test_real_zotero_csv_builds_without_modifying_source():
-    source = Path("我的文库.csv")
+    # 我的文库.csv 已封存为 archives/ 冻结基线（主工作流走 Zotero key 读入）。
+    source = Path("archives/我的文库.csv")
     if not source.exists():
         return
 

@@ -67,6 +67,7 @@ _PANEL_HTML = r"""<!DOCTYPE html>
       <button class="tab active" data-tab="keywords">关键词词表</button>
       <button class="tab" data-tab="enhance">增强策略</button>
       <button class="tab" data-tab="topic_map">主题映射</button>
+      <button class="tab" data-tab="ai_enhance">AI 增强</button>
     </div>
 
     <div class="tab-pane active" id="tab-keywords">
@@ -102,6 +103,32 @@ _PANEL_HTML = r"""<!DOCTYPE html>
       </div>
       <div id="topicmap-msg" class="msg"></div>
     </div>
+
+    <div class="tab-pane" id="tab-ai_enhance">
+      <div class="hint">AI 批量增强配置（patch 语义，只写改动的键）。AI 推断只补缺、不覆盖已有事实；写回 Zotero 时带 <code>ai-generated</code> 标注并走现有 <code>--confirm-write / --confirm-tags</code> 双重确认。需 <code>.env</code> 提供 <code>DEEPSEEK_API_KEY</code>。</div>
+      <div class="row">
+        <div class="field"><label>model（默认取 env / deepseek-v4-flash）</label><input type="text" id="ai-model" placeholder="deepseek-v4-flash"></div>
+        <div class="field"><label>batch_size</label><input type="number" id="ai-batch" min="1"></div>
+        <div class="field"><label>max_records（留空=全部）</label><input type="number" id="ai-max" min="0"></div>
+      </div>
+      <div class="row" style="gap:18px">
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)">topics <input type="range" id="ai-th-topics" min="0" max="1" step="0.05"></label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)">tags <input type="range" id="ai-th-tags" min="0" max="1" step="0.05"></label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)">keywords <input type="range" id="ai-th-keywords" min="0" max="1" step="0.05"></label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)">abstract <input type="range" id="ai-th-abstract" min="0" max="1" step="0.05"></label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)">year <input type="range" id="ai-th-year" min="0" max="1" step="0.05"></label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)">importance <input type="range" id="ai-th-importance" min="0" max="1" step="0.05"></label>
+      </div>
+      <div class="row">
+        <div class="field"><label>cluster 描述</label><select id="ai-cd-enabled"><option value="true">开启</option><option value="false">关闭</option></select></div>
+        <div class="field"><label>cluster batch_size</label><input type="number" id="ai-cd-batch" min="1"></div>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" id="ai-apply-topics" checked> AI 主题写入 management</label>
+      </div>
+      <div class="toolbar">
+        <button class="primary" id="ai-save">保存 AI 增强配置</button>
+      </div>
+      <div id="ai-msg" class="msg"></div>
+    </div>
   </section>
 
   <section>
@@ -112,9 +139,16 @@ _PANEL_HTML = r"""<!DOCTYPE html>
 
   <section>
     <h2>③ 动作区</h2>
-    <h3>Build（CSV → 五类产物 + obsidian/）</h3>
+    <h3>Build（默认 Zotero Local API 读入 → 五类产物 + obsidian/）</h3>
     <div class="row">
-      <div class="field"><label>输入 CSV</label><input type="text" id="build-csv"></div>
+      <div class="field">
+        <label>数据源</label>
+        <select id="build-source">
+          <option value="local">Zotero Local API（默认，需 Zotero 运行）</option>
+          <option value="csv">CSV（已封存 archives/，legacy）</option>
+        </select>
+      </div>
+      <div class="field"><label>CSV 路径</label><input type="text" id="build-csv" placeholder="archives/我的文库.csv"></div>
       <div class="field"><label>输出目录</label><input type="text" id="build-out"></div>
       <div class="field"><label>配置目录</label><input type="text" id="build-config"></div>
     </div>
@@ -136,6 +170,18 @@ _PANEL_HTML = r"""<!DOCTYPE html>
     </div>
     <div id="sync-msg" class="msg"></div>
     <pre class="output" id="sync-output"></pre>
+
+    <h3>AI 增强（records → 批量推断写 management，写回 records.normalized.json）</h3>
+    <div class="row">
+      <div class="field"><label>records 路径</label><input type="text" id="ai-records"></div>
+      <div class="field"><label>输出目录</label><input type="text" id="ai-out"></div>
+    </div>
+    <div class="toolbar">
+      <button class="primary" id="btn-ai-run">AI 增强 run（付费）</button>
+      <button id="btn-ai-reuse">reuse（零 API）</button>
+    </div>
+    <div id="ai-run-msg" class="msg"></div>
+    <pre class="output" id="ai-output"></pre>
 
     <h3>最近一次 build 的 summary</h3>
     <div class="toolbar">
@@ -271,6 +317,46 @@ function collectEnhance() {
   return { rules };
 }
 
+// ---------- AI 增强配置编辑器 ----------
+const AI_THRESHOLD_KEYS = ["topics", "tags", "keywords", "abstract", "year", "importance"];
+
+function renderAIEnhance(config) {
+  if (!config) return;
+  $("ai-model").value = config.model || "";
+  $("ai-batch").value = config.batch_size ?? 10;
+  $("ai-max").value = config.max_records ?? "";
+  const th = config.thresholds || {};
+  AI_THRESHOLD_KEYS.forEach((key) => {
+    if (th[key] !== undefined) $("ai-th-" + key).value = th[key];
+  });
+  const cd = config.cluster_descriptions || {};
+  $("ai-cd-enabled").value = cd.enabled ? "true" : "false";
+  $("ai-cd-batch").value = cd.batch_size ?? 10;
+  $("ai-apply-topics").checked = config.apply_topics_to_management !== false;
+}
+function collectAIEnhance() {
+  const payload = {};
+  const model = $("ai-model").value.trim();
+  if (model) payload.model = model;
+  const batch = parseInt($("ai-batch").value, 10);
+  if (!isNaN(batch) && batch >= 1) payload.batch_size = batch;
+  const max = $("ai-max").value.trim();
+  if (max !== "") {
+    const mv = parseInt(max, 10);
+    if (!isNaN(mv) && mv >= 0) payload.max_records = mv;
+  }
+  payload.thresholds = {};
+  AI_THRESHOLD_KEYS.forEach((key) => {
+    payload.thresholds[key] = parseFloat($("ai-th-" + key).value);
+  });
+  payload.cluster_descriptions = {
+    enabled: $("ai-cd-enabled").value === "true",
+    batch_size: parseInt($("ai-cd-batch").value, 10) || 10,
+  };
+  payload.apply_topics_to_management = $("ai-apply-topics").checked;
+  return payload;
+}
+
 // ---------- 加载配置 ----------
 async function loadConfig() {
   const [config, defaults] = await Promise.all([
@@ -282,6 +368,7 @@ async function loadConfig() {
   ENHANCE.rules = Object.entries(config.enhance.rules).map(([name, rule]) => ({ name, ...rule }));
   renderEnhance();
   $("topic-map-editor").value = JSON.stringify(config.topic_map, null, 2);
+  renderAIEnhance(config.ai_enhance);
 }
 
 // ---------- 动作区 ----------
@@ -359,11 +446,19 @@ $("topicmap-save").addEventListener("click", async () => {
     msg.className = "msg ok"; msg.textContent = "主题映射已保存（config/topic_map.yaml）。";
   } catch (e) { msg.className = "msg err"; msg.textContent = "保存失败：" + e.message; }
 });
+$("ai-save").addEventListener("click", async () => {
+  const msg = $("ai-msg");
+  try {
+    await api("/api/config/ai_enhance", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(collectAIEnhance()) });
+    msg.className = "msg ok"; msg.textContent = "AI 增强配置已保存（config/ai_enhance.yaml）。";
+  } catch (e) { msg.className = "msg err"; msg.textContent = "保存失败：" + e.message; }
+});
 
 $("btn-build").addEventListener("click", async () => {
   const msg = $("build-msg");
   try {
     const payload = {
+      source: $("build-source").value,
       csv: $("build-csv").value.trim() || null,
       out: $("build-out").value.trim() || null,
       config_dir: $("build-config").value.trim() || null,
@@ -388,6 +483,22 @@ async function runSync(apply) {
     $("sync-output").textContent = JSON.stringify(data.plan, null, 2);
   } catch (e) { msg.className = "msg err"; msg.textContent = "sync 失败：" + e.message; }
 }
+async function runAI(mode) {
+  const msg = $("ai-run-msg");
+  const payload = {
+    records: $("ai-records").value.trim() || null,
+    out: $("ai-out").value.trim() || null,
+    mode,
+  };
+  try {
+    msg.className = "msg"; msg.textContent = mode === "run" ? "AI 增强执行中…" : "reuse 构建中…";
+    const data = await api("/api/ai-enhance", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    msg.className = "msg ok"; msg.textContent = mode === "run" ? "AI 增强完成（已写回 records.normalized.json）。" : "reuse 完成（零 API）。";
+    $("ai-output").textContent = JSON.stringify(data, null, 2);
+  } catch (e) { msg.className = "msg err"; msg.textContent = "AI 增强失败：" + e.message; }
+}
+$("btn-ai-run").addEventListener("click", () => runAI("run"));
+$("btn-ai-reuse").addEventListener("click", () => runAI("reuse"));
 $("btn-sync-dry").addEventListener("click", () => runSync(false));
 $("btn-sync-apply").addEventListener("click", () => runSync(true));
 $("btn-summary").addEventListener("click", async () => {
