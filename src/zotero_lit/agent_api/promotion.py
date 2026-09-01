@@ -135,9 +135,9 @@ def _candidate_delta(candidate: CandidatePaper, record: NormalizedRecord) -> lis
     fields: list[str] = []
     candidate_doi = normalize_doi(candidate.doi)
     record_doi = normalize_doi(record.fact.get("doi"))
-    if candidate_doi and candidate_doi != record_doi:
+    if candidate_doi and not record_doi:
         fields.append("DOI")
-    if candidate.venue and str(candidate.venue) != str(record.fact.get("publication_title") or ""):
+    if candidate.venue and not str(record.fact.get("publication_title") or "").strip():
         fields.append("publicationTitle")
     return fields
 
@@ -173,14 +173,18 @@ def _plan_item(
 ) -> PromotionItem:
     note_path = _note_path(candidate)
     if resolution.library_status == "ambiguous":
+        conflict_evidence = {
+            "signal": "identity_conflict_options",
+            "conflicts": resolution.conflicts,
+        }
         return PromotionItem(
             candidate_id=candidate.candidate_id,
             canonical_id=resolution.canonical_id,
             action="conflict",
             library_status="ambiguous",
-            zotero_diff=ZoteroDiff(action="conflict", reason="identity ambiguous; evidence insufficient to merge"),
-            vault_diff=VaultDiff(action="conflict", reason="identity ambiguous"),
-            evidence=resolution.evidence,
+            zotero_diff=ZoteroDiff(action="conflict", reason="identity ambiguous; AI decision required"),
+            vault_diff=VaultDiff(action="conflict", path=note_path, reason="identity ambiguous"),
+            evidence=[*resolution.evidence, conflict_evidence],
         )
 
     if resolution.library_status == "in_library":
@@ -326,19 +330,26 @@ def _apply_create(candidate: CandidatePaper, client: Any) -> str:
     return keys[0]
 
 
-def _apply_update(candidate: CandidatePaper, key: str, client: Any, *, rollback_ref: str | None) -> None:
+def _current_zotero_field(item: dict[str, Any], field: str) -> Any:
+    data = item.get("data")
+    if isinstance(data, dict) and field in data:
+        return data.get(field)
+    return item.get(field)
+
+
+def _apply_update(candidate: CandidatePaper, key: str, client: Any, *, rollback_ref: str | None) -> bool:
     response = client.get_items([key])
     items = _extract_items(response)
     if not items:
         raise_typed(ErrorCode.PAPER_NOT_FOUND, f"matched library item {key} disappeared", context={"key": key})
     current = items[0]
     payload: dict[str, Any] = {"key": key, "version": current.get("version")}
-    if candidate.doi:
+    if candidate.doi and not str(_current_zotero_field(current, "DOI") or "").strip():
         payload["DOI"] = candidate.doi
-    if candidate.venue:
+    if candidate.venue and not str(_current_zotero_field(current, "publicationTitle") or "").strip():
         payload["publicationTitle"] = candidate.venue
     if len(payload) == 2:
-        return
+        return False
     if rollback_ref:
         _write_update_snapshot(rollback_ref, key, current)
     result = client.update_items([payload])
@@ -349,6 +360,7 @@ def _apply_update(candidate: CandidatePaper, key: str, client: Any, *, rollback_
             "update PATCH did not succeed for matched library item; verify before retrying",
             context={"key": key, "failures": failures},
         )
+    return True
 
 
 def _write_update_snapshot(path: str | Path, key: str, current: dict[str, Any]) -> None:
@@ -404,13 +416,16 @@ def promotion_apply(
             key = _apply_create(candidate, zotero_client)
             created.append(key)
         elif item.action == "update":
-            _apply_update(
+            applied = _apply_update(
                 candidate,
                 item.matched_zotero_key or "",
                 zotero_client,
                 rollback_ref=str(rollback_out) if rollback_out else None,
             )
-            updated.append(item.matched_zotero_key or "")
+            if applied:
+                updated.append(item.matched_zotero_key or "")
+            else:
+                skipped += 1
         elif item.action == "skip":
             skipped += 1
         else:

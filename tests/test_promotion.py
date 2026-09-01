@@ -139,8 +139,28 @@ def test_preview_zotero_key_match_doi_conflict_is_conflict() -> None:
     assert item.zotero_diff.reason.startswith("DOI differs")
 
 
-def test_preview_update_when_field_differs() -> None:
-    records = [_record("KEYU", title="Update Paper", doi="10.7/u", venue="Old Venue", family="Lee")]
+def test_preview_does_not_overwrite_nonempty_venue() -> None:
+    records = [_record("KEY1", title="Paper", doi="10.1/same", venue="Existing Venue")]
+    candidate = _candidate("c1", title="Paper", doi="10.1/same", venue="Different Venue")
+
+    plan = promotion_preview([candidate], records=records)
+
+    assert plan.items[0].action == "skip"
+    assert plan.items[0].zotero_diff.payload_fields == []
+
+
+def test_preview_fills_empty_venue() -> None:
+    records = [_record("KEY1", title="Paper", doi="10.1/same", venue=None)]
+    candidate = _candidate("c1", title="Paper", doi="10.1/same", venue="Known Venue")
+
+    plan = promotion_preview([candidate], records=records)
+
+    assert plan.items[0].action == "update"
+    assert plan.items[0].zotero_diff.payload_fields == ["publicationTitle"]
+
+
+def test_preview_update_when_field_is_empty() -> None:
+    records = [_record("KEYU", title="Update Paper", doi="10.7/u", venue=None, family="Lee")]
     candidates = [
         _candidate(
             "c1",
@@ -310,6 +330,36 @@ def test_apply_update_failure_raises() -> None:
     assert to_typed_error(exc.value).side_effects_may_have_occurred is True
 
 
+def test_apply_does_not_overwrite_nested_field_that_became_nonempty() -> None:
+    records = [_record("KEYU", title="Race Safe", doi="10.8/race", venue=None)]
+    candidate = _candidate(
+        "c1",
+        zotero_key="KEYU",
+        title="Race Safe",
+        doi="10.8/race",
+        venue="Candidate Venue",
+    )
+    plan = promotion_preview([candidate], records=records)
+    client = FakeZoteroClient()
+    client._items["KEYU"] = {
+        "key": "KEYU",
+        "version": 2,
+        "data": {"DOI": "10.8/race", "publicationTitle": "Human Venue"},
+    }
+
+    receipt = promotion_apply(
+        plan,
+        approved_artifact_hash=plan.artifact_hash,
+        idempotency_key="race-safe-1",
+        zotero_client=client,
+        records=records,
+    )
+
+    assert client.updated == []
+    assert receipt.result_summary["updated"] == []
+    assert receipt.result_summary["skipped"] == 1
+
+
 def test_apply_rejects_client_target_mismatch() -> None:
     candidates = [_candidate("c1", title="Mismatch Paper", doi="10.26/mm")]
     plan = promotion_preview(candidates, records=[])
@@ -372,7 +422,7 @@ def test_verify_success() -> None:
 
 
 def test_verify_update_checks_field_values_success() -> None:
-    records_before = [_record("KEYU", title="Verify Upd", doi="10.40/u", venue="Old")]
+    records_before = [_record("KEYU", title="Verify Upd", doi="10.40/u", venue=None)]
     candidates = [_candidate("c1", zotero_key="KEYU", title="Verify Upd", doi="10.40/u", venue="New")]
     plan = promotion_preview(candidates, records=records_before)
     assert plan.items[0].action == "update"
@@ -383,17 +433,17 @@ def test_verify_update_checks_field_values_success() -> None:
 
 
 def test_verify_update_detects_unwritten_field() -> None:
-    records_before = [_record("KEYU", title="Verify Upd", doi="10.40/u", venue="Old")]
+    records_before = [_record("KEYU", title="Verify Upd", doi="10.40/u", venue=None)]
     candidates = [_candidate("c1", zotero_key="KEYU", title="Verify Upd", doi="10.40/u", venue="New")]
     plan = promotion_preview(candidates, records=records_before)
-    records_after = [_record("KEYU", title="Verify Upd", doi="10.40/u", venue="Old")]
+    records_after = [_record("KEYU", title="Verify Upd", doi="10.40/u", venue=None)]
     with pytest.raises(AgentError) as exc:
         promotion_verify(plan, records=records_after)
     assert exc.value.code == ErrorCode.WRITE_VERIFICATION_FAILED
     context = exc.value.context["failures"]
     assert context[0]["field"] == "publicationTitle"
     assert context[0]["expected"] == "New"
-    assert context[0]["actual"] == "Old"
+    assert context[0]["actual"] == ""
 
 
 def test_verify_failure_raises() -> None:
@@ -457,7 +507,7 @@ def test_cli_schema_writes_files(tmp_path, capsys) -> None:
     out = tmp_path / "schemas"
     assert main(["schema", "--out", str(out)]) == 0
     env = json.loads(capsys.readouterr().out)
-    assert len(env["artifacts"]) == 9
+    assert len(env["artifacts"]) == 12
     assert all(Path(a).exists() for a in env["artifacts"])
 
 

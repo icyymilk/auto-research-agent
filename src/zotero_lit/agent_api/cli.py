@@ -25,6 +25,7 @@ from .contracts import (
     PromotionPlan,
     contract_schemas,
 )
+from .curation import archive_curation_version, load_ai_decisions, resolve_promotion_plan
 from .envelope import envelope_failed, envelope_succeeded, input_hash
 from .errors import AgentError, ErrorCode, exit_code_for, raise_typed
 from .health import run_health
@@ -278,6 +279,39 @@ def _cmd_promotion_finalize(args: argparse.Namespace) -> tuple[OperationEnvelope
     return envelope, 0
 
 
+def _cmd_curation_resolve(args: argparse.Namespace) -> tuple[OperationEnvelope, int]:
+    try:
+        plan = PromotionPlan.model_validate_json(Path(args.plan).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise_typed(ErrorCode.INPUT_VALIDATION_ERROR, "cannot read promotion plan", context={"detail": str(error)})
+    decisions = load_ai_decisions(args.decisions)
+    resolved = resolve_promotion_plan(plan, decisions)
+    version = archive_curation_version(
+        resolved,
+        decisions,
+        args.archive,
+        source_plan_hash=plan.artifact_hash,
+    )
+    artifacts = [str(Path(args.archive) / "versions" / f"v{version.version:04d}.json")]
+    if args.out:
+        target = Path(args.out)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(resolved.model_dump_json(indent=2) + "\n", encoding="utf-8")
+        artifacts.append(str(target))
+    return (
+        envelope_succeeded(
+            operation="curation.resolve",
+            operation_id=resolved.operation_id,
+            input_hash=resolved.input_hash,
+            artifact_hash=resolved.artifact_hash,
+            side_effects="preview",
+            artifacts=artifacts,
+            result=version.model_dump(mode="json", exclude_none=True),
+        ),
+        0,
+    )
+
+
 def _dispatch(args: argparse.Namespace) -> tuple[OperationEnvelope, int]:
     if args.operation == "capabilities":
         return _cmd_capabilities(args)
@@ -299,6 +333,8 @@ def _dispatch(args: argparse.Namespace) -> tuple[OperationEnvelope, int]:
             return _cmd_promotion_verify(args)
         if action == "finalize":
             return _cmd_promotion_finalize(args)
+    if args.operation == "curation" and getattr(args, "action", None) == "resolve":
+        return _cmd_curation_resolve(args)
     raise_typed(ErrorCode.INPUT_VALIDATION_ERROR, f"unknown operation: {args.operation}")
 
 
@@ -363,6 +399,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser_finalize.add_argument("--plan", required=True)
     parser_finalize.add_argument("--authorization", required=True)
     parser_finalize.add_argument("--apply-receipt", required=True)
+
+    parser_curation = sub.add_parser("curation", help="AI 判重消歧与整理方案版本归档")
+    curation_sub = parser_curation.add_subparsers(dest="action", required=True)
+    parser_curation_resolve = curation_sub.add_parser("resolve", help="应用 AI 判重决定并保存新版方案")
+    parser_curation_resolve.add_argument("--plan", required=True)
+    parser_curation_resolve.add_argument("--decisions", required=True)
+    parser_curation_resolve.add_argument("--archive", required=True)
+    parser_curation_resolve.add_argument("--out", default=None)
 
     return parser
 

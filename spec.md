@@ -626,6 +626,15 @@ PaperClean 是上层 Agent 可信任的“文献基础设施 + 安全执行层�
   `WRITE_OUTCOME_AMBIGUOUS`（退出码 1）：create_items 响应未返回 item key，
   写结果未确认——此时 **side_effects_may_have_occurred=True、safe_to_retry=False**，
   上层 Agent 必须先 verify 再决定是否重试，避免重复 create。
+
+### 8.7 自动去重与版本化整理（D052）
+
+- 日常目标流程为“确定性查重 → AI 只判断 ambiguous 项 → 生成无冲突计划 → 保存整理版本”；不要求用户逐篇审批。
+- AI 输出 `paperclean.ai-duplicate-decision.v1`，只能选择 `reuse_existing` 或 `create_new`，必须带 confidence、rationale、evidence、decided_by 和 decided_at。
+- `curation resolve` 必须要求决定恰好覆盖全部 ambiguous 项，缺失、多余、重复或 reuse 无 Zotero key 均拒绝整轮解析。
+- 每轮保存不可变 `paperclean.curation-version.v1`；`version / previous_version / source_plan_hash / decisions / resolved_plan / policy / outcome` 形成版本链，`latest.json` 只作最新版指针。
+- 自动更新遵循 fill-only：已有非空 Zotero DOI、venue 等事实绝不被候选或 AI 覆盖；Obsidian 仍只更新 generated 区域，human 区域保持不变；不自动永久删除。
+- 当前 v1 只完成 AI 决策消歧、CLI 和方案归档，真实自动 apply 尚未接入，不得描述为已经上线。
 - **实现边界**：apply 只处理 Zotero 写入（create 走 `ZoteroSyncClient.create_items`，
   解析 Web API 的 `{"successful": {"0": {"key": ...}}, "failed": {}}` 写响应形状，
   提取不到 key 抛 `WRITE_OUTCOME_AMBIGUOUS`；update 走 `update_items` + 写前

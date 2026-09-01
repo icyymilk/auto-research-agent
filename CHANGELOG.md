@@ -6,6 +6,8 @@
 
 ### Added
 
+- 新增简化的自动整理基础：AI 可对 ambiguous 文献输出复用/新建决定，`curation resolve` 自动消歧并保存不可变 v1/v2 整理版本；Zotero 更新改为只补空字段。
+
 - 新增跨仓版本化 `WriteAuthorization` 与 `PromotionBundleReceipt`：授权绑定 exact Diff、目标、动作、幂等键和有效期；`promotion finalize` 显式报告 Zotero/Vault saga 状态。
 
 - 新增长时程 LLM Agent 计算高效信用分配文献综述：核验 22 篇方法/实证论文和 1 篇系统综述，比较 rollout、critic、scorer、solver、rubric、memory provenance 与 horizon reduction 成本，并给出小模型实验路线。

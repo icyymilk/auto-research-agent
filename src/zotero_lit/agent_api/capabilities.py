@@ -5,12 +5,15 @@ from importlib.metadata import PackageNotFoundError, version as _pkg_version
 
 from .contracts import (
     SCHEMA_CANONICAL_PAPER,
+    SCHEMA_AI_DUPLICATE_DECISION,
     SCHEMA_CAPABILITIES,
     SCHEMA_ENVELOPE,
     SCHEMA_HEALTH,
     SCHEMA_IDENTITY_RESOLUTION,
     SCHEMA_PROMOTION_PLAN,
     SCHEMA_PROMOTION_BUNDLE_RECEIPT,
+    SCHEMA_CURATION_POLICY,
+    SCHEMA_CURATION_VERSION,
     SCHEMA_RECEIPT,
     SCHEMA_WRITE_AUTHORIZATION,
     CapabilityReport,
@@ -82,6 +85,14 @@ _OPERATIONS: list[OperationCapability] = [
         output_schema=SCHEMA_PROMOTION_BUNDLE_RECEIPT,
         description="验证 apply 回执并生成 Zotero/Vault 联合 saga 回执。",
     ),
+    OperationCapability(
+        operation="curation.resolve",
+        available=True,
+        write_mode="preview",
+        input_schema=SCHEMA_AI_DUPLICATE_DECISION,
+        output_schema=SCHEMA_CURATION_VERSION,
+        description="应用 AI 对 ambiguous 文献的判重决定并保存不可变整理版本。",
+    ),
 ]
 
 _PACKAGES = ("zotero-lit", "pydantic", "pyzotero", "flask")
@@ -101,6 +112,9 @@ def _schema_versions() -> dict[str, str]:
     return {
         "envelope": SCHEMA_ENVELOPE,
         "canonical-paper": SCHEMA_CANONICAL_PAPER,
+        "ai-duplicate-decision": SCHEMA_AI_DUPLICATE_DECISION,
+        "curation-policy": SCHEMA_CURATION_POLICY,
+        "curation-version": SCHEMA_CURATION_VERSION,
         "identity-resolution": SCHEMA_IDENTITY_RESOLUTION,
         "promotion-plan": SCHEMA_PROMOTION_PLAN,
         "receipt": SCHEMA_RECEIPT,

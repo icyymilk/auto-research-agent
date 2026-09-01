@@ -234,11 +234,16 @@ def resolve_one(
             )
             evidence.append({"signal": "title_first_author", "matched_by": "title + first author", "count": len(strong)})
         elif title_matches:
+            status = "ambiguous"
             conflicts.append(
                 {
                     "type": "same_title_different_author",
                     "title": candidate.title,
                     "detail": "library has same normalized title but no author match; not auto-merged",
+                    "library_keys": [
+                        str(record.fact.get("zotero_key") or record.id)
+                        for record in title_matches
+                    ],
                 }
             )
             evidence.append({"signal": "title_first_author", "matched_by": "none", "count": len(title_matches)})

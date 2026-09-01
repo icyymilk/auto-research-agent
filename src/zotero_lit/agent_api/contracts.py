@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 SCHEMA_ENVELOPE = "paperclean.agent.v1"
 SCHEMA_CANONICAL_PAPER = "paperclean.canonical-paper.v1"
@@ -17,6 +17,9 @@ SCHEMA_PROMOTION_PLAN = "paperclean.promotion-plan.v1"
 SCHEMA_RECEIPT = "paperclean.operation-receipt.v1"
 SCHEMA_WRITE_AUTHORIZATION = "paperclean.write-authorization.v1"
 SCHEMA_PROMOTION_BUNDLE_RECEIPT = "paperclean.promotion-bundle-receipt.v1"
+SCHEMA_AI_DUPLICATE_DECISION = "paperclean.ai-duplicate-decision.v1"
+SCHEMA_CURATION_POLICY = "paperclean.curation-policy.v1"
+SCHEMA_CURATION_VERSION = "paperclean.curation-version.v1"
 SCHEMA_CAPABILITIES = "paperclean.capabilities.v1"
 SCHEMA_HEALTH = "paperclean.health.v1"
 
@@ -116,6 +119,38 @@ class WriteAuthorization(StrictModel):
     approved_by: str
     issued_at: datetime
     expires_at: datetime
+
+
+class AIDuplicateDecision(StrictModel):
+    schema_version: Literal["paperclean.ai-duplicate-decision.v1"] = SCHEMA_AI_DUPLICATE_DECISION
+    candidate_id: str
+    decision: Literal["reuse_existing", "create_new"]
+    matched_zotero_key: str | None = None
+    confidence: float = Field(ge=0.0, le=1.0)
+    rationale: str
+    evidence: list[str] = Field(default_factory=list)
+    decided_by: str
+    decided_at: datetime
+
+    @model_validator(mode="after")
+    def validate_match_key(self) -> "AIDuplicateDecision":
+        if self.decided_at.tzinfo is None:
+            raise ValueError("decided_at must include timezone")
+        if self.decision == "reuse_existing" and not str(self.matched_zotero_key or "").strip():
+            raise ValueError("reuse_existing requires matched_zotero_key")
+        if self.decision == "create_new" and self.matched_zotero_key is not None:
+            raise ValueError("create_new must not carry matched_zotero_key")
+        return self
+
+
+class CurationPolicy(StrictModel):
+    schema_version: Literal["paperclean.curation-policy.v1"] = SCHEMA_CURATION_POLICY
+    auto_apply_safe_actions: bool = True
+    allow_create: bool = True
+    allow_reuse: bool = True
+    fill_empty_fields_only: bool = True
+    preserve_obsidian_human_content: bool = True
+    allow_delete: bool = False
 
 
 class TargetExecutionReceipt(StrictModel):
@@ -250,6 +285,18 @@ class PromotionPlan(StrictModel):
     warnings: list[AgentWarning] = Field(default_factory=list)
 
 
+class CurationVersion(StrictModel):
+    schema_version: Literal["paperclean.curation-version.v1"] = SCHEMA_CURATION_VERSION
+    version: int = Field(ge=1)
+    previous_version: int | None = None
+    created_at: datetime
+    source_plan_hash: str
+    resolved_plan: PromotionPlan
+    decisions: list[AIDuplicateDecision] = Field(default_factory=list)
+    policy: CurationPolicy = Field(default_factory=CurationPolicy)
+    outcome: dict[str, Any] | None = None
+
+
 CONTRACT_MODELS: dict[str, type[BaseModel]] = {
     SCHEMA_ENVELOPE: OperationEnvelope,
     SCHEMA_CANONICAL_PAPER: CanonicalPaper,
@@ -258,6 +305,9 @@ CONTRACT_MODELS: dict[str, type[BaseModel]] = {
     SCHEMA_RECEIPT: OperationReceipt,
     SCHEMA_WRITE_AUTHORIZATION: WriteAuthorization,
     SCHEMA_PROMOTION_BUNDLE_RECEIPT: PromotionBundleReceipt,
+    SCHEMA_AI_DUPLICATE_DECISION: AIDuplicateDecision,
+    SCHEMA_CURATION_POLICY: CurationPolicy,
+    SCHEMA_CURATION_VERSION: CurationVersion,
     SCHEMA_CAPABILITIES: CapabilityReport,
     SCHEMA_HEALTH: HealthReport,
 }

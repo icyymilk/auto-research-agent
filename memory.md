@@ -6,6 +6,12 @@
 - `promotion finalize` 将 apply receipt 与 verify 结果汇总为 `paperclean.promotion-bundle-receipt.v1`；Zotero/Vault 采用 saga 语义，不宣称原子事务。
 - 本切片只通过离线契约测试，真实写入为 0；Vault apply 和生产 apply gate 仍未开放。决策见 D051。
 
+## 2026-09-01：简化为自动去重与版本化整理
+
+- 用户明确个人工作流不需要逐项审批：确定性查重后，疑似项由 AI 自行判断复用或新建；整理同样由 AI 调整。
+- 自动化硬边界是只补空字段、不覆盖人工事实或 Obsidian human 区、不永久删除，并完整保存判断与方案版本。
+- v1 已实现 AI 决策契约、conflict 消歧、v1/v2 归档和 fill-only 更新；真实自动 apply 仍待接入。决策见 D052。
+
 日期:2026-08-02
 
 ## 1. 文档职责

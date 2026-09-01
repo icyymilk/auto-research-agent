@@ -4,6 +4,8 @@
 
 ## 2026-09-01 RACO / 冲突目标的 Reward-free Alignment 新方向
 
+- 用户要求把个人科研流程简化为“自动查重 + AI 判断疑似项 + 自动整理 + 每版方案留档”，尽量不做逐项审批。`codex/automatic-curation-v1` 已完成第一段：`curation resolve` 接收 AI reuse/create 决定、消除 ambiguous conflict、保存 v1/v2 不可变版本链；Zotero 更新改为只补空字段，并在执行时重读嵌套字段避免覆盖刚发生的人工修改。全量 `331 passed, 5 warnings`，真实写入 0。下一步是 ResearchOrchestrator/Codex 自动产出决定并调用该 CLI，再接安全自动 apply/回退。
+
 - 工作流 P0 首个整改切片已实现于 `codex/promotion-authorization-v1`：新增版本化 `WriteAuthorization`，PaperClean 在副作用前校验 plan operation/hash/target/action/expiry/idempotency；`promotion finalize` 生成 `PromotionBundleReceipt`，显式区分 `promoted / partially_applied / failed`。全量 `321 passed, 5 warnings`，真实写入 0。ResearchOrchestrator 生产 apply gate 仍关闭，Vault apply 尚未实现。
 
 - 用户将新研究方向指定为 *Reward-free Alignment for Conflicting Objectives* (RACO)。以用户提供的题名/作者/摘要为锚点，运行一次 arXiv `multi-objective alignment` + `cs.CL` relevance 检索，取 20 篇，总计纳入 21 篇。RACO 未进入该检索 top-20，arXiv ID/日期未验证，文档明确保留该证据边界。

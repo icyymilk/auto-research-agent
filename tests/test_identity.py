@@ -99,9 +99,10 @@ def test_same_title_different_author_not_merged() -> None:
     records = [_zotero_record("KEY3", title="Shared Title", doi=None, family="Smith")]
     candidate = _candidate("c1", title="Shared Title", creators=[{"family": "Jones", "given": "B"}])
     resolution = resolve_candidates([candidate], records)[0]
-    assert resolution.library_status == "not_in_library"
+    assert resolution.library_status == "ambiguous"
     assert resolution.conflicts[0]["type"] == "same_title_different_author"
     assert resolution.matched_zotero_key is None
+    assert resolution.conflicts[0]["library_keys"] == ["KEY3"]
 
 
 def test_doi_conflict_prevents_merge() -> None:

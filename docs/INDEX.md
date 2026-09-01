@@ -56,6 +56,9 @@
 50. [RACO 双重分类与本地 PDF 附件验收](reports/2026-09-01-raco-dual-classification-pdf-acceptance.md) — 21/21 双重分类、20 份本地管理附件、PDF 版本哈希和云配额边界
 51. [Promotion Authorization / Receipt v1 实施计划](plans/2026-09-01-promotion-authorization-receipt-v1.md) — exact-Diff 限时授权、PaperClean 最终校验和 saga 回执实施步骤
 52. [Promotion Authorization / Receipt v1 验收](reports/2026-09-01-promotion-authorization-receipt-v1-acceptance.md) — 两仓离线契约、321 项回归、真实写入 0 与未覆盖边界
+53. [自动去重与版本化整理设计](plans/2026-09-01-automatic-curation-design.md) — AI 自动判断、人工内容保护、整理版本链和低打扰交互
+54. [Automatic Curation v1 实施计划](plans/2026-09-01-automatic-curation-v1.md) — fill-only 更新、AI 判重契约、不可变归档与 CLI 步骤
+55. [Automatic Curation v1 验收](reports/2026-09-01-automatic-curation-v1-acceptance.md) — 331 项回归、v1/v2 版本链和真实写入 0 的边界
 
 ## 项目定义类文档
 

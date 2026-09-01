@@ -5,6 +5,9 @@ from zotero_lit.agent_api.capabilities import build_capabilities
 from zotero_lit.agent_api.contracts import (
     SCHEMA_CAPABILITIES,
     SCHEMA_CANONICAL_PAPER,
+    SCHEMA_AI_DUPLICATE_DECISION,
+    SCHEMA_CURATION_POLICY,
+    SCHEMA_CURATION_VERSION,
     SCHEMA_ENVELOPE,
     SCHEMA_HEALTH,
     SCHEMA_IDENTITY_RESOLUTION,
@@ -189,6 +192,9 @@ def test_contract_schemas_exported() -> None:
     assert set(schemas) == {
         SCHEMA_ENVELOPE,
         SCHEMA_CANONICAL_PAPER,
+        SCHEMA_AI_DUPLICATE_DECISION,
+        SCHEMA_CURATION_POLICY,
+        SCHEMA_CURATION_VERSION,
         SCHEMA_IDENTITY_RESOLUTION,
         SCHEMA_PROMOTION_PLAN,
         SCHEMA_PROMOTION_BUNDLE_RECEIPT,
