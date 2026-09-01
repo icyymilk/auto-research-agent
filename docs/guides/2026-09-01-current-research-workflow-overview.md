@@ -1,5 +1,7 @@
 # 当前科研工作流全景
 
+> **历史基线：** 本文记录 D053 之前的 ResearchOrchestrator 两仓方案。当前生产路线已改为 Codex 日常对话 + `paperclean-research-workbench` Plugin/Skill + PaperClean CLI；详见 `docs/plans/2026-09-01-research-workbench-plugin-design.md`。
+
 日期：2026-09-01
 
 ## 一句话说明

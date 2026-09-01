@@ -1,0 +1,22 @@
+{
+  "name": "paperclean-research-workbench",
+  "version": "0.1.0",
+  "description": "Use PaperClean safely from everyday Codex research conversations.",
+  "author": {
+    "name": "PaperClean local project"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "PaperClean Research Workbench",
+    "shortDescription": "Research curation through everyday Codex conversations.",
+    "longDescription": "Find, deduplicate, organize and version research literature through Codex while PaperClean protects Zotero and Obsidian data.",
+    "developerName": "PaperClean local project",
+    "category": "Education",
+    "capabilities": ["Research", "Local library curation"],
+    "defaultPrompt": [
+      "帮我检索并整理这个研究方向的论文。",
+      "检查新论文是否重复，然后更新 Zotero 和 Obsidian 整理方案。",
+      "参考上一次整理版本，调整当前文献分类和关系图谱。"
+    ]
+  }
+}

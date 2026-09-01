@@ -1,0 +1,7 @@
+interface:
+  display_name: "PaperClean Research Workbench"
+  short_description: "在 Codex 日常对话中安全整理科研文献与知识图谱"
+  default_prompt: "使用 $research-workbench 检索、去重并整理这批论文，自动保存整理版本。"
+
+policy:
+  allow_implicit_invocation: true

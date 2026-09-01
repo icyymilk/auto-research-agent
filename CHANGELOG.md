@@ -6,6 +6,9 @@
 
 ### Added
 
+- 新增仓库内 `paperclean-research-workbench` Codex Plugin v0.1.0：通过自动发现的 `research-workbench` Skill 在日常对话中调用现有 PaperClean CLI；v1 不包含 MCP、后台服务或独立 UI。
+- 架构决策 D053 将生产总编排从独立 ResearchOrchestrator/LangGraph 收敛为 Codex 对话 + Plugin/Skill；Zotero、Obsidian 与 CurationVersion 继续作为持久状态，旧编排器只保留为历史原型。
+- 新增机器可测试的工作流策略契约，明确安全自动动作、禁止覆盖/永久删除边界和 preview→policy→apply→verify→archive 顺序。
 - 新增简化的自动整理基础：AI 可对 ambiguous 文献输出复用/新建决定，`curation resolve` 自动消歧并保存不可变 v1/v2 整理版本；Zotero 更新改为只补空字段。
 
 - 新增跨仓版本化 `WriteAuthorization` 与 `PromotionBundleReceipt`：授权绑定 exact Diff、目标、动作、幂等键和有效期；`promotion finalize` 显式报告 Zotero/Vault saga 状态。

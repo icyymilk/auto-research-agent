@@ -6,7 +6,7 @@
 
 项目最初来自「Debug / Test / Diff 与人工判断」课程，现已升级为长期维护的产品项目；教学材料保留为工程实践资产，不再决定产品范围。
 
-**当前状态：** PaperClean 聚焦 Zotero/Obsidian 文献整理；Research Cockpit 已抽离为独立 `ResearchOrchestrator` 工程 · 主工作流切 **Zotero key 读入/写入**（Local API 读 + Web API 按 key 写）· 真实 Vault **168 篇笔记 / 6 主题 / 15 关键词子核** · 两篇真实 DeepSeek Flash 深度分析验收通过（8.4/10、8.6/10）。
+**当前状态：** PaperClean 聚焦 Zotero/Obsidian 文献整理，并通过仓库内 `paperclean-research-workbench` Plugin 供 Codex 日常对话调用；独立 ResearchOrchestrator 已冻结为历史原型 · 主工作流使用 **Zotero key 读入/写入**（Local API 读 + Web API 按 key 写）· 真实 Vault **168 篇笔记 / 6 主题 / 15 关键词子核**。
 
 ---
 
@@ -55,6 +55,7 @@ Zotero 7 本地 API / Zotero CSV / YAML / 单篇 PDF
 | 5 | 2026-08-07 | Flask 交互面板、配置数据化（关键词词表/增强策略/主题映射）、zotero-ops Skill、关键词子核图谱 | ✅ 已完成 |
 | 6 | 2026-08-14 | AI 字段增强：DeepSeek 批量推断（主题/标签/关键词/缺失摘要/年份/元数据候选/聚类描述/重要性）、置信度门禁、图谱节点重要性着色、Zotero 写回 ai-generated 标注 | ✅ 已完成 |
 | 7 | 2026-08-15 | Research Cockpit MVP 验证后抽离为独立 ResearchOrchestrator；PaperClean 仅作为未来 adapter | ✅ 已解耦 |
+| 8 | 2026-09-01 | 总编排收敛为 Codex 日常对话 + Plugin/Skill；ResearchOrchestrator 冻结为历史原型 | ✅ Plugin v1 |
 
 **关键验收证据：**
 
@@ -83,7 +84,7 @@ conda run -n zotero-lit python -m pytest
 
 ### Research Orchestrator
 
-Research Cockpit、LangGraph、对话和 Candidate Pool 已移到独立工程 `ResearchOrchestrator`，拥有自己的依赖、测试和 Git 历史。PaperClean 不再依赖 LangGraph，未来仅通过版本化 CLI/JSON adapter 提供 `preview/apply/rollback/verify`。
+Research Cockpit、LangGraph 和 Candidate Pool 的独立工程保留为历史原型。当前由 Codex 日常对话直接调度可自动发现的科研 Skill；`paperclean-research-workbench` Plugin 复用版本化 CLI/JSON adapter 提供 `preview/apply/rollback/verify`，不引入第二套状态数据库。
 
 ### 主工作流：Zotero key 读入 → 五类产物 + Obsidian Vault
 

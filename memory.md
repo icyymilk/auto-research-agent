@@ -2,7 +2,7 @@
 
 ## 2026-09-01：跨仓写授权与联合回执
 
-- ResearchOrchestrator 的 exact-Diff 审批升级为 `paperclean.write-authorization.v1`，PaperClean 拥有副作用前最终校验权。
+- 独立 ResearchOrchestrator 已冻结为历史原型；日常科研由 Codex + Plugin/Skill 编排，PaperClean 继续拥有副作用前最终校验权。
 - `promotion finalize` 将 apply receipt 与 verify 结果汇总为 `paperclean.promotion-bundle-receipt.v1`；Zotero/Vault 采用 saga 语义，不宣称原子事务。
 - 本切片只通过离线契约测试，真实写入为 0；Vault apply 和生产 apply gate 仍未开放。决策见 D051。
 
@@ -77,9 +77,10 @@
 | D036 | completed-active | AI 字段增强轨道（ai_source）：DeepSeek 批量推断主题/标签/AI关键词/缺失摘要/年份/元数据候选/聚类描述/重要性评级，置信度门禁写回；build --ai-enhance / --ai-enhance-reuse；importance → Obsidian frontmatter + Canvas 着色 + 首页 featured；Zotero 写回带 ai-generated / ai:<field> 标注走现有双重确认，AI 年份不写 date |
 | D037 | active | 主输入切 key：我的文库.csv 封存 archives/（冻结基线，仅回归测试）；build --local 走 Zotero 7 Local API 读入跑全流水线产出 records.normalized.json，Web API zotero_sync --update 按 zotero_key 写回；tags 写回与库内现有 tags 合并（merge_zotero_tags），绝不整体替换 |
 | D038 | active | 系统长期形态改为“独立科研模块 + Agent 编排”；复用/adapter/CLI/API/fork 优先于自研；个人本地使用不以商业分发许可证兼容性作为前置选型门槛，PaperClean 聚焦可信数据与安全编排 |
-| D039 | active | 总编排采用 LangGraph，Pydantic v2 作为跨模块契约，Agent Chat UI/Next.js 作为第一版交互壳；单 Supervisor + 确定性模块，CrewAI/PydanticAI 仅作可替换子模块 |
+| D039 | superseded by D053 | 历史方案：独立 LangGraph 总编排与 Research Cockpit；已由日常 Codex 对话 + Plugin/Skill 路线替代 |
 | D040 | superseded | Research Cockpit vertical slice 曾集成在 PaperClean 内，已被 D041 的独立工程边界替代 |
-| D041 | active | ResearchOrchestrator 独立 package/依赖/测试/Git；PaperClean 仅经版本化 CLI/JSON adapter 接入 |
+| D041 | superseded by D053 | ResearchOrchestrator 的仓库隔离仍是历史事实，但它不再是生产工作流依赖 |
+| D053 | active | 用户与 Codex 日常对话承担总编排；科研方法以 Skill 沉淀并由 Plugin 打包，PaperClean 是唯一 Zotero/Obsidian 确定性执行层；不新增独立总状态机 |
 | D042 | active | 废弃 JSON Canvas 路线：不再生成 90 地图/*.canvas；Obsidian 关系图谱配色写 .obsidian/graph.json colorGroups（分层 + importance：home 黄/topic 紫/keyword 青/paper importance≥5 红 ≥4 橙 ≥3 绿，query 顺序即匹配优先级）；apply 时删除 manifest 追踪过的废弃 canvas（未追踪个人 canvas 保留）；graph.json 是 Obsidian 应用配置，不做 manifest 追踪 |
 | D043 | active | Obsidian 关系图谱重构：AI 新增 parent_topic 聚合主主题（写 management.parent_topics）+ 细分 topics 两层；修复 AI topics 键名兼容 bug（topic/name/label，原 74% 标签被丢弃致 172/184 文献无主题）；AI_ENHANCE_VERSION 2 强制重跑；20 主题 生成主/细 MOC 层次（子主题/所属主主题区块）；首页完全退出图谱（无 wikilink）；主题间链接多信号评分（共享细分/共享文献/标题词，排除父子对） |
 | D044 | active | AI 字段增强默认关 DeepSeek thinking：config/ai_enhance.yaml 新增 thinking{mode: disabled|enabled, effort}，默认 disabled+low（reasoning_effort=low + thinking.type=disabled），避免推理模型把 max_tokens 烧光在 reasoning 上返回空 JSON（v1 曾 35 调用/11 errors/仅 70/184 items）；实测 1.2s/11 completion tokens |
@@ -92,7 +93,7 @@
 
 - 本地优先,先可演示、可测试、可复现。
 - 系统按论文发现、筛选、整理、分析、综述、Idea、实验和写作拆分为可独立调用的模块，由 Agent 通过结构化接口编排；PaperClean 保持可信数据、Zotero/Obsidian、evidence 和安全门禁核心职责。
-- 系统级运行时采用 LangGraph 的 thread/checkpoint/interrupt；Pydantic v2 继续定义跨模块 JSON 契约。首阶段只设一个 Research Supervisor，不同时维护多套总编排框架。
+- 系统级高层运行时就是当前 Codex 对话；Skill 决定方法，Plugin 提供可发现封装，Pydantic v2 继续定义 PaperClean 的跨模块 JSON 契约。跨会话状态落在 Zotero、Obsidian 和不可变 CurationVersion，不另建总编排数据库。
 - checkpoint 只恢复流程，不替代业务事务：外部副作用必须幂等，写入保持 preview → 针对具体 Diff 审批 → apply → verify，输入或 Diff 改变后旧审批失效。
 - 复用优先于自研：先调查并尝试成熟开源项目、官方 API、CLI、adapter 或 fork，只有数据契约、安全边界或真实验收无法满足时才写最小自研补丁。
 - 当前仅服务个人本地科研，不为商业化、多租户或公开分发优化；许可证类型不作为本地集成的前置淘汰条件，但来源、版本、许可证和明确义务仍需记录，未来分发时重新审查。

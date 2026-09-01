@@ -1,4 +1,6 @@
-# 总调度系统 Adapter 交接：PaperClean Agent Facade
+# 总调度系统 Adapter 交接：PaperClean Agent Facade（历史）
+
+> 2026-09-01 起，D053 将生产入口改为 Codex 日常对话 + Plugin/Skill。本文件保留 CLI/JSON 契约证据，可供新 Plugin 参考，不再表示 ResearchOrchestrator 是运行前置。
 
 > 本文档给 **ResearchOrchestrator（总调度系统）** 的开发 Agent 对齐用。
 > 权威接口归属 PaperClean；ResearchOrchestrator 侧只消费本仓库的 `paperclean` CLI 与

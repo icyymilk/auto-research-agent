@@ -20,10 +20,10 @@ Debug、Test、Diff 与人工判断继续作为产品质量原则，但不再限
 - 新增科研能力时复用优先于自研：先评估成熟开源项目、官方 API、现有 Skill、CLI/API adapter 或 fork；仅在数据契约、安全边界或真实验收无法满足时实现最小自研补丁。
 - 外部模块的输出先进入候选、建议或 evidence 层，不得绕过 PaperClean 直接覆盖事实或真实科研资产。
 - 当前目标是个人、本地科研使用，不为商业化、SaaS 或多租户优化；许可证类型不作为本地集成的前置淘汰条件，但来源、版本、许可证和明确义务必须记录。未来若公开分发或商业化，重新进行依赖与许可证审查。
-- Agent 可以自动选择和串联模块，但不能绕过 Zotero/Vault 写入、事实采信、Idea 接受和实验结论等人工确认门禁。
-- 总编排运行时位于独立 ResearchOrchestrator 工程，采用 LangGraph + Pydantic v2；PaperClean 不 import 编排器，也不携带其运行时依赖。双方只经版本化 CLI/JSON adapter 协作。
-- 面向用户的“自然语言对话 + 科研工作台”属于 ResearchOrchestrator 产品边界；本仓库的 Flask 配置面板继续只服务 PaperClean 自身操作。
-- checkpoint 与审批必须可持久化；审批绑定具体 operation、target 和 artifact/Diff hash。任何输入或 Diff 变化都会使旧审批失效。流程恢复不能取代 PaperClean 的 dry-run、写前快照、冲突零写入和 rollback。
+- 用户与 Codex 的日常对话是唯一高层编排入口；科研方法以 Skill 提供，Plugin 负责打包 Skill、PaperClean CLI/MCP adapter 与可选 UI。系统不再依赖独立 ResearchOrchestrator 或 LangGraph 总状态机。
+- PaperClean 不承载对话规划，只提供版本化 CLI/JSON（必要时增加薄 MCP）和确定性副作用执行；Zotero、Obsidian 与不可变 CurationVersion 是跨会话事实和整理状态。
+- Agent 可以自动选择和串联模块，并在 D052 边界内自主处理疑似重复和低风险整理；不得覆盖非空 Zotero 事实、Obsidian human 区、永久删除资料，或把未经验证的 Idea/实验结论写成事实。
+- 每次副作用仍绑定 operation、target 和 artifact/Diff hash，并执行 preview、策略校验、apply、verify。任何输入或 Diff 变化都会使旧计划失效；对话恢复不能取代写前重读、幂等、冲突零写入和可恢复回退。
 
 ## 2. 最小输入
 
@@ -645,9 +645,9 @@ PaperClean 是上层 Agent 可信任的“文献基础设施 + 安全执行层�
   不只查存在性）。Zotero 写响应统一核对（`zotero_sync` create/update/rollback
   均解析 successful/failed，失败进 plan 且 CLI 退出码非零）；tags 合并保留现有
   tag 的 type（0=automatic/1=manual），消除重复 PATCH 与 type 丢失。
-- **总调度对接**：面向 ResearchOrchestrator 的操作手册见
-  `docs/orchestrator-adapter-handoff.md`（操作清单 / Envelope 契约 / 退出码 /
-  安全边界 / E2E 验收证据 / 接入步骤）。
+- **日常对话对接**：`paperclean-research-workbench` Plugin 的 Skill 负责选择操作并消费
+  CLI JSON Envelope；`docs/orchestrator-adapter-handoff.md` 保留为历史接口证据，不再是
+  生产总调度入口。
 
 ## 9. 当前验收标准
 

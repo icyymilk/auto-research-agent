@@ -4,7 +4,9 @@
 
 ## 2026-09-01 RACO / 冲突目标的 Reward-free Alignment 新方向
 
-- 用户要求把个人科研流程简化为“自动查重 + AI 判断疑似项 + 自动整理 + 每版方案留档”，尽量不做逐项审批。`codex/automatic-curation-v1` 已完成第一段：`curation resolve` 接收 AI reuse/create 决定、消除 ambiguous conflict、保存 v1/v2 不可变版本链；Zotero 更新改为只补空字段，并在执行时重读嵌套字段避免覆盖刚发生的人工修改。全量 `331 passed, 5 warnings`，真实写入 0。下一步是 ResearchOrchestrator/Codex 自动产出决定并调用该 CLI，再接安全自动 apply/回退。
+- 用户确认不再把独立 ResearchOrchestrator 作为生产总编排。当前路线是：Codex 日常对话负责高层判断，科研方法作为 Skill，Plugin 打包 Skill 与 PaperClean 工具，PaperClean 继续负责 Zotero/Obsidian 确定性执行和版本留档。D053 已替代 D039/D041；ResearchOrchestrator 冻结为历史原型。
+- `feat/research-workbench-plugin-v1` 已建立仓库内 `paperclean-research-workbench` Plugin：第一版只包含自动发现的 `research-workbench` Skill，复用现有 `paperclean` CLI，没有 MCP、后台服务、独立 UI 或新状态库。官方 Plugin/Skill 校验、3 项插件契约测试和全量 `334 passed, 5 warnings` 已通过；尚未安装到个人 marketplace，也未触碰真实 Zotero/Vault。
+- 用户要求把个人科研流程简化为“自动查重 + AI 判断疑似项 + 自动整理 + 每版方案留档”，尽量不做逐项审批。`curation resolve` 已接收 AI reuse/create 决定、消除 ambiguous conflict、保存不可变版本链；Zotero 更新只补空字段，并在执行时重读嵌套字段。下一步由 Codex 通过新 Plugin Skill 自动产出决定并调用 CLI，再接安全自动 apply/回退。
 
 - 工作流 P0 首个整改切片已实现于 `codex/promotion-authorization-v1`：新增版本化 `WriteAuthorization`，PaperClean 在副作用前校验 plan operation/hash/target/action/expiry/idempotency；`promotion finalize` 生成 `PromotionBundleReceipt`，显式区分 `promoted / partially_applied / failed`。全量 `321 passed, 5 warnings`，真实写入 0。ResearchOrchestrator 生产 apply gate 仍关闭，Vault apply 尚未实现。
 
@@ -12,7 +14,7 @@
 - 最近邻工作：GAPO/P-GAPO（多梯度 + 用户权重）、OrthAlign（参数正交子空间）、PAMA（闭式 Pareto RLHF）、CTWA（协方差干扰与动态调权）、SIPO/Reward Consistency（数据端解冲突）。RACO 的真正差异是 pairwise direct loss + clipped conflict-averse direction + 不训显式 RM，不只是“多目标 DPO”。
 - 建议的三个切口：Noisy-RACO（偏好噪声/循环）、Prompt-Adaptive RACO（权重随 prompt 变）、Data-consistent RACO（只对冲突样本启用裁剪）。
 - RACO 文献地图已升级为可直接阅读的系统综述：补充 APA/范围元数据、中心新颖性判断、五层方法谱系、最小深读路线和选题优先级。当前建议 `Data-consistent RACO > Noisy-RACO > Prompt-Adaptive RACO`，但三者均尚未被用户正式选定为 Idea。
-- 新增 `docs/guides/2026-09-01-current-research-workflow-overview.md`，按发现→筛选→入库→深读→综述/图谱→Idea→实验→写作梳理两仓分工，并明确：ResearchOrchestrator 当前真实可用到 Candidate Pool + promotion preview，跨仓真实 apply 和深读/综述/Idea/实验的一键贯通尚未开放。
+- `docs/guides/2026-09-01-current-research-workflow-overview.md` 记录的是 D053 之前的两仓工作流，现已标记为历史基线；当前入口改为 Plugin 设计与实施计划。
 - 工作流架构评审的 P0 契约切片已完成离线实现；尚缺生产 apply gate 与真实隔离库验收。P1 仍是贯穿 Candidate/Zotero/Vault/Review/Idea/Experiment 的 Research Object、不可变 Evidence/Idea Snapshot，以及外部 Skill 任务回流事件。
 - RACO 写入已完成：Zotero“强化学习”新增 20 篇，写后 20/20 唯一存在、错集合 0。RACO 锚点保留附件证据更完整的条目；较早重复项已在备份后移入回收站，可恢复。Obsidian 图谱 apply add 26 / skip 19 / conflict 0 / stale 0；二次 dry-run skip 45。验收见 `docs/reports/2026-09-01-raco-zotero-obsidian-acceptance.md`。
 - 详细报告：`docs/reports/2026-09-01-raco-conflicting-objectives-literature-map.md`；包含 A/B/C 级阅读顺序、方法矩阵、5 个主题、21 篇注释和 APA 参考文献。当前只完成文献地图，未经用户确认不写入 Zotero/Obsidian。
@@ -107,7 +109,9 @@
      `article`。
   全量 **300 passed**（净增 10 回归）。
 
-## 2026-08-15 总编排已从 PaperClean 抽离（优先阅读）
+## 2026-08-15 总编排曾从 PaperClean 抽离（历史）
+
+> 本节记录 ResearchOrchestrator 原型的真实历史。2026-09-01 起由 D053 替代，不再作为当前生产架构或下一步路线。
 
 - Research Cockpit vertical slice 已完成运行时验证，随后按用户要求抽离为独立 `ResearchOrchestrator` 工程。它拥有独立 package、依赖、测试和 Git 历史；PaperClean 不再包含 `zotero_lit.research`、LangGraph 依赖、编排器 CLI 或前端。
 - 独立编排器增加了始终可见的持续对话输入框和确定性 Supervisor。可询问当前进度、解释某篇候选、用“继续/拒绝/排除第 N 篇并继续”驱动审批；只读对话不会吞掉 LangGraph interrupt。独立测试 13 passed。

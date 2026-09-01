@@ -47,9 +47,9 @@
 41. [Agent 信用分配 Zotero/Obsidian 真实验收](reports/2026-09-01-agent-credit-zotero-obsidian-acceptance.md) — Zotero 21/21 导入、图谱幂等性与 SABCA 索引验证
 42. [RACO 与冲突目标无奖励对齐文献收集计划](plans/2026-09-01-raco-literature-collection.md) — 检索边界、21 篇抽取、证据标准与入库门禁
 43. [RACO 与冲突目标下 Reward-free Alignment 系统文献地图](reports/2026-09-01-raco-conflicting-objectives-literature-map.md) — 最近邻对手、五层冲突处理谱系、阅读优先级和三个研究切口
-44. [当前科研工作流全景](guides/2026-09-01-current-research-workflow-overview.md) — 从发现、筛选、入库、深读、综述、图谱、Idea 到实验/写作的系统分工、真实能力与门禁
+44. [当前科研工作流全景](guides/2026-09-01-current-research-workflow-overview.md) — D053 之前的两仓工作流历史基线
 45. [RACO 综述完善与科研工作流梳理计划](plans/2026-09-01-raco-review-and-research-workflow-overview.md) — 本轮综述和工作流说明的范围、步骤与安全边界
-46. [科研工作流架构评审](reports/2026-09-01-research-workflow-architecture-review.md) — 两仓职责、安全门禁、全局状态与证据链审查，含 P0–P3 问题和整改顺序
+46. [科研工作流架构评审](reports/2026-09-01-research-workflow-architecture-review.md) — D053 之前的两仓架构历史评审，问题证据继续保留
 47. [RACO 资料入库与科研工作流评审计划](plans/2026-09-01-raco-vault-zotero-write-and-workflow-review.md) — Zotero/Obsidian 精确 Diff、重复项边界、审批和验证步骤
 48. [RACO Zotero/Obsidian 真实写入验收](reports/2026-09-01-raco-zotero-obsidian-acceptance.md) — 20 篇入库、RACO 可恢复去重、26 个新增图谱节点和二次幂等复验
 49. [RACO 双重分类、PDF 附件与版本管理计划](plans/2026-09-01-raco-dual-classification-pdf-versioning.md) — 两集合并存、PDF 版本幂等键、写入回执与失败边界
@@ -59,6 +59,9 @@
 53. [自动去重与版本化整理设计](plans/2026-09-01-automatic-curation-design.md) — AI 自动判断、人工内容保护、整理版本链和低打扰交互
 54. [Automatic Curation v1 实施计划](plans/2026-09-01-automatic-curation-v1.md) — fill-only 更新、AI 判重契约、不可变归档与 CLI 步骤
 55. [Automatic Curation v1 验收](reports/2026-09-01-automatic-curation-v1-acceptance.md) — 331 项回归、v1/v2 版本链和真实写入 0 的边界
+56. [PaperClean Research Workbench Plugin 设计](plans/2026-09-01-research-workbench-plugin-design.md) — Codex 日常对话 + Plugin/Skill + PaperClean CLI 的收敛架构
+57. [Research Workbench Plugin v1 实施计划](plans/2026-09-01-research-workbench-plugin-v1.md) — 插件骨架、工作流策略契约、测试和文档同步步骤
+58. [Research Workbench Plugin v1 验收](reports/2026-09-01-research-workbench-plugin-v1-acceptance.md) — Plugin/Skill 校验、回归证据与未安装/未真实写入边界
 
 ## 项目定义类文档
 

@@ -1,0 +1,38 @@
+{
+  "schema_version": "paperclean.research-workbench-policy.v1",
+  "supervisor": "codex-conversation",
+  "executor": "paperclean-cli",
+  "durable_state": [
+    "zotero",
+    "obsidian",
+    "curation-version"
+  ],
+  "not_runtime_dependencies": [
+    "research-orchestrator",
+    "langgraph"
+  ],
+  "safe_auto_actions": [
+    "create_item",
+    "reuse_item",
+    "add_collection_membership",
+    "add_tags",
+    "associate_verified_pdf",
+    "fill_empty_fact",
+    "update_obsidian_generated",
+    "archive_curation_version"
+  ],
+  "protected_actions": [
+    "overwrite_nonempty_zotero_fact",
+    "overwrite_obsidian_human_content",
+    "permanently_delete_research_asset",
+    "force_merge_unresolved_identity",
+    "retry_ambiguous_write_without_verify"
+  ],
+  "mutation_sequence": [
+    "preview",
+    "policy_validate",
+    "apply",
+    "verify",
+    "archive_version"
+  ]
+}
