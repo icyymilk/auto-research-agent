@@ -6,6 +6,8 @@
 
 ### Added
 
+- 新增跨仓版本化 `WriteAuthorization` 与 `PromotionBundleReceipt`：授权绑定 exact Diff、目标、动作、幂等键和有效期；`promotion finalize` 显式报告 Zotero/Vault saga 状态。
+
 - 新增长时程 LLM Agent 计算高效信用分配文献综述：核验 22 篇方法/实证论文和 1 篇系统综述，比较 rollout、critic、scorer、solver、rubric、memory provenance 与 horizon reduction 成本，并给出小模型实验路线。
 - 新增 23 篇核心语料的 Zotero/Obsidian 整理预览：21 篇拟新增、2 篇复用，采用 Zotero 导入与 Obsidian 逐文件 dry-run 两道真实写入门禁。
 - 新增信用分配 Idea 头脑风暴，优先推荐阶段自适应预算信用分配（SABCA），并给出单卡 24GB 的离线 pilot 与在线 RL 验证路径。

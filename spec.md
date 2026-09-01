@@ -587,6 +587,8 @@ PaperClean 是上层 Agent 可信任的“文献基础设施 + 安全执行层�
   - `paperclean.identity-resolution.v1`（identity resolve 输出）
   - `paperclean.promotion-plan.v1`（待审批的 Zotero/Vault 联合 Diff）
   - `paperclean.operation-receipt.v1`（apply 后的可追踪写入结果）
+  - `paperclean.write-authorization.v1`（限时、目标与动作受限的精确 Diff 授权）
+  - `paperclean.promotion-bundle-receipt.v1`（Zotero/Vault saga 联合状态）
   - `paperclean.capabilities.v1` / `paperclean.health.v1`
 - **三层边界映射（沿袭 §3.1）**：`CanonicalPaper` 的 `identity` 承载
   doi/arxiv_id/openreview_id/zotero_key/normalized_title；`library_status`
@@ -596,8 +598,9 @@ PaperClean 是上层 Agent 可信任的“文献基础设施 + 安全执行层�
 - **操作清单**（capabilities 可枚举）：`capabilities` / `health` / `schema`
   / `library status` / `identity resolve` 为只读；`promotion preview`（
   write_mode=preview，生成联合 Diff 与 artifact_hash）→ 审批 →
-  `promotion apply`（write_mode=applied，需 `--approved-hash` +
-  `--idempotency-key`）→ `promotion verify`（重读库逐项核对）。
+  `promotion apply`（write_mode=applied，优先接收 `--authorization`；旧
+  `--approved-hash + --idempotency-key` 暂时兼容）→ `promotion verify`（重读库逐项核对）
+  → `promotion finalize`（生成联合 bundle receipt）。
 - **身份查重顺序**（`identity resolve`）：zotero_key 精确 → 归一 DOI 精确 →
   归一标题 + 首作者姓；同一层多个命中 → `ambiguous`（IDENTITY_AMBIGUOUS），
   证据不足不自动合并；同标题不同作者 → conflict 且不自动合并；**候选与库内
@@ -613,6 +616,10 @@ PaperClean 是上层 Agent 可信任的“文献基础设施 + 安全执行层�
   库目标必须与 plan.target 一致**：CLI 传的 `--library-id`/`--library-type` 与 plan
   不一致直接 `INPUT_VALIDATION_ERROR`（退出码 4），promotion_apply 内部对传入写
   客户端再校验目标，杜绝“审批 A 库的 Diff 却写入 B 库”。
+  `WriteAuthorization` 还必须绑定 plan operation、目标和允许的 create/update 动作，
+  并在 `expires_at` 前使用；任何不一致或过期均在副作用前以 `STALE_APPROVAL` 拒绝。
+  Zotero 与 Vault 按 saga 记录，不承诺原子性；Vault 动作尚未执行时 bundle 状态必须是
+  `partially_applied`，不得标为 `promoted`。
 - **退出码约定**：0=ok、3=Zotero 不可用、4=输入校验失败、5=审批失效、
   6=写验证失败、1=其它；错误统一 `TypedError`（code/message/retryable/
   safe_to_retry/side_effects_may_have_occurred/context）进 envelope。

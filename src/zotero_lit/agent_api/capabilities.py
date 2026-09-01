@@ -10,7 +10,9 @@ from .contracts import (
     SCHEMA_HEALTH,
     SCHEMA_IDENTITY_RESOLUTION,
     SCHEMA_PROMOTION_PLAN,
+    SCHEMA_PROMOTION_BUNDLE_RECEIPT,
     SCHEMA_RECEIPT,
+    SCHEMA_WRITE_AUTHORIZATION,
     CapabilityReport,
     OperationCapability,
 )
@@ -63,7 +65,7 @@ _OPERATIONS: list[OperationCapability] = [
         available=True,
         write_mode="applied",
         output_schema=SCHEMA_RECEIPT,
-        description="针对已审批 Diff 执行写入（需 approved_artifact_hash）。",
+        description="针对已审批 Diff 执行写入（优先使用版本化 WriteAuthorization）。",
     ),
     OperationCapability(
         operation="promotion.verify",
@@ -71,6 +73,14 @@ _OPERATIONS: list[OperationCapability] = [
         write_mode="read_only",
         output_schema=SCHEMA_RECEIPT,
         description="重读 Zotero/Vault 验证写入结果。",
+    ),
+    OperationCapability(
+        operation="promotion.finalize",
+        available=True,
+        write_mode="read_only",
+        input_schema=SCHEMA_WRITE_AUTHORIZATION,
+        output_schema=SCHEMA_PROMOTION_BUNDLE_RECEIPT,
+        description="验证 apply 回执并生成 Zotero/Vault 联合 saga 回执。",
     ),
 ]
 
@@ -94,6 +104,8 @@ def _schema_versions() -> dict[str, str]:
         "identity-resolution": SCHEMA_IDENTITY_RESOLUTION,
         "promotion-plan": SCHEMA_PROMOTION_PLAN,
         "receipt": SCHEMA_RECEIPT,
+        "write-authorization": SCHEMA_WRITE_AUTHORIZATION,
+        "promotion-bundle-receipt": SCHEMA_PROMOTION_BUNDLE_RECEIPT,
         "capabilities": SCHEMA_CAPABILITIES,
         "health": SCHEMA_HEALTH,
     }

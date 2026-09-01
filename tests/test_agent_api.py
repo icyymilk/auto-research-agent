@@ -9,7 +9,9 @@ from zotero_lit.agent_api.contracts import (
     SCHEMA_HEALTH,
     SCHEMA_IDENTITY_RESOLUTION,
     SCHEMA_PROMOTION_PLAN,
+    SCHEMA_PROMOTION_BUNDLE_RECEIPT,
     SCHEMA_RECEIPT,
+    SCHEMA_WRITE_AUTHORIZATION,
     contract_schemas,
 )
 from zotero_lit.agent_api.envelope import artifact_hash, envelope_failed, envelope_succeeded
@@ -62,6 +64,13 @@ def test_envelope_succeeded_shape() -> None:
     assert env.errors == []
     assert env.result == {"counts": {"items": 3}}
     assert env.operation_id.startswith("op-")
+
+
+def test_contract_schemas_include_write_authorization_and_bundle_receipt() -> None:
+    schemas = contract_schemas()
+
+    assert SCHEMA_WRITE_AUTHORIZATION in schemas
+    assert SCHEMA_PROMOTION_BUNDLE_RECEIPT in schemas
 
 
 def test_envelope_failed_shape() -> None:
@@ -182,7 +191,9 @@ def test_contract_schemas_exported() -> None:
         SCHEMA_CANONICAL_PAPER,
         SCHEMA_IDENTITY_RESOLUTION,
         SCHEMA_PROMOTION_PLAN,
+        SCHEMA_PROMOTION_BUNDLE_RECEIPT,
         SCHEMA_RECEIPT,
+        SCHEMA_WRITE_AUTHORIZATION,
         SCHEMA_CAPABILITIES,
         SCHEMA_HEALTH,
     }

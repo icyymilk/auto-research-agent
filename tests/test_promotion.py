@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -456,7 +457,7 @@ def test_cli_schema_writes_files(tmp_path, capsys) -> None:
     out = tmp_path / "schemas"
     assert main(["schema", "--out", str(out)]) == 0
     env = json.loads(capsys.readouterr().out)
-    assert len(env["artifacts"]) == 7
+    assert len(env["artifacts"]) == 9
     assert all(Path(a).exists() for a in env["artifacts"])
 
 
@@ -546,6 +547,72 @@ def test_cli_promotion_apply_skip(capsys, monkeypatch, tmp_path) -> None:
     assert env["receipt"]["idempotency_key"] == "cli-skip-1"
 
 
+def test_cli_promotion_apply_accepts_versioned_authorization(capsys, monkeypatch, tmp_path) -> None:
+    records = [_record("KEY1", title="Existing", doi="10.22/auth", family="Lee")]
+    monkeypatch.setattr("zotero_lit.agent_api.promotion._load_library", lambda **kw: records)
+    candidates = [_candidate("c1", title="Existing", doi="10.22/auth", creators=[{"family": "Lee"}])]
+    plan = promotion_preview(candidates, records=records)
+    plan_file = tmp_path / "plan.json"
+    plan_file.write_text(plan.model_dump_json(indent=2), encoding="utf-8")
+    now = datetime.now(timezone.utc)
+    authorization = tmp_path / "authorization.json"
+    authorization.write_text(
+        json.dumps(
+            {
+                "schema_version": "paperclean.write-authorization.v1",
+                "authorization_id": "auth-cli-1",
+                "operation": "promotion.apply",
+                "plan_operation_id": plan.operation_id,
+                "artifact_hash": plan.artifact_hash,
+                "target": {"library_type": "user", "library_id": "0", "vault": None},
+                "allowed_actions": [],
+                "idempotency_key": "auth-idem-1",
+                "approved_by": "researcher",
+                "issued_at": now.isoformat(),
+                "expires_at": (now + timedelta(minutes=10)).isoformat(),
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    assert main(["promotion", "apply", "--plan", str(plan_file), "--authorization", str(authorization)]) == 0
+    env = json.loads(capsys.readouterr().out)
+
+    assert env["receipt"]["approved_artifact_hash"] == plan.artifact_hash
+    assert env["receipt"]["idempotency_key"] == "auth-idem-1"
+
+
+def test_cli_promotion_apply_rejects_expired_authorization(capsys, monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr("zotero_lit.agent_api.promotion._load_library", lambda **kw: [])
+    plan = promotion_preview([_candidate("c1", title="New", doi="10.22/expired")], records=[])
+    plan_file = tmp_path / "plan.json"
+    plan_file.write_text(plan.model_dump_json(indent=2), encoding="utf-8")
+    now = datetime.now(timezone.utc)
+    authorization = tmp_path / "authorization.json"
+    authorization.write_text(
+        json.dumps(
+            {
+                "schema_version": "paperclean.write-authorization.v1",
+                "authorization_id": "auth-expired",
+                "operation": "promotion.apply",
+                "plan_operation_id": plan.operation_id,
+                "artifact_hash": plan.artifact_hash,
+                "target": {"library_type": "user", "library_id": "0", "vault": None},
+                "allowed_actions": ["create"],
+                "idempotency_key": "expired-idem",
+                "approved_by": "researcher",
+                "issued_at": (now - timedelta(hours=2)).isoformat(),
+                "expires_at": (now - timedelta(hours=1)).isoformat(),
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    assert main(["promotion", "apply", "--plan", str(plan_file), "--authorization", str(authorization)]) == 5
+    env = json.loads(capsys.readouterr().out)
+    assert env["errors"][0]["code"] == "STALE_APPROVAL"
+
+
 def test_cli_promotion_verify_success(capsys, monkeypatch, tmp_path) -> None:
     candidates = [_candidate("c1", title="Verify CLI", doi="10.24/vcli")]
     plan = promotion_preview(candidates, records=[])
@@ -570,3 +637,63 @@ def test_cli_promotion_verify_failure_exit_6(capsys, monkeypatch, tmp_path) -> N
     env = json.loads(capsys.readouterr().out)
     assert env["status"] == "failed"
     assert env["errors"][0]["code"] == "WRITE_VERIFICATION_FAILED"
+
+
+def test_cli_promotion_finalize_returns_bundle_receipt(capsys, monkeypatch, tmp_path) -> None:
+    records = [_record("KEY1", title="Existing", doi="10.26/final", family="Lee")]
+    monkeypatch.setattr("zotero_lit.agent_api.promotion._load_library", lambda **kw: records)
+    candidates = [_candidate("c1", title="Existing", doi="10.26/final", creators=[{"family": "Lee"}])]
+    plan = promotion_preview(candidates, records=records)
+    plan_file = tmp_path / "plan.json"
+    plan_file.write_text(plan.model_dump_json(indent=2), encoding="utf-8")
+    now = datetime.now(timezone.utc)
+    authorization_file = tmp_path / "authorization.json"
+    authorization_file.write_text(
+        json.dumps(
+            {
+                "schema_version": "paperclean.write-authorization.v1",
+                "authorization_id": "auth-final",
+                "operation": "promotion.apply",
+                "plan_operation_id": plan.operation_id,
+                "artifact_hash": plan.artifact_hash,
+                "target": {"library_type": "user", "library_id": "0", "vault": None},
+                "allowed_actions": [],
+                "idempotency_key": "final-idem",
+                "approved_by": "researcher",
+                "issued_at": now.isoformat(),
+                "expires_at": (now + timedelta(minutes=10)).isoformat(),
+            }
+        ),
+        encoding="utf-8",
+    )
+    apply_receipt = tmp_path / "apply-receipt.json"
+    apply_receipt.write_text(
+        json.dumps(
+            {
+                "schema_version": "paperclean.operation-receipt.v1",
+                "operation": "promotion.apply",
+                "operation_id": "op-apply",
+                "idempotency_key": "final-idem",
+                "approved_artifact_hash": plan.artifact_hash,
+                "targets": ["zotero:user/0"],
+                "side_effects": "applied",
+                "result_summary": {"skipped": 1},
+                "software_versions": {},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    assert main(
+        [
+            "promotion", "finalize",
+            "--plan", str(plan_file),
+            "--authorization", str(authorization_file),
+            "--apply-receipt", str(apply_receipt),
+        ]
+    ) == 0
+    env = json.loads(capsys.readouterr().out)
+    bundle = env["result"]
+    assert bundle["schema_version"] == "paperclean.promotion-bundle-receipt.v1"
+    assert bundle["status"] == "promoted"
+    assert bundle["targets"][0]["status"] == "verified"

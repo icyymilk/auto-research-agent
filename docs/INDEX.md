@@ -54,6 +54,8 @@
 48. [RACO Zotero/Obsidian 真实写入验收](reports/2026-09-01-raco-zotero-obsidian-acceptance.md) — 20 篇入库、RACO 可恢复去重、26 个新增图谱节点和二次幂等复验
 49. [RACO 双重分类、PDF 附件与版本管理计划](plans/2026-09-01-raco-dual-classification-pdf-versioning.md) — 两集合并存、PDF 版本幂等键、写入回执与失败边界
 50. [RACO 双重分类与本地 PDF 附件验收](reports/2026-09-01-raco-dual-classification-pdf-acceptance.md) — 21/21 双重分类、20 份本地管理附件、PDF 版本哈希和云配额边界
+51. [Promotion Authorization / Receipt v1 实施计划](plans/2026-09-01-promotion-authorization-receipt-v1.md) — exact-Diff 限时授权、PaperClean 最终校验和 saga 回执实施步骤
+52. [Promotion Authorization / Receipt v1 验收](reports/2026-09-01-promotion-authorization-receipt-v1-acceptance.md) — 两仓离线契约、321 项回归、真实写入 0 与未覆盖边界
 
 ## 项目定义类文档
 

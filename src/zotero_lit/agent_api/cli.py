@@ -13,6 +13,12 @@ from typing import Any
 
 from ..zotero_local import LocalZoteroError
 from ..zotero_sync import ZoteroSyncClient
+from .authorization import (
+    build_promotion_bundle_receipt,
+    load_operation_receipt,
+    load_write_authorization,
+    validate_write_authorization,
+)
 from .capabilities import build_capabilities
 from .contracts import (
     OperationEnvelope,
@@ -183,6 +189,24 @@ def _cmd_promotion_apply(args: argparse.Namespace) -> tuple[OperationEnvelope, i
     except (OSError, ValueError) as error:
         raise_typed(ErrorCode.INPUT_VALIDATION_ERROR, "cannot read promotion plan", context={"detail": str(error)})
     _check_plan_target(args, plan, operation="promotion.apply")
+    if args.authorization:
+        if args.approved_hash or args.idempotency_key:
+            raise_typed(
+                ErrorCode.INPUT_VALIDATION_ERROR,
+                "use either --authorization or legacy approval arguments, not both",
+            )
+        authorization = load_write_authorization(args.authorization)
+        validate_write_authorization(plan, authorization)
+        approved_hash = authorization.artifact_hash
+        idempotency_key = authorization.idempotency_key
+    else:
+        if not args.approved_hash or not args.idempotency_key:
+            raise_typed(
+                ErrorCode.INPUT_VALIDATION_ERROR,
+                "promotion.apply requires --authorization or both --approved-hash and --idempotency-key",
+            )
+        approved_hash = args.approved_hash
+        idempotency_key = args.idempotency_key
     has_writes = any(item.action in ("create", "update") for item in plan.items)
     api_key = args.api_key or os.environ.get("ZOTERO_API_KEY")
     if has_writes and not api_key:
@@ -197,8 +221,8 @@ def _cmd_promotion_apply(args: argparse.Namespace) -> tuple[OperationEnvelope, i
     ) if api_key else None
     receipt = promotion_apply(
         plan,
-        approved_artifact_hash=args.approved_hash,
-        idempotency_key=args.idempotency_key,
+        approved_artifact_hash=approved_hash,
+        idempotency_key=idempotency_key,
         zotero_client=client,
         rollback_out=args.rollback_out,
     )
@@ -234,6 +258,26 @@ def _cmd_promotion_verify(args: argparse.Namespace) -> tuple[OperationEnvelope, 
     return envelope, 0
 
 
+def _cmd_promotion_finalize(args: argparse.Namespace) -> tuple[OperationEnvelope, int]:
+    try:
+        plan = PromotionPlan(**json.loads(Path(args.plan).read_text(encoding="utf-8")))
+    except (OSError, ValueError) as error:
+        raise_typed(ErrorCode.INPUT_VALIDATION_ERROR, "cannot read promotion plan", context={"detail": str(error)})
+    authorization = load_write_authorization(args.authorization)
+    # finalize 是副作用后的恢复/核验步骤；授权过期不得阻断 verify，但仍校验所有绑定字段。
+    validate_write_authorization(plan, authorization, require_unexpired=False)
+    apply_receipt = load_operation_receipt(args.apply_receipt)
+    summary = promotion_verify(plan)
+    bundle = build_promotion_bundle_receipt(plan, authorization, apply_receipt, summary)
+    envelope = envelope_succeeded(
+        operation="promotion.finalize",
+        operation_id=apply_receipt.operation_id,
+        artifact_hash=plan.artifact_hash,
+        result=bundle.model_dump(mode="json", exclude_none=True),
+    )
+    return envelope, 0
+
+
 def _dispatch(args: argparse.Namespace) -> tuple[OperationEnvelope, int]:
     if args.operation == "capabilities":
         return _cmd_capabilities(args)
@@ -253,6 +297,8 @@ def _dispatch(args: argparse.Namespace) -> tuple[OperationEnvelope, int]:
             return _cmd_promotion_apply(args)
         if action == "verify":
             return _cmd_promotion_verify(args)
+        if action == "finalize":
+            return _cmd_promotion_finalize(args)
     raise_typed(ErrorCode.INPUT_VALIDATION_ERROR, f"unknown operation: {args.operation}")
 
 
@@ -299,8 +345,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     parser_apply = promotion_sub.add_parser("apply", help="针对已审批 Diff 执行写入")
     parser_apply.add_argument("--plan", required=True)
-    parser_apply.add_argument("--approved-hash", required=True)
-    parser_apply.add_argument("--idempotency-key", required=True)
+    parser_apply.add_argument("--authorization", default=None)
+    parser_apply.add_argument("--approved-hash", default=None)
+    parser_apply.add_argument("--idempotency-key", default=None)
     parser_apply.add_argument("--library-id", default=None)
     parser_apply.add_argument("--library-type", default=None)
     parser_apply.add_argument("--api-key", default=None)
@@ -311,6 +358,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser_verify.add_argument("--plan", required=True)
     parser_verify.add_argument("--library-id", default=None)
     parser_verify.add_argument("--library-type", default=None)
+
+    parser_finalize = promotion_sub.add_parser("finalize", help="验证 apply 并生成联合 PromotionBundleReceipt")
+    parser_finalize.add_argument("--plan", required=True)
+    parser_finalize.add_argument("--authorization", required=True)
+    parser_finalize.add_argument("--apply-receipt", required=True)
 
     return parser
 

@@ -4,12 +4,14 @@
 
 ## 2026-09-01 RACO / 冲突目标的 Reward-free Alignment 新方向
 
+- 工作流 P0 首个整改切片已实现于 `codex/promotion-authorization-v1`：新增版本化 `WriteAuthorization`，PaperClean 在副作用前校验 plan operation/hash/target/action/expiry/idempotency；`promotion finalize` 生成 `PromotionBundleReceipt`，显式区分 `promoted / partially_applied / failed`。全量 `321 passed, 5 warnings`，真实写入 0。ResearchOrchestrator 生产 apply gate 仍关闭，Vault apply 尚未实现。
+
 - 用户将新研究方向指定为 *Reward-free Alignment for Conflicting Objectives* (RACO)。以用户提供的题名/作者/摘要为锚点，运行一次 arXiv `multi-objective alignment` + `cs.CL` relevance 检索，取 20 篇，总计纳入 21 篇。RACO 未进入该检索 top-20，arXiv ID/日期未验证，文档明确保留该证据边界。
 - 最近邻工作：GAPO/P-GAPO（多梯度 + 用户权重）、OrthAlign（参数正交子空间）、PAMA（闭式 Pareto RLHF）、CTWA（协方差干扰与动态调权）、SIPO/Reward Consistency（数据端解冲突）。RACO 的真正差异是 pairwise direct loss + clipped conflict-averse direction + 不训显式 RM，不只是“多目标 DPO”。
 - 建议的三个切口：Noisy-RACO（偏好噪声/循环）、Prompt-Adaptive RACO（权重随 prompt 变）、Data-consistent RACO（只对冲突样本启用裁剪）。
 - RACO 文献地图已升级为可直接阅读的系统综述：补充 APA/范围元数据、中心新颖性判断、五层方法谱系、最小深读路线和选题优先级。当前建议 `Data-consistent RACO > Noisy-RACO > Prompt-Adaptive RACO`，但三者均尚未被用户正式选定为 Idea。
 - 新增 `docs/guides/2026-09-01-current-research-workflow-overview.md`，按发现→筛选→入库→深读→综述/图谱→Idea→实验→写作梳理两仓分工，并明确：ResearchOrchestrator 当前真实可用到 Candidate Pool + promotion preview，跨仓真实 apply 和深读/综述/Idea/实验的一键贯通尚未开放。
-- 工作流架构评审已完成：P0 是 ResearchOrchestrator 的 preview approval 与 PaperClean 真实写入确认尚未统一；P1 是缺少贯穿 Candidate/Zotero/Vault/Review/Idea/Experiment 的 Research Object、不可变 Evidence/Idea Snapshot，以及外部 Skill 任务回流事件。建议先做 `WriteAuthorization → PromotionBundleReceipt → promoted` 纵向切片，再接深读/综述/实验。
+- 工作流架构评审的 P0 契约切片已完成离线实现；尚缺生产 apply gate 与真实隔离库验收。P1 仍是贯穿 Candidate/Zotero/Vault/Review/Idea/Experiment 的 Research Object、不可变 Evidence/Idea Snapshot，以及外部 Skill 任务回流事件。
 - RACO 写入已完成：Zotero“强化学习”新增 20 篇，写后 20/20 唯一存在、错集合 0。RACO 锚点保留附件证据更完整的条目；较早重复项已在备份后移入回收站，可恢复。Obsidian 图谱 apply add 26 / skip 19 / conflict 0 / stale 0；二次 dry-run skip 45。验收见 `docs/reports/2026-09-01-raco-zotero-obsidian-acceptance.md`。
 - 详细报告：`docs/reports/2026-09-01-raco-conflicting-objectives-literature-map.md`；包含 A/B/C 级阅读顺序、方法矩阵、5 个主题、21 篇注释和 APA 参考文献。当前只完成文献地图，未经用户确认不写入 Zotero/Obsidian。
 

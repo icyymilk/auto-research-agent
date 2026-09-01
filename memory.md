@@ -1,5 +1,11 @@
 # 项目记忆:Zotero 文献整理收纳系统
 
+## 2026-09-01：跨仓写授权与联合回执
+
+- ResearchOrchestrator 的 exact-Diff 审批升级为 `paperclean.write-authorization.v1`，PaperClean 拥有副作用前最终校验权。
+- `promotion finalize` 将 apply receipt 与 verify 结果汇总为 `paperclean.promotion-bundle-receipt.v1`；Zotero/Vault 采用 saga 语义，不宣称原子事务。
+- 本切片只通过离线契约测试，真实写入为 0；Vault apply 和生产 apply gate 仍未开放。决策见 D051。
+
 日期:2026-08-02
 
 ## 1. 文档职责

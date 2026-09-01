@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -14,6 +15,8 @@ SCHEMA_CANONICAL_PAPER = "paperclean.canonical-paper.v1"
 SCHEMA_IDENTITY_RESOLUTION = "paperclean.identity-resolution.v1"
 SCHEMA_PROMOTION_PLAN = "paperclean.promotion-plan.v1"
 SCHEMA_RECEIPT = "paperclean.operation-receipt.v1"
+SCHEMA_WRITE_AUTHORIZATION = "paperclean.write-authorization.v1"
+SCHEMA_PROMOTION_BUNDLE_RECEIPT = "paperclean.promotion-bundle-receipt.v1"
 SCHEMA_CAPABILITIES = "paperclean.capabilities.v1"
 SCHEMA_HEALTH = "paperclean.health.v1"
 
@@ -91,6 +94,51 @@ class OperationReceipt(StrictModel):
     verify_summary: dict[str, Any] | None = None
     rollback_ref: str | None = None
     software_versions: dict[str, str] = Field(default_factory=dict)
+
+
+class AuthorizationTarget(StrictModel):
+    library_type: str
+    library_id: str
+    vault: str | None = None
+
+
+class WriteAuthorization(StrictModel):
+    """上层编排器对某一不可变 PromotionPlan 签发的限时写授权。"""
+
+    schema_version: Literal["paperclean.write-authorization.v1"] = SCHEMA_WRITE_AUTHORIZATION
+    authorization_id: str
+    operation: Literal["promotion.apply"] = "promotion.apply"
+    plan_operation_id: str
+    artifact_hash: str
+    target: AuthorizationTarget
+    allowed_actions: list[Literal["create", "update"]] = Field(default_factory=list)
+    idempotency_key: str
+    approved_by: str
+    issued_at: datetime
+    expires_at: datetime
+
+
+class TargetExecutionReceipt(StrictModel):
+    target: str
+    status: Literal["pending", "applied", "verified", "failed", "not_applicable"]
+    side_effects: SideEffects = "none"
+    summary: dict[str, Any] = Field(default_factory=dict)
+
+
+class PromotionBundleReceipt(StrictModel):
+    """Zotero/Vault saga 的联合状态；不承诺跨目标原子性。"""
+
+    schema_version: Literal["paperclean.promotion-bundle-receipt.v1"] = (
+        SCHEMA_PROMOTION_BUNDLE_RECEIPT
+    )
+    authorization_id: str
+    plan_operation_id: str
+    artifact_hash: str
+    idempotency_key: str
+    status: Literal["promoted", "partially_applied", "failed"]
+    targets: list[TargetExecutionReceipt] = Field(default_factory=list)
+    apply_receipt: OperationReceipt | None = None
+    verify_summary: dict[str, Any] | None = None
 
 
 class OperationEnvelope(StrictModel):
@@ -208,6 +256,8 @@ CONTRACT_MODELS: dict[str, type[BaseModel]] = {
     SCHEMA_IDENTITY_RESOLUTION: IdentityResolution,
     SCHEMA_PROMOTION_PLAN: PromotionPlan,
     SCHEMA_RECEIPT: OperationReceipt,
+    SCHEMA_WRITE_AUTHORIZATION: WriteAuthorization,
+    SCHEMA_PROMOTION_BUNDLE_RECEIPT: PromotionBundleReceipt,
     SCHEMA_CAPABILITIES: CapabilityReport,
     SCHEMA_HEALTH: HealthReport,
 }
