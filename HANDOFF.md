@@ -1,6 +1,29 @@
 # 主会话交接文档
 
-日期: 2026-08-15
+日期: 2026-09-01
+
+## 2026-09-01 RACO / 冲突目标的 Reward-free Alignment 新方向
+
+- 用户将新研究方向指定为 *Reward-free Alignment for Conflicting Objectives* (RACO)。以用户提供的题名/作者/摘要为锚点，运行一次 arXiv `multi-objective alignment` + `cs.CL` relevance 检索，取 20 篇，总计纳入 21 篇。RACO 未进入该检索 top-20，arXiv ID/日期未验证，文档明确保留该证据边界。
+- 最近邻工作：GAPO/P-GAPO（多梯度 + 用户权重）、OrthAlign（参数正交子空间）、PAMA（闭式 Pareto RLHF）、CTWA（协方差干扰与动态调权）、SIPO/Reward Consistency（数据端解冲突）。RACO 的真正差异是 pairwise direct loss + clipped conflict-averse direction + 不训显式 RM，不只是“多目标 DPO”。
+- 建议的三个切口：Noisy-RACO（偏好噪声/循环）、Prompt-Adaptive RACO（权重随 prompt 变）、Data-consistent RACO（只对冲突样本启用裁剪）。
+- RACO 文献地图已升级为可直接阅读的系统综述：补充 APA/范围元数据、中心新颖性判断、五层方法谱系、最小深读路线和选题优先级。当前建议 `Data-consistent RACO > Noisy-RACO > Prompt-Adaptive RACO`，但三者均尚未被用户正式选定为 Idea。
+- 新增 `docs/guides/2026-09-01-current-research-workflow-overview.md`，按发现→筛选→入库→深读→综述/图谱→Idea→实验→写作梳理两仓分工，并明确：ResearchOrchestrator 当前真实可用到 Candidate Pool + promotion preview，跨仓真实 apply 和深读/综述/Idea/实验的一键贯通尚未开放。
+- 工作流架构评审已完成：P0 是 ResearchOrchestrator 的 preview approval 与 PaperClean 真实写入确认尚未统一；P1 是缺少贯穿 Candidate/Zotero/Vault/Review/Idea/Experiment 的 Research Object、不可变 Evidence/Idea Snapshot，以及外部 Skill 任务回流事件。建议先做 `WriteAuthorization → PromotionBundleReceipt → promoted` 纵向切片，再接深读/综述/实验。
+- RACO 写入已完成：Zotero“强化学习”新增 20 篇，写后 20/20 唯一存在、错集合 0。RACO 锚点保留附件证据更完整的条目；较早重复项已在备份后移入回收站，可恢复。Obsidian 图谱 apply add 26 / skip 19 / conflict 0 / stale 0；二次 dry-run skip 45。验收见 `docs/reports/2026-09-01-raco-zotero-obsidian-acceptance.md`。
+- 详细报告：`docs/reports/2026-09-01-raco-conflicting-objectives-literature-map.md`；包含 A/B/C 级阅读顺序、方法矩阵、5 个主题、21 篇注释和 APA 参考文献。当前只完成文献地图，未经用户确认不写入 Zotero/Obsidian。
+
+## 2026-08-31 长时程 Agent 信用分配文献综述
+
+- 完成 `Compute-Efficient Credit Assignment for Long-Horizon LLM Agents` 范围综述，核验 22 篇方法/实证论文与 1 篇 2026 系统综述；报告位于 `docs/reports/2026-08-31-compute-efficient-agent-credit-assignment-literature-review.md`。增量补充 TRCA、ABSeeker、Memory-R2、HiPER、VinePPO 和 horizon-length study。
+- 在 SkillHub 选择并安全审查 ByteDance DeerFlow `systematic-literature-review` skill；已安装到用户级 Codex skill 目录。主 arXiv 精确查询仅命中 COSAC，报告透明记录该限制，并以原始标题/术语族检索补充语料，没有伪称 PRISMA 全召回。
+- 核心结论：1.5B–4B 足以研究信用分配；最关键空白是统一环境调用、生成 token、scoring、critic 与恢复成本后的 budget-matched 比较，以及直接的 failure-localization 正确性指标。
+- 推荐下一课题更新为 `Stage-Adaptive Budgeted Credit Assignment (SABCA)`：早期稀疏 rubric、中期低成本 anchor、estimator 分歧高时选择性 suffix branching；优先先做离线 credit correctness/cost pilot，再启动在线 GRPO。
+- Zotero 真实导入已完成：二次核验 selected target=“强化学习”后导入 21 篇。Local API 复验为 **21/21 标题各一条、missing 0、duplicate 0、wrong collection 0**；GiGPO 和 VinePPO 全库仍各 1 条。
+- Zep 启发的轻量语义图谱已 apply 到本地 `<OBSIDIAN_VAULT>`：3 source episode、16 实体、21 条 provenance 关系，首次 **add 19 / conflict 0**；二次 dry-run **skip 19 / conflict 0 / stale 0**，幂等性成立。
+- 通俗指南已落盘 `docs/guides/2026-08-31-agent-credit-assignment-plain-language-and-advisor-guide.md`；SABCA 正式卡已写入科研 Vault `论文阅读/30_Ideas/SABCA：阶段自适应预算信用分配.md`，与仓库审核版 SHA-256 一致；`创意索引.md` 已更新且 SABCA 只出现 1 次。自动 arXiv 查重因会外发未公开 Idea 组合关键词而未执行。
+- 真实写入验收报告：`docs/reports/2026-09-01-agent-credit-zotero-obsidian-acceptance.md`。
+- 实现与回归：`src/zotero_lit/obsidian/knowledge_graph.py`、exporter/sync/CLI 覆盖层及测试；全量 **309 passed, 5 warnings**。设计/实施/预演证据见相关 plans 与 report。
 
 ## 2026-08-17 Agent Facade P0+P1：PaperClean 定位"文献基础设施 + 安全执行层"（优先阅读）
 
@@ -545,7 +568,17 @@ fact / management / warnings / field_sources / decisions / ai_suggestions
 - 写回(update)不得 fallback 为 create:无 `zotero_key` 的记录只跳过并警告,绝不新建重复项。写回 payload 含 `tags` 时缺 `--confirm-tags` 直接报错。任何目标条目 GET 失败必须整轮零写入。
 - 写回前必须先落盘 `zotero.rollback.json` 再 PATCH;不要删除或覆盖回滚快照,否则无法恢复。
 
-## 7. 下一步建议
+## 7. 2026-09-01 RACO 双重分类与 PDF 附件
+
+- 已建立版本分支 `codex/raco-dual-classification-pdf-v1`。
+- 21 篇 RACO 语料均同时属于“强化学习”和“多目标优化问题”；新集合内 missing 0、extra 0。
+- 20 份缺失 PDF 已固定 arXiv `vN` 并导入 Zotero Desktop 本机管理附件，RACO 复用已有 v2；20/20 新副本 SHA-256 一致。
+- Zotero Web API 上传因 300 MB 文件配额已满返回 413；元数据可同步，但文件本体在配额释放/升级或配置 WebDAV 前只保证当前 Mac 可用。
+- 图谱复验为 45 skip，add/update/move/conflict/stale 全 0；现有 38 条边已按 RACO 综述的五层方法逻辑组织。
+- 新增 bundle 回归后全量测试 `310 passed, 5 warnings`；warning 为已知 SWIG DeprecationWarning。
+- 详细证据见 `docs/reports/2026-09-01-raco-dual-classification-pdf-acceptance.md`。
+
+## 8. 下一步建议
 
 建议下一位 agent 优先做:
 
@@ -575,7 +608,7 @@ fact / management / warnings / field_sources / decisions / ai_suggestions
    - PDF 解析。
    - 真实 LLM topic/tag suggestion。
 
-## 8. 文档维护规则
+## 9. 文档维护规则
 
 所有 Agent 先遵守 [AGENTS.md](AGENTS.md)，以仓库文档作为跨会话项目记忆；每次开工必须读取文档，完工必须回写受影响文档。
 
@@ -593,7 +626,7 @@ fact / management / warnings / field_sources / decisions / ai_suggestions
 id, date, status, decision, context, rationale, supersedes, overturned_by, history, current_implication
 ```
 
-## 9. 可直接复制给下一位 Agent 的提示词
+## 10. 可直接复制给下一位 Agent 的提示词
 
 ```text
 请先阅读 AGENTS.md，再按 docs/INDEX.md 的顺序阅读 HANDOFF.md、spec.md、problem.md、memory.md、docs/decisions.jsonl 和当前任务计划。

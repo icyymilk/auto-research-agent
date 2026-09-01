@@ -96,3 +96,89 @@ def test_cli_reports_local_api_error_without_writing(tmp_path, capsys, monkeypat
     assert output["error"]["code"] == "zotero_local_api_unavailable"
     assert "Allow other applications" in output["error"]["hint"]
     assert not vault.exists()
+
+
+def test_cli_knowledge_graph_config_is_explicit_and_dry_run_only(
+    tmp_path, capsys, monkeypatch
+):
+    monkeypatch.setattr(
+        "zotero_lit.zotero_obsidian_sync.fetch_local_records",
+        lambda **kwargs: _fetch_result(),
+    )
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "source.md").write_text("# Source\n", encoding="utf-8")
+    config_dir = tmp_path / "config" / "knowledge_graphs"
+    config_dir.mkdir(parents=True)
+    config = config_dir / "graph.yaml"
+    config.write_text(
+        """
+version: 1
+graph: {id: test, title: Test, observed_at: 2026-08-31}
+source_root: ../..
+documents:
+  - {id: source, title: Source, source_path: docs/source.md}
+entities:
+  - {id: problem, type: problem, name: Problem, summary: Summary, sources: [source]}
+relations: []
+""".lstrip(),
+        encoding="utf-8",
+    )
+    vault = tmp_path / "Vault"
+
+    assert main(
+        [
+            "--vault",
+            str(vault),
+            "--knowledge-graph-config",
+            str(config),
+        ]
+    ) == 0
+    output = json.loads(capsys.readouterr().out)
+    assert output["obsidian"]["artifacts"]["knowledge_graph_entities"] == 1
+    assert any(
+        action["path"] == "40 知识图谱/10 问题/Problem.md"
+        for action in output["obsidian"]["actions"]
+    )
+    assert not vault.exists()
+
+
+def test_cli_graph_only_does_not_read_zotero(tmp_path, capsys, monkeypatch):
+    def fail(**kwargs):
+        raise AssertionError("graph-only mode must not read Zotero")
+
+    monkeypatch.setattr("zotero_lit.zotero_obsidian_sync.fetch_local_records", fail)
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "source.md").write_text("# Source\n", encoding="utf-8")
+    config_dir = tmp_path / "config" / "knowledge_graphs"
+    config_dir.mkdir(parents=True)
+    config = config_dir / "graph.yaml"
+    config.write_text(
+        """
+version: 1
+graph: {id: test, title: Test, observed_at: 2026-08-31}
+source_root: ../..
+documents:
+  - {id: source, title: Source, source_path: docs/source.md}
+entities:
+  - {id: problem, type: problem, name: Problem, summary: Summary, sources: [source]}
+relations: []
+""".lstrip(),
+        encoding="utf-8",
+    )
+    vault = tmp_path / "Vault"
+
+    assert main(
+        [
+            "--vault",
+            str(vault),
+            "--knowledge-graph-config",
+            str(config),
+            "--knowledge-graph-only",
+        ]
+    ) == 0
+    output = json.loads(capsys.readouterr().out)
+    assert output["source"]["adapter"] == "reviewed-yaml-overlay"
+    assert output["obsidian"]["counts"]["add"] == 2
+    assert not vault.exists()

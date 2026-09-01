@@ -122,6 +122,20 @@ def test_build_graph_color_groups():
     assert groups[5]["color"]["rgb"] == int("2ecc71", 16)  # importance>=3 绿
 
 
+def test_build_graph_color_groups_includes_typed_knowledge_nodes_when_enabled():
+    groups = build_graph_color_groups(include_knowledge_graph=True)
+    queries = [group["query"] for group in groups]
+
+    assert queries[:5] == [
+        'path:"40 知识图谱/00 来源"',
+        'path:"40 知识图谱/10 问题"',
+        'path:"40 知识图谱/20 方法"',
+        'path:"40 知识图谱/30 实验"',
+        'path:"40 知识图谱/40 Idea"',
+    ]
+    assert queries[5:] == [group["query"] for group in build_graph_color_groups()]
+
+
 def test_case_variant_topics_merge_into_single_moc(tmp_path: Path):
     records = [
         _record(record_id="paper-a", title="AlphaGo Zero Paper", topics=("Reinforcement Learning",)),

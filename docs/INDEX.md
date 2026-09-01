@@ -1,6 +1,6 @@
 # 文档索引
 
-日期: 2026-08-15
+日期: 2026-09-01
 
 ## 推荐阅读顺序
 
@@ -34,6 +34,26 @@
 28. [Research Cockpit MVP 验收报告](reports/2026-08-15-research-cockpit-mvp-acceptance.md) — 抽离前的恢复、审批和零真实写入证据
 29. [Agent Facade P0+P1 计划](plans/2026-08-17-agent-facade-p0-p1.md) — PaperClean 定位"文献基础设施 + 安全执行层"；agent_api 包统一 OperationEnvelope 机器接口 + identity/promotion 纵向切片（审批绑定、幂等靠重解析）
 30. [总调度系统 Adapter 交接](orchestrator-adapter-handoff.md) — 给 ResearchOrchestrator 的 `paperclean` CLI 接口交接：操作清单、Envelope 契约、promotion 审批/幂等语义、退出码、安全边界、E2E 验收证据与接入步骤（跨仓对齐）
+31. [计算高效 Agent 信用分配文献综述](reports/2026-08-31-compute-efficient-agent-credit-assignment-literature-review.md) — 22 篇方法/实证论文 + 1 篇系统综述的原文核验、方法谱系、成本比较、研究空白与小模型实验建议
+32. [计算高效 Agent 信用分配综述计划](plans/2026-08-31-compute-efficient-agent-credit-assignment-review.md) — SkillHub skill 选择、检索边界、证据标准与交付验收
+33. [Agent 信用分配文献入库与 Idea 计划](plans/2026-08-31-agent-credit-library-curation-and-ideation.md) — Zotero/Obsidian 双门禁、去重与 Idea 验收步骤
+34. [Agent 信用分配文献库整理预览](reports/2026-08-31-agent-credit-library-curation-preview.md) — 23 篇语料、21 新增/2 复用的 Zotero 精确 Diff 与 Obsidian 后续 dry-run 路由
+35. [Agent 信用分配 Idea 头脑风暴](reports/2026-08-31-agent-credit-assignment-idea-brainstorm.md) — SABCA、Credit-or-Compress 与 Provenance-Matched 三路线比较和单卡最小实验
+36. [Zep 风格 Obsidian 综述图谱设计](plans/2026-08-31-zep-inspired-obsidian-review-graph-design.md) — episode/entity/fact 映射、provenance、时间字段与轻量化边界
+37. [Zep 风格图谱实施计划](plans/2026-08-31-zep-inspired-obsidian-review-graph-implementation.md) — YAML 契约、图谱专用同步、回归与真实 dry-run
+38. [Agent 信用分配通俗讲解与导师沟通指南](guides/2026-08-31-agent-credit-assignment-plain-language-and-advisor-guide.md) — 英文术语、综述主线、SABCA 和 30 秒/3 分钟/10 分钟沟通脚本
+39. [SABCA 正式 Idea 卡](ideas/2026-08-31-sabca-stage-adaptive-budgeted-credit-assignment.md) — 阶段自适应预算信用分配的引言、技术路线、实验与可证伪条件
+40. [Zep 风格图谱真实 apply 与验收报告](reports/2026-08-31-zep-inspired-obsidian-review-graph-dry-run.md) — 首次 add 19 / conflict 0，二次 skip 19 的幂等性证据
+41. [Agent 信用分配 Zotero/Obsidian 真实验收](reports/2026-09-01-agent-credit-zotero-obsidian-acceptance.md) — Zotero 21/21 导入、图谱幂等性与 SABCA 索引验证
+42. [RACO 与冲突目标无奖励对齐文献收集计划](plans/2026-09-01-raco-literature-collection.md) — 检索边界、21 篇抽取、证据标准与入库门禁
+43. [RACO 与冲突目标下 Reward-free Alignment 系统文献地图](reports/2026-09-01-raco-conflicting-objectives-literature-map.md) — 最近邻对手、五层冲突处理谱系、阅读优先级和三个研究切口
+44. [当前科研工作流全景](guides/2026-09-01-current-research-workflow-overview.md) — 从发现、筛选、入库、深读、综述、图谱、Idea 到实验/写作的系统分工、真实能力与门禁
+45. [RACO 综述完善与科研工作流梳理计划](plans/2026-09-01-raco-review-and-research-workflow-overview.md) — 本轮综述和工作流说明的范围、步骤与安全边界
+46. [科研工作流架构评审](reports/2026-09-01-research-workflow-architecture-review.md) — 两仓职责、安全门禁、全局状态与证据链审查，含 P0–P3 问题和整改顺序
+47. [RACO 资料入库与科研工作流评审计划](plans/2026-09-01-raco-vault-zotero-write-and-workflow-review.md) — Zotero/Obsidian 精确 Diff、重复项边界、审批和验证步骤
+48. [RACO Zotero/Obsidian 真实写入验收](reports/2026-09-01-raco-zotero-obsidian-acceptance.md) — 20 篇入库、RACO 可恢复去重、26 个新增图谱节点和二次幂等复验
+49. [RACO 双重分类、PDF 附件与版本管理计划](plans/2026-09-01-raco-dual-classification-pdf-versioning.md) — 两集合并存、PDF 版本幂等键、写入回执与失败边界
+50. [RACO 双重分类与本地 PDF 附件验收](reports/2026-09-01-raco-dual-classification-pdf-acceptance.md) — 21/21 双重分类、20 份本地管理附件、PDF 版本哈希和云配额边界
 
 ## 项目定义类文档
 
@@ -111,6 +131,7 @@
 | [src/zotero_lit/zotero_sync.py](../src/zotero_lit/zotero_sync.py) | Zotero sync dry-run/write + 按 Key 更新写回 + 回滚 CLI | 已新增 |
 | [src/zotero_lit/obsidian/exporter.py](../src/zotero_lit/obsidian/exporter.py) | Obsidian Markdown、主题 MOC、关键词子核、去重与关系图谱分层导出；build_graph_color_groups() 图谱配色（canvas 已废弃） | 已新增 |
 | [src/zotero_lit/obsidian/sync.py](../src/zotero_lit/obsidian/sync.py) | manifest、同步规划、人工区合并、冲突与原子写入 | 已新增 |
+| [src/zotero_lit/obsidian/knowledge_graph.py](../src/zotero_lit/obsidian/knowledge_graph.py) | 审查后语义图谱 YAML loader、路径边界与实体/关系契约 | 已新增 |
 | [src/zotero_lit/obsidian_sync.py](../src/zotero_lit/obsidian_sync.py) | 默认 dry-run 的 Obsidian 同步 CLI | 已新增 |
 | [src/zotero_lit/zotero_local.py](../src/zotero_lit/zotero_local.py) | Pyzotero 只读本地 API adapter、附件/笔记/annotations 映射 | 已新增 |
 | [src/zotero_lit/zotero_obsidian_sync.py](../src/zotero_lit/zotero_obsidian_sync.py) | Zotero 7 Local API → Obsidian 默认 dry-run CLI | 已新增 |

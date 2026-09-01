@@ -9,6 +9,7 @@ from typing import Any
 import yaml
 
 from ..model import NormalizedRecord
+from .knowledge_graph import KnowledgeGraph, KnowledgeRelation
 
 
 PAPERS_DIR = "10 文献"
@@ -49,11 +50,27 @@ _GRAPH_COLOR_SCHEME: list[tuple[str, str]] = [
 ]
 
 
-def build_graph_color_groups() -> list[dict[str, dict | str]]:
+_KNOWLEDGE_GRAPH_COLOR_SCHEME: list[tuple[str, str]] = [
+    ('path:"40 知识图谱/00 来源"', "#7f8c8d"),
+    ('path:"40 知识图谱/10 问题"', "#c0392b"),
+    ('path:"40 知识图谱/20 方法"', "#2980b9"),
+    ('path:"40 知识图谱/30 实验"', "#27ae60"),
+    ('path:"40 知识图谱/40 Idea"', "#d35400"),
+]
+
+
+def build_graph_color_groups(
+    *, include_knowledge_graph: bool = False
+) -> list[dict[str, dict | str]]:
     """返回 Obsidian Graph View colorGroups 配置（分层 + importance 着色）。"""
+    scheme = (
+        _KNOWLEDGE_GRAPH_COLOR_SCHEME + _GRAPH_COLOR_SCHEME
+        if include_knowledge_graph
+        else _GRAPH_COLOR_SCHEME
+    )
     return [
         {"query": query, "color": {"a": 1, "rgb": int(hex_color.lstrip("#"), 16)}}
-        for query, hex_color in _GRAPH_COLOR_SCHEME
+        for query, hex_color in scheme
     ]
 
 # 主题内子核关键词词表：topic -> [(label, [title 子串])]。只用于 Vault 关系图谱
@@ -190,6 +207,7 @@ def render_obsidian_vault(
     *,
     keywords_config: dict[str, Any] | None = None,
     cluster_descriptions: dict[tuple[str, str], str] | None = None,
+    knowledge_graph: KnowledgeGraph | None = None,
 ) -> tuple[dict[Path, str], dict[str, int | str]]:
     files: dict[Path, str] = {}
 
@@ -269,6 +287,15 @@ def render_obsidian_vault(
         topic_paths,
     )
 
+    if knowledge_graph is not None:
+        graph_files, _ = render_knowledge_graph_overlay(knowledge_graph)
+        overlap = set(files).intersection(graph_files)
+        if overlap:
+            raise ValueError(
+                f"knowledge graph path collision: {sorted(path.as_posix() for path in overlap)[0]}"
+            )
+        files.update(graph_files)
+
     summary: dict[str, int | str] = {
         "root": ".",
         "notes": len(ordered_records),
@@ -277,7 +304,259 @@ def render_obsidian_vault(
         "graph_color_groups": len(build_graph_color_groups()),
         "deduplicated": len(records) - len(kept_records),
     }
+    if knowledge_graph is not None:
+        summary.update(
+            {
+                "knowledge_graph_documents": len(knowledge_graph.documents),
+                "knowledge_graph_entities": len(knowledge_graph.entities),
+                "knowledge_graph_relations": len(knowledge_graph.relations),
+                "graph_color_groups": len(
+                    build_graph_color_groups(include_knowledge_graph=True)
+                ),
+            }
+        )
     return files, summary
+
+
+_KNOWLEDGE_ENTITY_DIRS = {
+    "problem": "10 问题",
+    "method": "20 方法",
+    "experiment": "30 实验",
+    "idea": "40 Idea",
+}
+
+
+def render_knowledge_graph_overlay(
+    graph: KnowledgeGraph,
+) -> tuple[dict[Path, str], dict[str, int | str]]:
+    root = Path("40 知识图谱")
+    document_paths = {
+        document.id: root / "00 来源" / f"{_safe_filename(document.title)}.md"
+        for document in graph.documents
+    }
+    entity_paths = {
+        entity.id: root
+        / _KNOWLEDGE_ENTITY_DIRS[entity.type]
+        / f"{_safe_filename(entity.name)}.md"
+        for entity in graph.entities
+    }
+    _ensure_unique_paths(document_paths.values(), "knowledge document path collision")
+    _ensure_unique_paths(entity_paths.values(), "knowledge entity path collision")
+
+    files: dict[Path, str] = {}
+    entities_by_id = {entity.id: entity for entity in graph.entities}
+    documents_by_id = {document.id: document for document in graph.documents}
+    for document in graph.documents:
+        mentioned = [
+            entity
+            for entity in graph.entities
+            if document.id in entity.sources
+            or any(
+                document.id in relation.sources
+                and entity.id in {relation.source, relation.target}
+                for relation in graph.relations
+            )
+        ]
+        files[document_paths[document.id]] = _render_knowledge_document(
+            graph, document, mentioned, entity_paths
+        )
+
+    for entity in graph.entities:
+        outgoing = [r for r in graph.relations if r.source == entity.id]
+        incoming = [r for r in graph.relations if r.target == entity.id]
+        files[entity_paths[entity.id]] = _render_knowledge_entity(
+            graph,
+            entity,
+            outgoing,
+            incoming,
+            entities_by_id,
+            entity_paths,
+            document_paths,
+            documents_by_id,
+        )
+    return files, {
+        "root": "40 知识图谱",
+        "notes": len(files),
+        "knowledge_graph_documents": len(graph.documents),
+        "knowledge_graph_entities": len(graph.entities),
+        "knowledge_graph_relations": len(graph.relations),
+        "graph_color_groups": len(
+            build_graph_color_groups(include_knowledge_graph=True)
+        ),
+    }
+
+
+def _render_knowledge_document(
+    graph: KnowledgeGraph,
+    document: Any,
+    entities: list[Any],
+    entity_paths: dict[str, Path],
+) -> str:
+    frontmatter = {
+        "type": "knowledge-episode",
+        "graph_id": graph.id,
+        "episode_id": document.id,
+        "observed_at": graph.observed_at,
+        "source_path": document.source_path,
+        "generated_by": "zotero-lit",
+    }
+    body = _strip_source_frontmatter(document.content)
+    lines = [
+        "---",
+        yaml.safe_dump(frontmatter, allow_unicode=True, sort_keys=False).rstrip(),
+        "---",
+        "",
+        f"# {document.title}",
+        "",
+        "<!-- zotero-lit:generated:start -->",
+        "## 图谱来源",
+        "",
+        f"- 记录时间：{graph.observed_at}",
+        f"- 仓库来源：`{document.source_path}`",
+        "",
+        "## 支持的实体",
+        "",
+        *[
+            f"- {_wiki_link(entity_paths[entity.id], entity.name)}"
+            for entity in entities
+        ],
+        "",
+        "## 原始内容",
+        "",
+        body,
+        "",
+        "<!-- zotero-lit:generated:end -->",
+        "",
+        "<!-- zotero-lit:human:start -->",
+        "## 我的补充",
+        "<!-- zotero-lit:human:end -->",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def _render_knowledge_entity(
+    graph: KnowledgeGraph,
+    entity: Any,
+    outgoing: list[KnowledgeRelation],
+    incoming: list[KnowledgeRelation],
+    entities_by_id: dict[str, Any],
+    entity_paths: dict[str, Path],
+    document_paths: dict[str, Path],
+    documents_by_id: dict[str, Any],
+) -> str:
+    frontmatter = {
+        "type": "knowledge-entity",
+        "graph_id": graph.id,
+        "entity_id": entity.id,
+        "entity_type": entity.type,
+        "status": entity.status,
+        "observed_at": graph.observed_at,
+        "aliases": list(entity.aliases),
+        "generated_by": "zotero-lit",
+    }
+    lines = [
+        "---",
+        yaml.safe_dump(frontmatter, allow_unicode=True, sort_keys=False).rstrip(),
+        "---",
+        "",
+        f"# {entity.name}",
+        "",
+        "<!-- zotero-lit:generated:start -->",
+        entity.summary,
+        "",
+        "## 关系",
+        "",
+    ]
+    for relation in outgoing:
+        target = entities_by_id[relation.target]
+        lines.extend(
+            _render_relation_lines(
+                relation,
+                direction="→",
+                other_name=target.name,
+                other_path=entity_paths[target.id],
+                document_paths=document_paths,
+                documents_by_id=documents_by_id,
+            )
+        )
+    for relation in incoming:
+        source = entities_by_id[relation.source]
+        lines.extend(
+            _render_relation_lines(
+                relation,
+                direction="←",
+                other_name=source.name,
+                other_path=entity_paths[source.id],
+                document_paths=document_paths,
+                documents_by_id=documents_by_id,
+            )
+        )
+    if not outgoing and not incoming:
+        lines.append("- 暂无结构化关系。")
+    lines.extend(["", "## 来源", ""])
+    lines.extend(
+        f"- {_wiki_link(document_paths[source], documents_by_id[source].title)}"
+        for source in entity.sources
+    )
+    lines.extend(
+        [
+            "",
+            "<!-- zotero-lit:generated:end -->",
+            "",
+            "<!-- zotero-lit:human:start -->",
+            "## 我的理解",
+            "",
+            "## 待验证",
+            "<!-- zotero-lit:human:end -->",
+            "",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def _render_relation_lines(
+    relation: KnowledgeRelation,
+    *,
+    direction: str,
+    other_name: str,
+    other_path: Path,
+    document_paths: dict[str, Path],
+    documents_by_id: dict[str, Any],
+) -> list[str]:
+    source_links = ", ".join(
+        _wiki_link(document_paths[source], documents_by_id[source].title)
+        for source in relation.sources
+    )
+    evidence = " ".join(
+        f"[证据 {index}]({url})"
+        for index, url in enumerate(relation.evidence_urls, start=1)
+    )
+    time_bits = [
+        value
+        for value in [
+            f"valid_from={relation.valid_from}" if relation.valid_from else "",
+            f"invalid_at={relation.invalid_at}" if relation.invalid_at else "",
+        ]
+        if value
+    ]
+    detail = f"  - 事实：{relation.fact}；来源：{source_links}"
+    if evidence:
+        detail += f"；{evidence}"
+    if time_bits:
+        detail += f"；{'，'.join(time_bits)}"
+    return [
+        f"- **{relation.type}** {direction} {_wiki_link(other_path, other_name)}",
+        detail,
+    ]
+
+
+def _strip_source_frontmatter(content: str) -> str:
+    text = content.strip()
+    if not text.startswith("---\n"):
+        return text
+    _, separator, rest = text[4:].partition("\n---\n")
+    return rest.strip() if separator else text
 
 
 def _paper_note_paths(

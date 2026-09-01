@@ -11,7 +11,13 @@ from typing import Any
 import yaml
 
 from ..model import NormalizedRecord
-from .exporter import PAPERS_DIR, build_graph_color_groups, render_obsidian_vault
+from .exporter import (
+    PAPERS_DIR,
+    build_graph_color_groups,
+    render_knowledge_graph_overlay,
+    render_obsidian_vault,
+)
+from .knowledge_graph import KnowledgeGraph
 
 
 MANIFEST_PATH = Path(".zotero-lit") / "manifest.json"
@@ -52,6 +58,7 @@ class SyncPlan:
     actions: list[SyncAction]
     artifact_counts: dict[str, int | str]
     manifest: dict[str, Any]
+    knowledge_graph_enabled: bool = False
     applied: bool = False
 
     @property
@@ -79,13 +86,47 @@ def plan_obsidian_sync(
     *,
     keywords_config: dict[str, Any] | None = None,
     cluster_descriptions: dict[tuple[str, str], str] | None = None,
+    knowledge_graph: KnowledgeGraph | None = None,
 ) -> SyncPlan:
     vault = Path(vault_dir)
     desired_files, artifact_counts = render_obsidian_vault(
         records,
         keywords_config=keywords_config,
         cluster_descriptions=cluster_descriptions,
+        knowledge_graph=knowledge_graph,
     )
+    return _plan_generated_files(
+        vault,
+        desired_files,
+        artifact_counts,
+        knowledge_graph_enabled=knowledge_graph is not None,
+    )
+
+
+def plan_knowledge_graph_sync(
+    knowledge_graph: KnowledgeGraph,
+    vault_dir: str | Path,
+) -> SyncPlan:
+    """Plan only the reviewed graph overlay without regenerating paper notes."""
+    vault = Path(vault_dir)
+    desired_files, artifact_counts = render_knowledge_graph_overlay(knowledge_graph)
+    return _plan_generated_files(
+        vault,
+        desired_files,
+        artifact_counts,
+        knowledge_graph_enabled=True,
+        stale_prefix="40 知识图谱/",
+    )
+
+
+def _plan_generated_files(
+    vault: Path,
+    desired_files: dict[Path, str],
+    artifact_counts: dict[str, int | str],
+    *,
+    knowledge_graph_enabled: bool,
+    stale_prefix: str | None = None,
+) -> SyncPlan:
     old_manifest = _load_manifest(vault)
     old_entries = old_manifest.get("files", {})
     actions: list[SyncAction] = []
@@ -181,7 +222,10 @@ def plan_obsidian_sync(
         if action.action != "conflict" and action.managed_hash:
             next_entries[path_key] = {"managed_hash": action.managed_hash}
 
-    for path_key in sorted(set(old_entries) - desired_keys, key=str.casefold):
+    stale_keys = set(old_entries) - desired_keys
+    if stale_prefix is not None:
+        stale_keys = {path for path in stale_keys if path.startswith(stale_prefix)}
+    for path_key in sorted(stale_keys, key=str.casefold):
         if path_key in claimed_sources:
             continue
         actions.append(SyncAction(path_key, "stale", "no_longer_generated"))
@@ -190,7 +234,13 @@ def plan_obsidian_sync(
         "version": MANIFEST_VERSION,
         "files": dict(sorted(next_entries.items())),
     }
-    return SyncPlan(vault, actions, artifact_counts, manifest)
+    return SyncPlan(
+        vault,
+        actions,
+        artifact_counts,
+        manifest,
+        knowledge_graph_enabled=knowledge_graph_enabled,
+    )
 
 
 def sync_obsidian_vault(
@@ -200,14 +250,30 @@ def sync_obsidian_vault(
     apply: bool = False,
     keywords_config: dict[str, Any] | None = None,
     cluster_descriptions: dict[tuple[str, str], str] | None = None,
+    knowledge_graph: KnowledgeGraph | None = None,
 ) -> SyncPlan:
     plan = plan_obsidian_sync(
         records,
         vault_dir,
         keywords_config=keywords_config,
         cluster_descriptions=cluster_descriptions,
+        knowledge_graph=knowledge_graph,
     )
-    if not apply or plan.counts["conflict"]:
+    return _apply_sync_plan(plan) if apply else plan
+
+
+def sync_knowledge_graph_vault(
+    knowledge_graph: KnowledgeGraph,
+    vault_dir: str | Path,
+    *,
+    apply: bool = False,
+) -> SyncPlan:
+    plan = plan_knowledge_graph_sync(knowledge_graph, vault_dir)
+    return _apply_sync_plan(plan) if apply else plan
+
+
+def _apply_sync_plan(plan: SyncPlan) -> SyncPlan:
+    if plan.counts["conflict"]:
         return plan
 
     for action in plan.actions:
@@ -222,7 +288,12 @@ def sync_obsidian_vault(
             (plan.vault / action.source_path).unlink()
         elif action.action == "stale" and _is_abandoned_canvas(action.path):
             _safe_unlink(plan.vault / action.path)
-    _write_graph_color_config(plan.vault, build_graph_color_groups())
+    _write_graph_color_config(
+        plan.vault,
+        build_graph_color_groups(
+            include_knowledge_graph=plan.knowledge_graph_enabled
+        ),
+    )
     _atomic_write(
         plan.vault / MANIFEST_PATH,
         json.dumps(plan.manifest, ensure_ascii=False, indent=2) + "\n",

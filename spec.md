@@ -195,6 +195,12 @@ evidence:
 - **MVP 路径**:生成 Zotero 可导入的 CSL JSON / BibTeX / RDF 中至少一种格式,并保留附件路径。
 - **增强路径**:通过 Zotero Web API 创建 item、collection 和 attachment。
 
+PDF 附件写入必须使用版本化 bundle：以父条目身份、不可变的 arXiv `vN`
+和内容哈希作为幂等依据，先检查已有子附件，再创建/上传，写后重读父子
+关系和文件哈希。Zotero 文件同步配额不足时，允许经具体 Diff 批准后回落为
+Zotero Desktop 本机管理副本，但 receipt 必须显式区分“本机可用”和“云文件已同步”，
+不得把前者误报为后者。
+
 CSL JSON 的 `type` 使用 CSL 受控词表（`ZOTERO_TO_CSL_TYPE`：bookSection→chapter、
 conferencePaper→paper-conference 等），Zotero `item_type` 不原样透传；未映射回落
 generic `article`（D048）。
@@ -388,6 +394,20 @@ python -m zotero_lit.obsidian_sync records.normalized.json --vault <vault> --app
   `30 关键词/<topic>/<label>.md` 时抛 keyword path collision，不静默互相覆盖；
   `_safe_filename` 与 paper 文件名一致按 UTF-8 字节截断（≤200 字节，防 ENAMETOOLONG）。
 - `.obsidian/graph.json` 为 symlink 时跳过写入（D048），不穿透也不覆盖用户的链接文件。
+
+#### 8.1.1 经人工审查的语义图谱覆盖层（D049）
+
+- 图谱输入必须是显式 YAML，只允许 `problem` / `method` / `experiment` / `idea`
+  四类实体；关系必须有类型、事实文本、来源 episode 和可选证据 URL。
+- 源文档路径必须位于 `source_root` 内，不得穿越目录、跟随 symlink
+  或读取非普通文件；重复 ID、未知端点或未知来源直接失败。
+- 默认输出 `40 知识图谱/00 来源|10 问题|20 方法|30 实验|40 Idea`，
+  实体笔记保留 typed relation、provenance、`observed_at` 和独立 human 区。
+- `--knowledge-graph-only` 必须与 `--knowledge-graph-config` 同用；此模式不读
+  Zotero，不重建文献/主题/关键词笔记，不将图谱目录之外的 manifest 条目
+  标为 stale，且 apply 时保留既有 manifest 条目。
+- 任何 conflict 仍整轮零写入；真实 Vault 必须先 dry-run，对具体 Diff
+  获得确认后才能 apply 并复验幂等性。
 
 ### 8.2 阶段 3 Zotero 7 本地 API 与 ZotLit 兼容契约
 

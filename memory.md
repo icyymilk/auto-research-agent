@@ -73,6 +73,8 @@
 | D044 | active | AI 字段增强默认关 DeepSeek thinking：config/ai_enhance.yaml 新增 thinking{mode: disabled|enabled, effort}，默认 disabled+low（reasoning_effort=low + thinking.type=disabled），避免推理模型把 max_tokens 烧光在 reasoning 上返回空 JSON（v1 曾 35 调用/11 errors/仅 70/184 items）；实测 1.2s/11 completion tokens |
 | D045 | active | Obsidian 主题名同义词归一：exporter 加 TOPIC_ALIASES/_canonical_topic，AI 同义拼写归一到规范名（Large Language Models/LLMs→LLM；MCTS/Monte-Carlo Tree Search/tree search→Monte Carlo Tree Search），collect/hierarchy/paper note 统一应用；修复 LLM/Large Language Models 分裂成两簇、MCTS/tree search 互不相连；真实数据 LLM 37 篇/MCTS 17 篇，LLM↔MCTS 互连 |
 | D046 | active | PaperClean 定位“文献基础设施 + 安全执行层”：新增 agent_api Facade（console script `paperclean`），所有操作统一返回 OperationEnvelope JSON；P0 只读操作（capabilities/health/schema/library status/identity resolve + CanonicalPaper）；P1 promotion 纵向切片（identity 确定性查重 → Zotero/Vault 联合 Diff + artifact_hash 审批绑定 → apply→verify→receipt）；幂等靠重解析当前状态不引入 state store；审批绑定不替代人工确认 |
+| D049 | active | 参考 Zep/Graphiti 的 episode–entity–fact/provenance 思路，在 Obsidian 实现审查后 YAML 语义图谱覆盖层；`--knowledge-graph-only` 只管理 `40 知识图谱` 范围，不读 Zotero、不扰动文献笔记，真实写入仍经 preview→Diff 审批→apply→verify |
+| D050 | active | 论文可同时属于多个 Zotero 集合，PDF bundle 固定来源版本和哈希；云文件配额不足时可回落到本机 Zotero 管理副本，但 receipt 不得声称已完成云文件同步 |
 
 ## 4. 已稳定的项目原则
 
@@ -94,6 +96,12 @@
 - Obsidian 自动内容与人工内容必须有明确所有权边界。
 
 ## 5. 重要历史节点
+
+- 2026-09-01：长时程 Agent 信用分配语料完成真实入库与图谱验收。Zotero“强化学习”新增 21 篇，标题/集合/重复复验全通过；Obsidian 语义图谱首次 add 19、二次 skip 19；SABCA 正式卡与创意索引写入完成。证据见 `docs/reports/2026-09-01-agent-credit-zotero-obsidian-acceptance.md`。
+- 2026-09-01：用户的新研究方向切换为 RACO（冲突目标的 reward-free direct alignment）。完成 1 篇用户锚点 + 20 篇 arXiv 相关工作的文献地图；最近邻为 GAPO/P-GAPO、OrthAlign、PAMA、CTWA、SIPO 和 Reward Consistency。当前未写 Zotero/Obsidian，等待用户选定精选集合。
+- 2026-09-01：RACO 文献地图进一步完善为系统综述，补充新颖性判据、五层方法谱系、最小深读路线和研究优先级；同时形成当前科研工作流全景，明确 ResearchOrchestrator 已真实打通发现/Candidate Pool/promotion preview，PaperClean 底层写入已验收，但跨仓 apply 与深读→综述→Idea→实验的一键贯通仍未开放。
+- 2026-09-01：完成科研工作流架构评审和 RACO 真实入库。20 篇相关工作已进入 Zotero“强化学习”且唯一；RACO 保留附件证据更完整的条目，重复项备份后进入回收站；Obsidian 图谱新增 26 个节点并二次 skip 45。核心工作流 P0 仍是跨仓 WriteAuthorization 语义未统一，等待用户确认整改方案。
+- 2026-09-01：RACO 语料完成双重分类和 PDF 版本管理。21/21 同时归入“强化学习”与“多目标优化问题”；20 份新 PDF 作为本机 Zotero 管理附件导入且哈希一致，RACO 复用 v2。云文件配额 300 MB 已满，本轮只验收本机可用，不声称跨设备文件同步。
 
 | 时间 | 事件 | 当前状态 |
 |---|---|---|
@@ -136,6 +144,9 @@
 | 2026-08-15 | Research Cockpit 抽离为独立 ResearchOrchestrator；增加持续对话输入和确定性 Supervisor；独立 13 passed，PaperClean 移除 LangGraph 与编排代码 | completed-verified-decoupling |
 | 2026-08-15 | 废弃 Canvas 路线：Obsidian 关系图谱配色写 .obsidian/graph.json colorGroups（分层 + importance），apply 时删除废弃 90 地图/*.canvas 保留个人 canvas；全量 214 passed | completed-verified |
 | 2026-08-17 | Agent Facade P0+P1：agent_api 包统一 OperationEnvelope 机器接口 + identity/promotion 纵向切片（审批绑定 artifact_hash、幂等靠重解析）；新增 43 测试，全量 269 passed；P0 冒烟与 promotion preview 对隔离测试 group 6633124 通过（apply/verify 真实写入人工验收待 API key） | completed-verified |
+| 2026-08-31 | 完成长时程 LLM Agent 计算高效信用分配范围综述：SkillHub 安装并使用 systematic-literature-review，增量补充 TRCA、ABSeeker、Memory-R2、HiPER、VinePPO 与 horizon-length study，最终原文核验 22 篇方法/实证论文 + 1 篇系统综述 | completed-research |
+| 2026-08-31 | 完成 23 篇核心语料的 Zotero 去重与写入预览：GiGPO/VinePPO 已存在，21 篇待导入“强化学习”；真实 Zotero 与 Obsidian 仍等待逐 Diff 审批，尚未写入 | preview-awaiting-approval |
+| 2026-08-31 | 完成三路线 Idea 头脑风暴，优先 SABCA（阶段自适应 rubric/anchor/branching 预算路由）；初步新颖性检索未发现直接同构方法，正式 Idea 卡与实验需用户选定后落盘科研 Vault | ideation-awaiting-selection |
 
 ## 6. 当前可验证状态
 

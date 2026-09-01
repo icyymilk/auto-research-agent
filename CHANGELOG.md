@@ -6,6 +6,17 @@
 
 ### Added
 
+- 新增长时程 LLM Agent 计算高效信用分配文献综述：核验 22 篇方法/实证论文和 1 篇系统综述，比较 rollout、critic、scorer、solver、rubric、memory provenance 与 horizon reduction 成本，并给出小模型实验路线。
+- 新增 23 篇核心语料的 Zotero/Obsidian 整理预览：21 篇拟新增、2 篇复用，采用 Zotero 导入与 Obsidian 逐文件 dry-run 两道真实写入门禁。
+- 新增信用分配 Idea 头脑风暴，优先推荐阶段自适应预算信用分配（SABCA），并给出单卡 24GB 的离线 pilot 与在线 RL 验证路径。
+- 新增 Zep 风格的轻量 Obsidian 语义图谱覆盖层：用审查后 YAML 将综述、通俗指南和 SABCA 组织为来源/问题/方法/实验/Idea 节点，关系保留 provenance 与时间字段。
+- 新增 `--knowledge-graph-only` 安全同步模式，只规划图谱文件，不读 Zotero、不重建或标记其他 Vault 笔记。
+- 新增 Agent 信用分配通俗讲解与导师沟通指南，以及状态为 `validated` 的 SABCA 正式 Idea 卡。
+- 新增 RACO / 冲突目标 Reward-free Alignment 的 21 篇系统文献地图，比较数据、标量化、梯度、参数子空间和解码五层冲突处理路线，并给出 RACO 最近邻对手与三个后续切口。
+- 完善 RACO 系统综述的中心新颖性判断、方法谱系、最小深读路线与选题优先级；新增当前科研工作流全景，区分已真实验收、需人工确认和仍在规划的链路。
+- 新增科研工作流架构评审，识别写入授权语义、跨阶段 Research Object、Evidence/Idea Snapshot、外部任务状态回流和 Zotero/Vault 联合 receipt 等优先整改项；RACO 图谱扩展 dry-run 为 add 26 / skip 19 / conflict 0 / stale 0。
+- 新增版本化 Zotero collection/PDF bundle 执行器：默认 dry-run，apply 绑定 bundle id，记录 arXiv 具体版本、SHA-256/MD5、附件键和联合验证结果。
+
 - Research Cockpit MVP 已抽离到独立 `ResearchOrchestrator` 工程；PaperClean 仅保留未来 CLI/JSON adapter 职责，不再携带 LangGraph、对话 UI 或编排器测试。
 
 - Pyzotero 1.x 只读接入 Zotero 7 Local API。
@@ -47,6 +58,13 @@
 - annotations 属于 generated 区，更新和标题重命名继续经过 manifest 冲突检测；human 区原样保留。
 
 ### Validation
+
+- RACO 21 篇在 Zotero 中完成“强化学习”+“多目标优化问题”双重分类；20 份缺失 PDF 已导入为本机管理附件，20/20 SHA-256 匹配，RACO 复用已有 v2。Zotero 云文件配额已满，本轮不宣称文件已跨设备同步。
+- RACO/Agent 图谱真实 dry-run 为 45 skip、其他动作均为 0，38 条语义边仍与综述五层方法谱系一致。
+- 新增 bundle 执行器回归后全量 `310 passed, 5 warnings`；warning 均为已知 SWIG DeprecationWarning。
+- RACO 方向完成真实入库：20 篇相关工作在 Zotero“强化学习”集合中唯一存在且集合归属正确；重复 RACO 锚点保留附件证据更完整的条目，旧项备份后移入回收站。Obsidian 新增 26 个节点，二次 dry-run 为 45 skip / 0 conflict / 0 stale。
+- 图谱覆盖层全量回归 `309 passed`；真实 Vault 首次 apply 为 add 19 / conflict 0，二次 dry-run 为 skip 19 / conflict 0 / stale 0。
+- Zotero“强化学习”集合完成 21 篇真实导入：21/21 标题唯一存在、错集合 0；GiGPO/VinePPO 各保持单条。SABCA 卡与创意索引已写入科研 Vault 并通过哈希/唯一性验证。
 
 - 抽离后的独立 ResearchOrchestrator 通过 13 个契约、工作流、API 与对话审批测试；PaperClean 回归不再加载编排器依赖。
 

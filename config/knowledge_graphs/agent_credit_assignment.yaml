@@ -1,0 +1,470 @@
+version: 1
+graph:
+  id: agent-credit-assignment
+  title: 长时程 Agent 信用分配研究图谱
+  observed_at: 2026-08-31
+source_root: ../..
+
+documents:
+  - id: review
+    title: 计算高效 Agent 信用分配文献综述
+    source_path: docs/reports/2026-08-31-compute-efficient-agent-credit-assignment-literature-review.md
+  - id: plain-guide
+    title: Agent 信用分配通俗讲解与导师沟通指南
+    source_path: docs/guides/2026-08-31-agent-credit-assignment-plain-language-and-advisor-guide.md
+  - id: sabca-idea
+    title: SABCA 阶段自适应预算信用分配
+    source_path: docs/ideas/2026-08-31-sabca-stage-adaptive-budgeted-credit-assignment.md
+  - id: raco-review
+    title: RACO 冲突目标无奖励对齐系统文献综述
+    source_path: docs/reports/2026-09-01-raco-conflicting-objectives-literature-map.md
+  - id: workflow-overview
+    title: 当前科研工作流全景
+    source_path: docs/guides/2026-09-01-current-research-workflow-overview.md
+  - id: workflow-review
+    title: 科研工作流架构评审
+    source_path: docs/reports/2026-09-01-research-workflow-architecture-review.md
+
+entities:
+  - id: sparse-terminal-reward
+    type: problem
+    name: 稀疏终局奖励
+    summary: 只在任务结束时给分，导致失败轨迹中的正确动作和真正错误动作被一起处罚。
+    aliases: [sparse reward, outcome reward]
+    sources: [review, plain-guide]
+  - id: anchor-scarcity
+    type: problem
+    name: 训练早期 Anchor 稀缺
+    summary: 策略成功率较低时，基于重复或成功状态的组内比较缺少可靠锚点。
+    aliases: [anchor scarcity]
+    sources: [review, sabca-idea]
+  - id: compute-incomparability
+    type: problem
+    name: 信用成本不可比
+    summary: 不同论文分别省 rollout、critic 或环境调用，却很少统一统计生成、评分、恢复和训练成本。
+    aliases: [budget-matched evaluation]
+    sources: [review, plain-guide, sabca-idea]
+  - id: restore-fidelity
+    type: problem
+    name: 状态恢复不忠实
+    summary: 从文本历史继续执行不一定恢复相同隐藏环境状态，会破坏反事实比较的公平性。
+    aliases: [restore fidelity, state provenance]
+    sources: [review, plain-guide]
+  - id: competence-confound
+    type: problem
+    name: 能力与归因混淆
+    summary: 小模型不会使用工具、探索不足和信用估计错误可能产生相同的最终失败结果。
+    aliases: [policy competence failure]
+    sources: [review, plain-guide]
+  - id: fixed-scalarization
+    type: problem
+    name: 固定标量化失效
+    summary: 固定加权和会让容易目标主导，并可能无法覆盖非凸 Pareto front。
+    aliases: [fixed scalarization, weighted sum failure]
+    sources: [raco-review]
+  - id: objective-gradient-conflict
+    type: problem
+    name: 多目标梯度冲突
+    summary: 不同偏好目标的更新方向可能互相伤害，导致某些目标在联合训练中退化。
+    aliases: [gradient conflict, cross-objective interference]
+    sources: [raco-review]
+  - id: noisy-cyclic-preferences
+    type: problem
+    name: 噪声与循环偏好
+    summary: 标注翻转、标注者异质和不可传递偏好会破坏稳定的共同下降方向假设。
+    aliases: [preference noise, cyclic preference]
+    sources: [raco-review]
+  - id: dynamic-user-weights
+    type: problem
+    name: 动态用户权重
+    summary: 用户偏好可能随 prompt 和场景改变，不能总表示为单一静态权重向量。
+    aliases: [prompt-dependent weights]
+    sources: [raco-review]
+  - id: alignment-cost-comparability
+    type: problem
+    name: 对齐成本不可比
+    summary: 多目标方法常忽略 objective gradient、backward 次数、judge 和生成多个 Pareto 点的总成本。
+    aliases: [cost-matched alignment evaluation]
+    sources: [raco-review]
+  - id: fragmented-research-state
+    type: problem
+    name: 科研状态分散
+    summary: Candidate、Zotero、Obsidian、综述、Idea 和实验状态分布在多个系统，缺少统一跨阶段身份。
+    aliases: [fragmented research state]
+    sources: [workflow-overview, workflow-review]
+  - id: ambiguous-write-authorization
+    type: problem
+    name: 写入授权语义不统一
+    summary: 编排器的预览批准与执行层的真实写入确认尚未统一为同一授权契约。
+    aliases: [write authorization ambiguity]
+    sources: [workflow-review]
+  - id: mutable-evidence-drift
+    type: problem
+    name: 可变证据漂移
+    summary: Idea 若直接依赖持续变化的笔记和聊天，后续难以复现当时的证据边界与判断。
+    aliases: [evidence drift]
+    sources: [workflow-review]
+
+  - id: outcome-credit
+    type: method
+    name: 终局统一归因
+    summary: 把最终回报广播给整条轨迹，成本低但无法区分中间动作的真实贡献。
+    aliases: [Outcome GRPO, StarPO]
+    sources: [review, plain-guide]
+  - id: critic-prm
+    type: method
+    name: Critic 与 PRM
+    summary: 用额外价值模型或过程奖励模型估计每一步未来成功或进展。
+    aliases: [critic, process reward model, AgentPRM]
+    sources: [review, plain-guide]
+  - id: anchor-group-credit
+    type: method
+    name: Anchor 组内信用
+    summary: 复用不同轨迹到达的相同或等价状态，构造无需额外分支的局部相对优势。
+    aliases: [GiGPO, SHADOW, state equivalence]
+    sources: [review, plain-guide]
+  - id: transition-rubric
+    type: method
+    name: Transition Rubric
+    summary: 按证据获取、任务执行和无效倒退等准则评价动作导致的状态变化。
+    aliases: [TRCA, rubric reward]
+    sources: [review, plain-guide]
+  - id: hindsight-branching
+    type: method
+    name: Hindsight 与 Suffix Branching
+    summary: 看到最终结果后回审动作，或从中间状态尝试多个后续分支定位关键错误。
+    aliases: [HCAPO, ELPO, VinePPO, counterfactual]
+    sources: [review, plain-guide]
+  - id: potential-td
+    type: method
+    name: Potential 与 TD 差分
+    summary: 用动作前后离成功的潜势变化形成局部信用，而不是预测一个绝对过程分数。
+    aliases: [TRACE, SIOP, ReBel, CAST, temporal difference]
+    sources: [review, plain-guide]
+  - id: horizon-reduction
+    type: method
+    name: Horizon Reduction
+    summary: 用高层动作或子目标减少有效决策步数，从源头缩短信用传播距离。
+    aliases: [HiPER, hierarchical advantage]
+    sources: [review, plain-guide]
+  - id: data-layer-conflict-mitigation
+    type: method
+    name: 数据层冲突缓解
+    summary: 通过生成 Pareto responses 或筛选多目标一致样本，在优化前减少冲突数据。
+    aliases: [SIPO, Reward Consistency]
+    sources: [raco-review]
+  - id: dynamic-scalarization
+    type: method
+    name: 动态标量化与调权
+    summary: 根据训练状态、效用或 prompt 调整目标权重，替代固定加权和。
+    aliases: [PAMA, CTWA, dynamic reward weighting, MINT]
+    sources: [raco-review]
+  - id: conflict-averse-gradient
+    type: method
+    name: 冲突规避梯度合成
+    summary: 在目标梯度空间寻找共同改进或尊重用户权重的 Pareto 更新方向。
+    aliases: [RACO, GAPO, conflict-averse gradient descent]
+    sources: [raco-review]
+  - id: orthogonal-parameter-subspaces
+    type: method
+    name: 正交参数子空间
+    summary: 将不同偏好目标的更新隔离到正交子空间，减少参数级干扰。
+    aliases: [OrthAlign]
+    sources: [raco-review]
+  - id: decoding-time-control
+    type: method
+    name: 解码时多目标控制
+    summary: 在不更新或少更新参数的情况下，于推理阶段组合多个目标的控制信号。
+    aliases: [MCA, PRM-guided decoding]
+    sources: [raco-review]
+  - id: research-object-contract
+    type: method
+    name: Research Object 契约
+    summary: 以 canonical paper identity 为根，保存跨 Candidate、Zotero、Obsidian 和下游产物的稳定引用与版本哈希。
+    aliases: [EvidenceItem]
+    sources: [workflow-review]
+  - id: write-authorization-contract
+    type: method
+    name: WriteAuthorization 契约
+    summary: 将目标、Diff 哈希、允许动作、标签权限、操作者和过期条件绑定为唯一写入授权。
+    aliases: [write authorization]
+    sources: [workflow-review]
+  - id: idea-context-snapshot
+    type: method
+    name: Idea Context Snapshot
+    summary: 在 Idea 被生成或接受时冻结论文版本、证据片段、综述哈希和未验证声明。
+    aliases: [Evidence Set]
+    sources: [workflow-review]
+  - id: promotion-bundle-receipt
+    type: method
+    name: Promotion Bundle Receipt
+    summary: 用包含 Zotero 与 Vault 两侧验证结果的 receipt 管理部分成功和可恢复写入。
+    aliases: [saga receipt]
+    sources: [workflow-review]
+
+  - id: credit-correctness
+    type: experiment
+    name: Credit Correctness
+    summary: 直接测量归因是否找对关键步骤，而不是只观察最终任务成功率。
+    aliases: [first-failure F1, counterfactual correlation]
+    sources: [review, plain-guide, sabca-idea]
+  - id: unified-cost
+    type: experiment
+    name: 统一信用成本
+    summary: 分别记录环境调用、生成 token、评分 token、critic 训练、状态恢复和 wall-clock。
+    aliases: [policy-forward-equivalent cost]
+    sources: [review, plain-guide, sabca-idea]
+  - id: controlled-bifurcation
+    type: experiment
+    name: Controlled Bifurcation Pilot
+    summary: 在可精确恢复且能穷举替代动作的环境里得到近似真实的逐步反事实贡献。
+    aliases: [offline pilot]
+    sources: [review, sabca-idea]
+  - id: equal-cost-pareto-evaluation
+    type: experiment
+    name: 等成本 Pareto 评估
+    summary: 在相同 backward、显存、标注、judge 和 Pareto 点训练预算下比较多目标方法。
+    aliases: [cost-matched Pareto evaluation]
+    sources: [raco-review]
+  - id: three-plus-objective-clipping
+    type: experiment
+    name: 三目标以上裁剪实验
+    summary: 检验 RACO 的裁剪方向、收敛和计算成本能否从双目标扩展到更高维冲突。
+    aliases: [3+ objective clipping]
+    sources: [raco-review]
+  - id: data-consistent-pilot
+    type: experiment
+    name: Data-consistent RACO Pilot
+    summary: 先统计冲突样本比例，仅对冲突子集启用裁剪，并绘制性能—成本前沿。
+    aliases: [conflict-only clipping pilot]
+    sources: [raco-review]
+
+  - id: sabca
+    type: idea
+    name: SABCA 阶段自适应预算信用分配
+    summary: 根据训练阶段、anchor coverage 和估计器分歧，在 terminal、anchor、rubric 与 branching 之间动态分配信用预算。
+    aliases: [Stage-Adaptive Budgeted Credit Assignment]
+    status: validated
+    sources: [review, plain-guide, sabca-idea]
+  - id: data-consistent-raco
+    type: idea
+    name: Data-consistent RACO
+    summary: 对一致样本使用普通直接偏好更新，只对真实冲突样本购买昂贵的梯度裁剪。
+    aliases: [conflict-triggered RACO]
+    status: candidate
+    sources: [raco-review]
+  - id: noisy-raco
+    type: idea
+    name: Noisy-RACO
+    summary: 研究偏好翻转、标注者混合和循环偏好下冲突规避梯度的稳健性。
+    aliases: [robust RACO]
+    status: candidate
+    sources: [raco-review]
+  - id: prompt-adaptive-raco
+    type: idea
+    name: Prompt-Adaptive RACO
+    summary: 从 prompt 推断目标权重，在不训练多个 reward model 的条件下实现动态用户控制。
+    aliases: [prompt-aware RACO]
+    status: candidate
+    sources: [raco-review]
+
+relations:
+  - from: outcome-credit
+    type: 暴露局限
+    to: sparse-terminal-reward
+    fact: 终局回报广播无法区分失败轨迹中的正确动作与关键错误。
+    sources: [review]
+  - from: critic-prm
+    type: 缓解
+    to: sparse-terminal-reward
+    fact: Critic/PRM 通过逐步价值或过程分数提供更密集的训练信号。
+    sources: [review]
+    evidence_urls: [https://arxiv.org/abs/2502.10325, https://arxiv.org/abs/2511.08325]
+  - from: critic-prm
+    type: 增加
+    to: compute-incomparability
+    fact: 独立模型训练与推理成本不能只用环境 rollout 数衡量。
+    sources: [review]
+  - from: anchor-group-credit
+    type: 低成本缓解
+    to: sparse-terminal-reward
+    fact: 重复状态组内比较能从已有轨迹形成局部优势，几乎不增加真实环境分支。
+    sources: [review]
+    evidence_urls: [https://arxiv.org/abs/2505.10978, https://doi.org/10.1609/aaai.v40i28.39570]
+  - from: anchor-group-credit
+    type: 受限于
+    to: anchor-scarcity
+    fact: 成功轨迹和重复状态不足时，anchor 方法缺少可靠局部对照。
+    sources: [review]
+  - from: anchor-group-credit
+    type: 受限于
+    to: restore-fidelity
+    fact: 表面相同的 observation 不保证隐藏环境状态真正相同。
+    sources: [review]
+  - from: transition-rubric
+    type: 解决
+    to: anchor-scarcity
+    fact: Rubric 可以直接评价失败 transition，不必等待成功 anchor 出现。
+    sources: [review]
+    evidence_urls: [https://arxiv.org/abs/2608.16156]
+  - from: transition-rubric
+    type: 增加
+    to: compute-incomparability
+    fact: 无 learned evaluator 不代表无 judge 推理和 rubric 设计成本。
+    sources: [review]
+  - from: hindsight-branching
+    type: 缓解
+    to: sparse-terminal-reward
+    fact: 回看或真实分支能定位第一不可恢复错误并保护更早的正确 prefix。
+    sources: [review]
+    evidence_urls: [https://arxiv.org/abs/2602.09598, https://arxiv.org/abs/2603.08754]
+  - from: hindsight-branching
+    type: 依赖
+    to: restore-fidelity
+    fact: Suffix branching 只有在中间状态恢复可信时才构成公平反事实。
+    sources: [review]
+  - from: potential-td
+    type: 缓解
+    to: sparse-terminal-reward
+    fact: 相邻状态潜势差为动作提供局部方向信号。
+    sources: [review]
+    evidence_urls: [https://arxiv.org/abs/2607.13988, https://arxiv.org/abs/2605.04984]
+  - from: horizon-reduction
+    type: 缩短
+    to: sparse-terminal-reward
+    fact: 减少有效决策步数会缩短信号传播距离并提高训练稳定性。
+    sources: [review]
+    evidence_urls: [https://arxiv.org/abs/2605.02572, https://arxiv.org/abs/2602.16165]
+  - from: credit-correctness
+    type: 区分
+    to: competence-confound
+    fact: 直接错误定位指标帮助区分模型不会行动与信用估计错误。
+    sources: [review, sabca-idea]
+  - from: unified-cost
+    type: 解决
+    to: compute-incomparability
+    fact: 统一成本账本让不同 estimator 在相同预算下可比较。
+    sources: [review, sabca-idea]
+  - from: controlled-bifurcation
+    type: 提供真值
+    to: credit-correctness
+    fact: 穷举替代动作可构造近似 ground-truth counterfactual effect。
+    sources: [sabca-idea]
+  - from: sabca
+    type: 早期选择
+    to: transition-rubric
+    fact: Anchor coverage 低时，仅对高风险 transition 购买 rubric 信号。
+    sources: [sabca-idea]
+  - from: dynamic-scalarization
+    type: 缓解
+    to: fixed-scalarization
+    fact: 动态权重和效用条件化能覆盖固定加权和无法表达的偏好区域。
+    sources: [raco-review]
+  - from: conflict-averse-gradient
+    type: 处理
+    to: objective-gradient-conflict
+    fact: RACO 与 GAPO 在梯度空间寻找 Pareto 更新方向，而不是仅改变标量权重。
+    sources: [raco-review]
+    evidence_urls: [https://arxiv.org/abs/2602.02495, https://arxiv.org/abs/2507.01915]
+  - from: data-layer-conflict-mitigation
+    type: 前置缓解
+    to: objective-gradient-conflict
+    fact: SIPO 和 Reward Consistency 通过修数据或筛样本降低进入优化器的冲突频率。
+    sources: [raco-review]
+    evidence_urls: [https://arxiv.org/abs/2502.14354, https://arxiv.org/abs/2504.11337]
+  - from: orthogonal-parameter-subspaces
+    type: 隔离
+    to: objective-gradient-conflict
+    fact: OrthAlign 通过参数子空间正交化阻断目标间更新干扰。
+    sources: [raco-review]
+    evidence_urls: [https://arxiv.org/abs/2509.24610]
+  - from: decoding-time-control
+    type: 绕开训练冲突
+    to: objective-gradient-conflict
+    fact: 解码时控制将部分目标权衡移出联合训练过程。
+    sources: [raco-review]
+  - from: conflict-averse-gradient
+    type: 受挑战于
+    to: noisy-cyclic-preferences
+    fact: 噪声和循环偏好可能使稳定共同下降方向不存在或失真。
+    sources: [raco-review]
+  - from: prompt-adaptive-raco
+    type: 解决
+    to: dynamic-user-weights
+    fact: Prompt-Adaptive RACO 尝试从上下文推断随任务变化的目标权重。
+    sources: [raco-review]
+  - from: equal-cost-pareto-evaluation
+    type: 解决
+    to: alignment-cost-comparability
+    fact: 统一记录训练、评估和生成 Pareto 点的成本，才能判断 reward-free 是否真正更便宜。
+    sources: [raco-review]
+  - from: three-plus-objective-clipping
+    type: 验证
+    to: conflict-averse-gradient
+    fact: 高维实验检验双目标裁剪优势能否扩展到三个以上目标。
+    sources: [raco-review]
+  - from: data-consistent-raco
+    type: 组合
+    to: data-layer-conflict-mitigation
+    fact: 先识别一致与冲突样本，再决定是否启用昂贵梯度处理。
+    sources: [raco-review]
+  - from: data-consistent-raco
+    type: 使用
+    to: conflict-averse-gradient
+    fact: Data-consistent RACO 仅在冲突子集调用 RACO 裁剪。
+    sources: [raco-review]
+  - from: data-consistent-raco
+    type: 首先验证于
+    to: data-consistent-pilot
+    fact: 先用小模型统计冲突率和性能—成本前沿，再决定是否扩展在线训练。
+    sources: [raco-review]
+  - from: noisy-raco
+    type: 研究
+    to: noisy-cyclic-preferences
+    fact: Noisy-RACO 直接把偏好噪声和不可传递性作为机制变量。
+    sources: [raco-review]
+  - from: research-object-contract
+    type: 缓解
+    to: fragmented-research-state
+    fact: 稳定跨系统引用让同一论文和下游产物可以沿版本追踪。
+    sources: [workflow-review]
+  - from: write-authorization-contract
+    type: 解决
+    to: ambiguous-write-authorization
+    fact: 唯一授权对象统一预览批准与真实写入门禁的语义。
+    sources: [workflow-review]
+  - from: idea-context-snapshot
+    type: 防止
+    to: mutable-evidence-drift
+    fact: 不可变证据快照使 Idea 的来源和未验证声明能够复现。
+    sources: [workflow-review]
+  - from: promotion-bundle-receipt
+    type: 缓解
+    to: fragmented-research-state
+    fact: 联合 receipt 明确 Zotero 与 Vault 两侧的完成、失败和恢复状态。
+    sources: [workflow-review]
+  - from: sabca
+    type: 中期选择
+    to: anchor-group-credit
+    fact: 可比较状态增加后优先复用低成本 anchor credit。
+    sources: [sabca-idea]
+  - from: sabca
+    type: 分歧时选择
+    to: hindsight-branching
+    fact: Cheap estimators 意见冲突时才触发少量 suffix branching。
+    sources: [sabca-idea]
+  - from: sabca
+    type: 受约束于
+    to: unified-cost
+    fact: Gate 的选择必须满足批次级硬预算并报告成本分解。
+    sources: [sabca-idea]
+  - from: sabca
+    type: 首先验证于
+    to: controlled-bifurcation
+    fact: 先做离线 estimator-selection pilot，成立后再进入在线 RL。
+    sources: [sabca-idea]
+  - from: sabca
+    type: 评价于
+    to: credit-correctness
+    fact: SABCA 必须证明归因更准确，而不能只报告最终成功率。
+    sources: [sabca-idea]
