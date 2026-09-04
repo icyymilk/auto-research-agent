@@ -1,5 +1,11 @@
 # 项目记忆:Zotero 文献整理收纳系统
 
+## 2026-09-04：多目标优化六篇核心论文深读
+
+- Codex 本地深读 RACO、GAPO/P-GAPO、SIPO、Reward Consistency、PAMA 和 OrthAlign，未调用 DeepSeek；6/6 结构化笔记已写入 Obsidian。
+- 方法谱被细化为梯度合成、数据去冲突、advantage 代理和参数子空间四类；新增不确定性门控 RACO 和代理方向忠实度审计。
+- 真实 Vault 图谱最终复验为 56 skip，冲突和重复新增均为 0；全量回归 334 passed。
+
 ## 2026-09-01：跨仓写授权与联合回执
 
 - 独立 ResearchOrchestrator 已冻结为历史原型；日常科研由 Codex + Plugin/Skill 编排，PaperClean 继续拥有副作用前最终校验权。
@@ -111,10 +117,11 @@
 ## 5. 重要历史节点
 
 - 2026-09-01：长时程 Agent 信用分配语料完成真实入库与图谱验收。Zotero“强化学习”新增 21 篇，标题/集合/重复复验全通过；Obsidian 语义图谱首次 add 19、二次 skip 19；SABCA 正式卡与创意索引写入完成。证据见 `docs/reports/2026-09-01-agent-credit-zotero-obsidian-acceptance.md`。
-- 2026-09-01：用户的新研究方向切换为 RACO（冲突目标的 reward-free direct alignment）。完成 1 篇用户锚点 + 20 篇 arXiv 相关工作的文献地图；最近邻为 GAPO/P-GAPO、OrthAlign、PAMA、CTWA、SIPO 和 Reward Consistency。当前未写 Zotero/Obsidian，等待用户选定精选集合。
+- 2026-09-01：用户的新研究方向切换为 RACO（冲突目标的 reward-free direct alignment）。当日先完成 1 篇用户锚点 + 20 篇 arXiv 相关工作的文献地图；最近邻为 GAPO/P-GAPO、OrthAlign、PAMA、CTWA、SIPO 和 Reward Consistency。这条是入库前的历史节点，后续已完成 Zotero/Obsidian 写入。
 - 2026-09-01：RACO 文献地图进一步完善为系统综述，补充新颖性判据、五层方法谱系、最小深读路线和研究优先级；同时形成当前科研工作流全景，明确 ResearchOrchestrator 已真实打通发现/Candidate Pool/promotion preview，PaperClean 底层写入已验收，但跨仓 apply 与深读→综述→Idea→实验的一键贯通仍未开放。
 - 2026-09-01：完成科研工作流架构评审和 RACO 真实入库。20 篇相关工作已进入 Zotero“强化学习”且唯一；RACO 保留附件证据更完整的条目，重复项备份后进入回收站；Obsidian 图谱新增 26 个节点并二次 skip 45。核心工作流 P0 仍是跨仓 WriteAuthorization 语义未统一，等待用户确认整改方案。
 - 2026-09-01：RACO 语料完成双重分类和 PDF 版本管理。21/21 同时归入“强化学习”与“多目标优化问题”；20 份新 PDF 作为本机 Zotero 管理附件导入且哈希一致，RACO 复用 v2。云文件配额 300 MB 已满，本轮只验收本机可用，不声称跨设备文件同步。
+- 2026-09-04：完成 RACO 及五个最近邻的 146 页本地全文深读，6 篇 Level 2 笔记和 5 份精确图表已写真实 Vault；图谱增至 49 实体/56 关系。
 
 | 时间 | 事件 | 当前状态 |
 |---|---|---|

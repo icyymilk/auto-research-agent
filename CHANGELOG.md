@@ -6,6 +6,8 @@
 
 ### Added
 
+- 新增 RACO、GAPO/P-GAPO、SIPO、Reward Consistency、PAMA 和 OrthAlign 的 6 篇本地全文深读，按 `paper-analyze` Level 2 结构写入 Obsidian。
+- 多目标图谱新增 6 个具体方法、2 个成本/代理问题、2 个实验节点和 18 条带 provenance 的关系，将 Data-consistent RACO 细化为 uncertainty-gated RACO。
 - 新增仓库内 `paperclean-research-workbench` Codex Plugin v0.1.0：通过自动发现的 `research-workbench` Skill 在日常对话中调用现有 PaperClean CLI；v1 不包含 MCP、后台服务或独立 UI。
 - 架构决策 D053 将生产总编排从独立 ResearchOrchestrator/LangGraph 收敛为 Codex 对话 + Plugin/Skill；Zotero、Obsidian 与 CurationVersion 继续作为持久状态，旧编排器只保留为历史原型。
 - 新增机器可测试的工作流策略契约，明确安全自动动作、禁止覆盖/永久删除边界和 preview→policy→apply→verify→archive 顺序。
@@ -66,6 +68,7 @@
 
 ### Validation
 
+- 多目标六篇深读完成 6/6 source-check 与真实 Vault 逐字节复验；图谱最终 dry-run 为 56 skip、其余动作全 0；全量回归 `334 passed, 5 warnings`。
 - RACO 21 篇在 Zotero 中完成“强化学习”+“多目标优化问题”双重分类；20 份缺失 PDF 已导入为本机管理附件，20/20 SHA-256 匹配，RACO 复用已有 v2。Zotero 云文件配额已满，本轮不宣称文件已跨设备同步。
 - RACO/Agent 图谱真实 dry-run 为 45 skip、其他动作均为 0，38 条语义边仍与综述五层方法谱系一致。
 - 新增 bundle 执行器回归后全量 `310 passed, 5 warnings`；warning 均为已知 SWIG DeprecationWarning。

@@ -1,6 +1,6 @@
 # 文档索引
 
-日期: 2026-09-01
+日期: 2026-09-04
 
 ## 推荐阅读顺序
 
@@ -62,6 +62,9 @@
 56. [PaperClean Research Workbench Plugin 设计](plans/2026-09-01-research-workbench-plugin-design.md) — Codex 日常对话 + Plugin/Skill + PaperClean CLI 的收敛架构
 57. [Research Workbench Plugin v1 实施计划](plans/2026-09-01-research-workbench-plugin-v1.md) — 插件骨架、工作流策略契约、测试和文档同步步骤
 58. [Research Workbench Plugin v1 验收](reports/2026-09-01-research-workbench-plugin-v1-acceptance.md) — Plugin/Skill 校验、回归证据与未安装/未真实写入边界
+59. [多目标优化核心论文深读计划](plans/2026-09-02-multi-objective-core-paper-deep-reading.md) — RACO 与五个最近邻的本地全文证据、Obsidian 写入和图谱验收步骤
+60. [多目标优化六篇核心论文深读](reports/2026-09-04-multi-objective-core-paper-deep-reading.md) — 方法层比较、理论/实验边界、更新后的研究假设和最小实验
+61. [多目标优化六篇核心论文深读验收](reports/2026-09-04-multi-objective-core-paper-deep-reading-acceptance.md) — 6/6 本地全文、真实 Vault 写入、图谱幂等性和 334 项回归证据
 
 ## 项目定义类文档
 

@@ -18,6 +18,9 @@ documents:
   - id: raco-review
     title: RACO 冲突目标无奖励对齐系统文献综述
     source_path: docs/reports/2026-09-01-raco-conflicting-objectives-literature-map.md
+  - id: moo-deep-reading
+    title: 多目标优化核心论文深读：RACO 的六个最近邻
+    source_path: docs/reports/2026-09-04-multi-objective-core-paper-deep-reading.md
   - id: workflow-overview
     title: 当前科研工作流全景
     source_path: docs/guides/2026-09-01-current-research-workflow-overview.md
@@ -86,6 +89,18 @@ entities:
     summary: 多目标方法常忽略 objective gradient、backward 次数、judge 和生成多个 Pareto 点的总成本。
     aliases: [cost-matched alignment evaluation]
     sources: [raco-review]
+  - id: proxy-direction-fidelity
+    type: problem
+    name: 代理方向忠实度
+    summary: advantage、最后层梯度或低维 sketch 可能很便宜，但其方向不一定保留全参数多梯度的共同下降性质。
+    aliases: [proxy gradient fidelity, direction approximation gap]
+    sources: [moo-deep-reading]
+  - id: conflict-processing-overhead
+    type: problem
+    name: 冲突处理成本
+    summary: 数据生成、reward 打分、多目标 backward、梯度保存和子空间分解会把成本转移到不同环节，必须统一核算。
+    aliases: [conflict mitigation cost]
+    sources: [moo-deep-reading]
   - id: fragmented-research-state
     type: problem
     name: 科研状态分散
@@ -177,6 +192,42 @@ entities:
     summary: 在不更新或少更新参数的情况下，于推理阶段组合多个目标的控制信号。
     aliases: [MCA, PRM-guided decoding]
     sources: [raco-review]
+  - id: raco-cagrad-clip
+    type: method
+    name: RACO CAGrad-Clip
+    summary: 分别计算多目标 DPO 梯度，以用户权重裁剪 CAGrad 修正系数，避免冲突修正过度偏向低权重目标。
+    aliases: [RACO, CAGrad-Clip]
+    sources: [moo-deep-reading]
+  - id: gapo-normalized-mgda
+    type: method
+    name: GAPO 归一化 MGDA
+    summary: 按梯度范数归一化各目标更新后求最小范数共同方向；P-GAPO再用用户权重组合单位梯度。
+    aliases: [GAPO, P-GAPO]
+    sources: [moo-deep-reading]
+  - id: sipo-pareto-response
+    type: method
+    name: SIPO Pareto Response 合成
+    summary: 用多目标 policy 采样、复审、重写和筛选同时支配原响应的候选，再构造无冲突 DPO 偏好对。
+    aliases: [SIPO, Pareto-optimal response]
+    sources: [moo-deep-reading]
+  - id: reward-consistency-sampling
+    type: method
+    name: Reward Consistency Sampling
+    summary: 从候选响应中选择 chosen 在所有受保护目标上都胜过 rejected 且当前目标 reward gap 最大的偏好对。
+    aliases: [RCS, reward-consistent pair]
+    sources: [moo-deep-reading]
+  - id: pama-advantage-surrogate
+    type: method
+    name: PAMA Advantage 代理
+    summary: 用 PPO advantage 标量凸组合的闭式解替代全参数多梯度最小范数问题，将系数求解压缩到目标维度。
+    aliases: [PAMA]
+    sources: [moo-deep-reading]
+  - id: orthalign-subspace-projection
+    type: method
+    name: OrthAlign 正交子空间投影
+    summary: 将新偏好 LoRA 更新投影到旧偏好主子空间的正交补，并以谱范数约束控制旧目标漂移。
+    aliases: [OrthAlign]
+    sources: [moo-deep-reading]
   - id: research-object-contract
     type: method
     name: Research Object 契约
@@ -238,6 +289,18 @@ entities:
     summary: 先统计冲突样本比例，仅对冲突子集启用裁剪，并绘制性能—成本前沿。
     aliases: [conflict-only clipping pilot]
     sources: [raco-review]
+  - id: uncertainty-gated-raco-experiment
+    type: experiment
+    name: 不确定性感知的冲突触发实验
+    summary: 一致样本用普通加权 DPO，可靠冲突样本启用 RACO，reward gap 接近零的样本先做梯度检查。
+    aliases: [uncertainty-gated RACO]
+    sources: [moo-deep-reading]
+  - id: proxy-direction-audit
+    type: experiment
+    name: 代理方向忠实度审计
+    summary: 比较 PAMA advantage、最后层梯度、低维 sketch 与全梯度的方向夹角、共同下降率、显存和 wall-clock。
+    aliases: [gradient proxy audit]
+    sources: [moo-deep-reading]
 
   - id: sabca
     type: idea
@@ -468,3 +531,99 @@ relations:
     to: credit-correctness
     fact: SABCA 必须证明归因更准确，而不能只报告最终成功率。
     sources: [sabca-idea]
+  - from: raco-cagrad-clip
+    type: 具体实现
+    to: conflict-averse-gradient
+    fact: RACO 在多目标 DPO 梯度上运行 CAGrad，并把每个修正系数限制在对应用户权重以内。
+    sources: [moo-deep-reading]
+    evidence_urls: [https://arxiv.org/abs/2602.02495]
+  - from: gapo-normalized-mgda
+    type: 具体实现
+    to: conflict-averse-gradient
+    fact: GAPO 通过梯度范数归一化和 MGDA 寻找共同方向，P-GAPO 则以用户权重组合单位梯度。
+    sources: [moo-deep-reading]
+    evidence_urls: [https://arxiv.org/abs/2507.01915]
+  - from: sipo-pareto-response
+    type: 具体实现
+    to: data-layer-conflict-mitigation
+    fact: SIPO 生成同时支配原响应的候选，并把它转成无冲突 DPO 偏好对。
+    sources: [moo-deep-reading]
+    evidence_urls: [https://arxiv.org/abs/2502.14354]
+  - from: reward-consistency-sampling
+    type: 具体实现
+    to: data-layer-conflict-mitigation
+    fact: RCS 只构造 chosen 在全部受保护目标上都胜过 rejected 的训练 pair。
+    sources: [moo-deep-reading]
+    evidence_urls: [https://arxiv.org/abs/2504.11337]
+  - from: pama-advantage-surrogate
+    type: 低成本近似
+    to: dynamic-scalarization
+    fact: PAMA 用 advantage 标量凸组合的闭式解替代全参数梯度最小范数组合。
+    sources: [moo-deep-reading]
+    evidence_urls: [https://arxiv.org/abs/2508.07768]
+  - from: orthalign-subspace-projection
+    type: 具体实现
+    to: orthogonal-parameter-subspaces
+    fact: OrthAlign 将新 LoRA 更新投影到旧偏好主子空间的正交补，并限制谱范数。
+    sources: [moo-deep-reading]
+    evidence_urls: [https://arxiv.org/abs/2509.24610]
+  - from: raco-cagrad-clip
+    type: 增加
+    to: conflict-processing-overhead
+    fact: RACO 每步需要各目标梯度、梯度保存和目标维凸子问题，不能只按是否训练 reward model 判断成本。
+    sources: [moo-deep-reading]
+  - from: gapo-normalized-mgda
+    type: 受挑战于
+    to: proxy-direction-fidelity
+    fact: GAPO 实验使用最后一层梯度近似完整模型梯度，代理空间的共同方向未必等同于全参数方向。
+    sources: [moo-deep-reading]
+  - from: pama-advantage-surrogate
+    type: 受挑战于
+    to: proxy-direction-fidelity
+    fact: 最小化 Cauchy–Schwarz 上界中的 advantage 组合不自动等价于最小化原参数梯度范数。
+    sources: [moo-deep-reading]
+  - from: sipo-pareto-response
+    type: 转移成本到
+    to: conflict-processing-overhead
+    fact: SIPO 通过多 policy、多权重采样、复审、重写和全目标筛选换取较少的数据冲突。
+    sources: [moo-deep-reading]
+  - from: reward-consistency-sampling
+    type: 转移成本到
+    to: conflict-processing-overhead
+    fact: RCS 需要多目标 reward 标注和足够候选采样，目标增多时找到全一致 pair 更困难。
+    sources: [moo-deep-reading]
+  - from: orthalign-subspace-projection
+    type: 替代处理
+    to: objective-gradient-conflict
+    fact: OrthAlign 不求联合 Pareto 方向，而是隔离顺序偏好更新以保护先前目标。
+    sources: [moo-deep-reading]
+  - from: reward-consistency-sampling
+    type: 可组合于
+    to: raco-cagrad-clip
+    fact: 数据一致性可先减少进入优化器的冲突，只对剩余可靠冲突启用 RACO。
+    sources: [moo-deep-reading]
+  - from: uncertainty-gated-raco-experiment
+    type: 组合验证
+    to: reward-consistency-sampling
+    fact: 实验使用 reward-gap 置信区间区分一致、冲突和不确定样本，避免硬阈值放大噪声。
+    sources: [moo-deep-reading]
+  - from: uncertainty-gated-raco-experiment
+    type: 按需调用
+    to: raco-cagrad-clip
+    fact: 只有可靠冲突样本调用多梯度裁剪，以测试接近全程 RACO 的效果能否用更低成本获得。
+    sources: [moo-deep-reading]
+  - from: data-consistent-raco
+    type: 更新为
+    to: uncertainty-gated-raco-experiment
+    fact: 深读后把 Data-consistent RACO 细化为三路 gate，并要求统一核算生成、reward、backward、显存和时间。
+    sources: [moo-deep-reading]
+  - from: proxy-direction-audit
+    type: 解决
+    to: proxy-direction-fidelity
+    fact: 通过方向夹角、共同下降率和最终 Pareto 指标判断低成本代理是否保留全梯度几何。
+    sources: [moo-deep-reading]
+  - from: proxy-direction-audit
+    type: 量化
+    to: conflict-processing-overhead
+    fact: 审计同时记录峰值显存、backward 次数和 wall-clock，防止只比较系数求解复杂度。
+    sources: [moo-deep-reading]

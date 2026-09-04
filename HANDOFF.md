@@ -1,6 +1,14 @@
 # 主会话交接文档
 
-日期: 2026-09-01
+日期: 2026-09-04
+
+## 2026-09-04 多目标优化六篇核心论文深读
+
+- 用户要求不调用 DeepSeek，由 Codex 基于 Zotero 已关联的本地 PDF 深度分析 RACO、GAPO/P-GAPO、SIPO、Reward Consistency、PAMA 和 OrthAlign。6/6 source-check 成功，共 146 页，版本与全文文本哈希见 `docs/reports/2026-09-04-multi-objective-core-paper-deep-reading.md`。
+- 6 篇 Level 2 笔记已写入真实 Vault `/Users/cyx/Documents/论文阅读/20_Research/Papers/多目标优化问题/`，与审查稿逐字节一致；5 篇嵌入精确裁剪图表。PAMA 自动裁剪退化为整页，依 D031 不嵌入。
+- 图谱新增 6 个具体方法、2 个问题、2 个实验和 18 条 provenance 关系。首次 apply `add 11 / update 11 / skip 34 / conflict 0 / stale 0`；最终 dry-run `skip 56`。图谱当前为 7 documents / 49 entities / 56 relations。
+- 核心判断：RACO 的真正边界是无显式 reward model 的多目标 DPO 加用户权重裁剪 CAGrad；不能声称它首次解决多目标梯度冲突。优先 Idea 细化为 uncertainty-gated RACO，并新增 proxy-direction fidelity audit。
+- 本轮 Zotero 仅读，未更改条目、集合或附件；未向外部模型发送 PDF 或未公开思路。定向回归 25 passed，全量 `334 passed, 5 warnings`。详细验收见 `docs/reports/2026-09-04-multi-objective-core-paper-deep-reading-acceptance.md`。
 
 ## 2026-09-01 RACO / 冲突目标的 Reward-free Alignment 新方向
 
@@ -17,7 +25,7 @@
 - `docs/guides/2026-09-01-current-research-workflow-overview.md` 记录的是 D053 之前的两仓工作流，现已标记为历史基线；当前入口改为 Plugin 设计与实施计划。
 - 工作流架构评审的 P0 契约切片已完成离线实现；尚缺生产 apply gate 与真实隔离库验收。P1 仍是贯穿 Candidate/Zotero/Vault/Review/Idea/Experiment 的 Research Object、不可变 Evidence/Idea Snapshot，以及外部 Skill 任务回流事件。
 - RACO 写入已完成：Zotero“强化学习”新增 20 篇，写后 20/20 唯一存在、错集合 0。RACO 锚点保留附件证据更完整的条目；较早重复项已在备份后移入回收站，可恢复。Obsidian 图谱 apply add 26 / skip 19 / conflict 0 / stale 0；二次 dry-run skip 45。验收见 `docs/reports/2026-09-01-raco-zotero-obsidian-acceptance.md`。
-- 详细报告：`docs/reports/2026-09-01-raco-conflicting-objectives-literature-map.md`；包含 A/B/C 级阅读顺序、方法矩阵、5 个主题、21 篇注释和 APA 参考文献。当前只完成文献地图，未经用户确认不写入 Zotero/Obsidian。
+- 详细报告：`docs/reports/2026-09-01-raco-conflicting-objectives-literature-map.md`；包含 A/B/C 级阅读顺序、方法矩阵、5 个主题、21 篇注释和 APA 参考文献。后续已完成 Zotero/Obsidian 入库、双重分类、PDF 关联以及六篇核心论文全文深读。
 
 ## 2026-08-31 长时程 Agent 信用分配文献综述
 
