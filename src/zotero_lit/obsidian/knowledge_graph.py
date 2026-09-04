@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from pathlib import PurePosixPath
 import re
 from typing import Any
 
@@ -18,6 +19,7 @@ class KnowledgeDocument:
     title: str
     source_path: str
     content: str
+    vault_path: str | None = None
 
 
 @dataclass(frozen=True)
@@ -91,6 +93,7 @@ def load_knowledge_graph_config(path: str | Path) -> KnowledgeGraph:
                 title=_require_text(item.get("title"), "document.title"),
                 source_path=source_path,
                 content=resolved.read_text(encoding="utf-8"),
+                vault_path=_optional_vault_path(item.get("vault_path")),
             )
         )
 
@@ -173,6 +176,25 @@ def _require_text(value: Any, name: str) -> str:
 def _optional_text(value: Any) -> str | None:
     text = str(value or "").strip()
     return text or None
+
+
+def _optional_vault_path(value: Any) -> str | None:
+    if value in (None, ""):
+        return None
+    text = _require_text(value, "document.vault_path")
+    path = PurePosixPath(text)
+    raw_parts = text.split("/")
+    if (
+        path.is_absolute()
+        or "\\" in text
+        or re.match(r"^[A-Za-z]:", text)
+        or any(part in {"", ".", ".."} for part in raw_parts)
+        or path.suffix.casefold() != ".md"
+    ):
+        raise ValueError(
+            "document.vault_path must be a normalized relative Markdown path"
+        )
+    return path.as_posix()
 
 
 def _require_id(value: Any, name: str) -> str:

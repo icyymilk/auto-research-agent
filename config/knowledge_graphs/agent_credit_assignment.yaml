@@ -18,9 +18,11 @@ documents:
   - id: raco-review
     title: RACO 冲突目标无奖励对齐系统文献综述
     source_path: docs/reports/2026-09-01-raco-conflicting-objectives-literature-map.md
+    vault_path: 10_专题/多目标优化/10 文献综述/RACO 冲突目标无奖励对齐系统文献综述.md
   - id: moo-deep-reading
     title: 多目标优化核心论文深读：RACO 的六个最近邻
     source_path: docs/reports/2026-09-04-multi-objective-core-paper-deep-reading.md
+    vault_path: 10_专题/多目标优化/10 文献综述/多目标优化核心论文深读：RACO 的六个最近邻.md
   - id: workflow-overview
     title: 当前科研工作流全景
     source_path: docs/guides/2026-09-01-current-research-workflow-overview.md

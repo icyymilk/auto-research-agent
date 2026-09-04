@@ -4,11 +4,12 @@
 
 ## 2026-09-04 多目标优化六篇核心论文深读
 
+- 多目标优化已建立人可读专题入口 `/Users/cyx/Documents/论文阅读/10_专题/多目标优化/00 专题首页.md`。两篇综述、六篇精读、Idea 索引和实验索引已集中到该专题；`40 知识图谱` 只承担机器关系层。迁移图谱 apply 为 `move 2 / update 26 / skip 28 / conflict 0 / stale 0`，二次 dry-run 为 `skip 56`，全量回归 `341 passed, 5 warnings`。
 - 用户要求不调用 DeepSeek，由 Codex 基于 Zotero 已关联的本地 PDF 深度分析 RACO、GAPO/P-GAPO、SIPO、Reward Consistency、PAMA 和 OrthAlign。6/6 source-check 成功，共 146 页，版本与全文文本哈希见 `docs/reports/2026-09-04-multi-objective-core-paper-deep-reading.md`。
-- 6 篇 Level 2 笔记已写入真实 Vault `/Users/cyx/Documents/论文阅读/20_Research/Papers/多目标优化问题/`，与审查稿逐字节一致；5 篇嵌入精确裁剪图表。PAMA 自动裁剪退化为整页，依 D031 不嵌入。
+- 6 篇 Level 2 笔记已迁移到真实 Vault `/Users/cyx/Documents/论文阅读/10_专题/多目标优化/20 论文精读/`，迁移前后 SHA-256 一致；5 篇嵌入精确裁剪图表。PAMA 自动裁剪退化为整页，依 D031 不嵌入。
 - 图谱新增 6 个具体方法、2 个问题、2 个实验和 18 条 provenance 关系。首次 apply `add 11 / update 11 / skip 34 / conflict 0 / stale 0`；最终 dry-run `skip 56`。图谱当前为 7 documents / 49 entities / 56 relations。
 - 核心判断：RACO 的真正边界是无显式 reward model 的多目标 DPO 加用户权重裁剪 CAGrad；不能声称它首次解决多目标梯度冲突。优先 Idea 细化为 uncertainty-gated RACO，并新增 proxy-direction fidelity audit。
-- 本轮 Zotero 仅读，未更改条目、集合或附件；未向外部模型发送 PDF 或未公开思路。定向回归 25 passed，全量 `334 passed, 5 warnings`。详细验收见 `docs/reports/2026-09-04-multi-objective-core-paper-deep-reading-acceptance.md`。
+- 本轮 Zotero 仅读，未更改条目、集合或附件；未向外部模型发送 PDF 或未公开思路。深读验收见 `docs/reports/2026-09-04-multi-objective-core-paper-deep-reading-acceptance.md`，目录迁移验收见 `docs/reports/2026-09-04-multi-objective-vault-topic-layout-acceptance.md`。
 
 ## 2026-09-01 RACO / 冲突目标的 Reward-free Alignment 新方向
 

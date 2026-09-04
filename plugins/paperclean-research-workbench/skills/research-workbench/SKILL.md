@@ -29,6 +29,13 @@ Treat the current Codex conversation as the research supervisor. Do not require 
 - Prefer reusing one canonical parent item and adding collections/tags/PDF relationships over creating duplicate Zotero items.
 - Do not ask for item-by-item approval. Ask only when a material scientific choice cannot be inferred or when every safe option would cross a protected boundary.
 
+## Keep the Vault browsable
+
+- Put human-facing work for an active research topic under `10_专题/<专题>/`: `00 专题首页.md`, `10 文献综述/`, `20 论文精读/`, `30 研究想法/`, and `40 实验设计/`.
+- Treat `40 知识图谱` as the machine-maintained relationship layer, not the user's normal reading entrance. Link to graph entities from the topic indexes instead of copying every entity into the topic tree.
+- When a reviewed graph document is intended for direct reading, set its reviewed `vault_path` to the topic's `10 文献综述/` directory. Preview and verify the resulting managed move so the old graph-source copy is not regenerated.
+- Preserve stable Wikilinks, attachment embeds and Obsidian human regions during topic reorganization. Record the old/new paths and hashes in the curation or acceptance evidence.
+
 ## Mutation boundary
 
 Automatically allowed after preview and policy validation:

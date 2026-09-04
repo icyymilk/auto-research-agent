@@ -89,6 +89,70 @@ def test_load_and_render_typed_graph_with_provenance(tmp_path: Path):
     assert "Plain-language guide." in files[guide]
 
 
+def test_document_can_render_to_a_safe_custom_vault_path(tmp_path: Path):
+    path = _valid_config(tmp_path)
+    path.write_text(
+        path.read_text(encoding="utf-8").replace(
+            "    source_path: docs/review.md\n",
+            "    source_path: docs/review.md\n"
+            "    vault_path: 10_专题/多目标优化/10 文献综述/Credit Assignment Review.md\n",
+            1,
+        ),
+        encoding="utf-8",
+    )
+
+    graph = load_knowledge_graph_config(path)
+    files, _ = render_obsidian_vault([], knowledge_graph=graph)
+
+    assert Path(
+        "10_专题/多目标优化/10 文献综述/Credit Assignment Review.md"
+    ) in files
+    assert Path("40 知识图谱/00 来源/Credit Assignment Review.md") not in files
+
+
+@pytest.mark.parametrize(
+    "vault_path",
+    [
+        "/tmp/review.md",
+        "../review.md",
+        "10_专题/多目标优化/review.txt",
+        "10_专题/./review.md",
+    ],
+)
+def test_document_rejects_unsafe_custom_vault_path(
+    tmp_path: Path, vault_path: str
+):
+    path = _valid_config(tmp_path)
+    path.write_text(
+        path.read_text(encoding="utf-8").replace(
+            "    source_path: docs/review.md\n",
+            f"    source_path: docs/review.md\n    vault_path: {vault_path}\n",
+            1,
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="document.vault_path"):
+        load_knowledge_graph_config(path)
+
+
+def test_custom_document_path_cannot_overwrite_an_entity_path(tmp_path: Path):
+    path = _valid_config(tmp_path)
+    path.write_text(
+        path.read_text(encoding="utf-8").replace(
+            "    source_path: docs/review.md\n",
+            "    source_path: docs/review.md\n"
+            "    vault_path: 40 知识图谱/10 问题/Sparse Terminal Reward.md\n",
+            1,
+        ),
+        encoding="utf-8",
+    )
+    graph = load_knowledge_graph_config(path)
+
+    with pytest.raises(ValueError, match="knowledge graph path collision"):
+        render_obsidian_vault([], knowledge_graph=graph)
+
+
 @pytest.mark.parametrize(
     "mutation, message",
     [
@@ -170,6 +234,59 @@ def test_graph_only_sync_preserves_existing_literature_and_manifest(tmp_path: Pa
 
     unchanged = sync_knowledge_graph_vault(graph, vault)
     assert unchanged.counts == {
+        "add": 0,
+        "move": 0,
+        "update": 0,
+        "skip": 4,
+        "conflict": 0,
+        "stale": 0,
+    }
+
+
+def test_graph_document_path_change_is_a_safe_move_and_preserves_human_text(
+    tmp_path: Path,
+):
+    vault = tmp_path / "Vault"
+    path = _valid_config(tmp_path)
+    graph = load_knowledge_graph_config(path)
+    sync_knowledge_graph_vault(graph, vault, apply=True)
+    old_path = vault / "40 知识图谱/00 来源/Credit Assignment Review.md"
+    old_path.write_text(
+        old_path.read_text(encoding="utf-8").replace(
+            "## 我的补充\n", "## 我的补充\n保留这段人工笔记。\n"
+        ),
+        encoding="utf-8",
+    )
+    path.write_text(
+        path.read_text(encoding="utf-8").replace(
+            "    source_path: docs/review.md\n",
+            "    source_path: docs/review.md\n"
+            "    vault_path: 10_专题/多目标优化/10 文献综述/Credit Assignment Review.md\n",
+            1,
+        ),
+        encoding="utf-8",
+    )
+    moved_graph = load_knowledge_graph_config(path)
+
+    preview = sync_knowledge_graph_vault(moved_graph, vault)
+
+    assert preview.counts == {
+        "add": 0,
+        "move": 1,
+        "update": 2,
+        "skip": 1,
+        "conflict": 0,
+        "stale": 0,
+    }
+    move = next(action for action in preview.actions if action.action == "move")
+    assert move.source_path == "40 知识图谱/00 来源/Credit Assignment Review.md"
+
+    applied = sync_knowledge_graph_vault(moved_graph, vault, apply=True)
+    new_path = vault / "10_专题/多目标优化/10 文献综述/Credit Assignment Review.md"
+    assert applied.counts["move"] == 1
+    assert not old_path.exists()
+    assert "保留这段人工笔记。" in new_path.read_text(encoding="utf-8")
+    assert sync_knowledge_graph_vault(moved_graph, vault).counts == {
         "add": 0,
         "move": 0,
         "update": 0,

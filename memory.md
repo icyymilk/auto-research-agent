@@ -2,6 +2,7 @@
 
 ## 2026-09-04：多目标优化六篇核心论文深读
 
+- 为解决综述和精读难找的问题，建立 `10_专题/多目标优化/`人可读入口，集中综述、六篇精读、Idea 和实验索引；图谱节点保持为单独机器层。决策见 D054。
 - Codex 本地深读 RACO、GAPO/P-GAPO、SIPO、Reward Consistency、PAMA 和 OrthAlign，未调用 DeepSeek；6/6 结构化笔记已写入 Obsidian。
 - 方法谱被细化为梯度合成、数据去冲突、advantage 代理和参数子空间四类；新增不确定性门控 RACO 和代理方向忠实度审计。
 - 真实 Vault 图谱最终复验为 56 skip，冲突和重复新增均为 0；全量回归 334 passed。
@@ -87,6 +88,7 @@
 | D040 | superseded | Research Cockpit vertical slice 曾集成在 PaperClean 内，已被 D041 的独立工程边界替代 |
 | D041 | superseded by D053 | ResearchOrchestrator 的仓库隔离仍是历史事实，但它不再是生产工作流依赖 |
 | D053 | active | 用户与 Codex 日常对话承担总编排；科研方法以 Skill 沉淀并由 Plugin 打包，PaperClean 是唯一 Zotero/Obsidian 确定性执行层；不新增独立总状态机 |
+| D054 | active | Vault 的人可读科研内容按 `10_专题/<专题>` 组织，图谱保持机器关系层；受管综述可用安全 `vault_path` 落到专题目录 |
 | D042 | active | 废弃 JSON Canvas 路线：不再生成 90 地图/*.canvas；Obsidian 关系图谱配色写 .obsidian/graph.json colorGroups（分层 + importance：home 黄/topic 紫/keyword 青/paper importance≥5 红 ≥4 橙 ≥3 绿，query 顺序即匹配优先级）；apply 时删除 manifest 追踪过的废弃 canvas（未追踪个人 canvas 保留）；graph.json 是 Obsidian 应用配置，不做 manifest 追踪 |
 | D043 | active | Obsidian 关系图谱重构：AI 新增 parent_topic 聚合主主题（写 management.parent_topics）+ 细分 topics 两层；修复 AI topics 键名兼容 bug（topic/name/label，原 74% 标签被丢弃致 172/184 文献无主题）；AI_ENHANCE_VERSION 2 强制重跑；20 主题 生成主/细 MOC 层次（子主题/所属主主题区块）；首页完全退出图谱（无 wikilink）；主题间链接多信号评分（共享细分/共享文献/标题词，排除父子对） |
 | D044 | active | AI 字段增强默认关 DeepSeek thinking：config/ai_enhance.yaml 新增 thinking{mode: disabled|enabled, effort}，默认 disabled+low（reasoning_effort=low + thinking.type=disabled），避免推理模型把 max_tokens 烧光在 reasoning 上返回空 JSON（v1 曾 35 调用/11 errors/仅 70/184 items）；实测 1.2s/11 completion tokens |

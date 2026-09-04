@@ -331,7 +331,11 @@ def render_knowledge_graph_overlay(
 ) -> tuple[dict[Path, str], dict[str, int | str]]:
     root = Path("40 知识图谱")
     document_paths = {
-        document.id: root / "00 来源" / f"{_safe_filename(document.title)}.md"
+        document.id: (
+            Path(document.vault_path)
+            if document.vault_path is not None
+            else root / "00 来源" / f"{_safe_filename(document.title)}.md"
+        )
         for document in graph.documents
     }
     entity_paths = {
@@ -340,8 +344,10 @@ def render_knowledge_graph_overlay(
         / f"{_safe_filename(entity.name)}.md"
         for entity in graph.entities
     }
-    _ensure_unique_paths(document_paths.values(), "knowledge document path collision")
-    _ensure_unique_paths(entity_paths.values(), "knowledge entity path collision")
+    _ensure_unique_paths(
+        [*document_paths.values(), *entity_paths.values()],
+        "knowledge graph path collision",
+    )
 
     files: dict[Path, str] = {}
     entities_by_id = {entity.id: entity for entity in graph.entities}

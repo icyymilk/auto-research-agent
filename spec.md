@@ -403,11 +403,27 @@ python -m zotero_lit.obsidian_sync records.normalized.json --vault <vault> --app
   或读取非普通文件；重复 ID、未知端点或未知来源直接失败。
 - 默认输出 `40 知识图谱/00 来源|10 问题|20 方法|30 实验|40 Idea`，
   实体笔记保留 typed relation、provenance、`observed_at` 和独立 human 区。
+- 源 document 可显式配置安全的相对 Markdown `vault_path`，将人需要
+  直接阅读的综述输出到 `10_专题/<专题>/10 文献综述/`；绝对路径、
+  `..`、`.` 片段、Windows 路径和非 `.md` 后缀必须拒绝。
+- 受管 document 改变 `vault_path` 时使用 frontmatter `episode_id` 识别同一文档，
+  preview 应输出 `move` 而非 `add + stale`；apply 保留 human 区、校验 managed hash
+  并在成功写入新路径后移除旧文件。
 - `--knowledge-graph-only` 必须与 `--knowledge-graph-config` 同用；此模式不读
   Zotero，不重建文献/主题/关键词笔记，不将图谱目录之外的 manifest 条目
   标为 stale，且 apply 时保留既有 manifest 条目。
 - 任何 conflict 仍整轮零写入；真实 Vault 必须先 dry-run，对具体 Diff
   获得确认后才能 apply 并复验幂等性。
+
+#### 8.1.2 人可读专题目录（D054）
+
+- 活跃科研专题的日常入口统一为 `10_专题/<专题>/00 专题首页.md`。
+- 专题内部固定分为 `10 文献综述`、`20 论文精读`、`30 研究想法`和
+  `40 实验设计`；首页给出推荐阅读顺序。
+- `40 知识图谱` 保持为机器维护的关系层，实体节点不复制到专题目录；
+  专题索引通过 Wikilink 连接所需问题、方法、Idea 和实验节点。
+- 当前仅整理新建的多目标优化专题；Vault 中旧的嵌套 `论文阅读/`目录未经
+  单独迁移设计不批量搬动。
 
 ### 8.2 阶段 3 Zotero 7 本地 API 与 ZotLit 兼容契约
 

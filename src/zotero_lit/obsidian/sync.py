@@ -144,11 +144,7 @@ def _plan_generated_files(
         path_key = relative_path.as_posix()
         target = vault / relative_path
         old_entry = old_entries.get(path_key)
-        desired_identity = (
-            _frontmatter_identity(desired)
-            if _is_paper_path(path_key)
-            else None
-        )
+        desired_identity = _frontmatter_identity(desired)
 
         if target.is_symlink():
             actions.append(SyncAction(path_key, "conflict", "target_is_not_a_regular_file"))
@@ -401,7 +397,7 @@ def _plan_tracked_move(
     return SyncAction(
         path,
         "move",
-        "paper_title_path_changed",
+        "managed_identity_path_changed",
         merged,
         managed_hash,
         source_path,
@@ -415,7 +411,7 @@ def _find_move_sources(
 ) -> dict[str, list[str]]:
     sources: dict[str, list[str]] = {}
     for path_key in old_entries:
-        if path_key in desired_keys or not _is_paper_path(path_key):
+        if path_key in desired_keys:
             continue
         source = vault / path_key
         if source.is_symlink() or not source.is_file():
@@ -447,6 +443,8 @@ def _frontmatter_identity(content: str) -> str | None:
         return f"zotero:{zotero_key}"
     if frontmatter.get("id") not in (None, ""):
         return f"id:{frontmatter['id']}"
+    if frontmatter.get("episode_id") not in (None, ""):
+        return f"episode:{frontmatter['episode_id']}"
     return None
 
 

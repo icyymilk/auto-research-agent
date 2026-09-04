@@ -65,6 +65,8 @@
 59. [多目标优化核心论文深读计划](plans/2026-09-02-multi-objective-core-paper-deep-reading.md) — RACO 与五个最近邻的本地全文证据、Obsidian 写入和图谱验收步骤
 60. [多目标优化六篇核心论文深读](reports/2026-09-04-multi-objective-core-paper-deep-reading.md) — 方法层比较、理论/实验边界、更新后的研究假设和最小实验
 61. [多目标优化六篇核心论文深读验收](reports/2026-09-04-multi-objective-core-paper-deep-reading-acceptance.md) — 6/6 本地全文、真实 Vault 写入、图谱幂等性和 334 项回归证据
+62. [多目标优化 Vault 专题目录实施计划](plans/2026-09-04-multi-objective-vault-topic-layout.md) — 人可读专题层、机器图谱层、受管迁移和回退步骤
+63. [多目标优化 Vault 专题目录迁移验收](reports/2026-09-04-multi-objective-vault-topic-layout-acceptance.md) — 2 篇综述、6 篇精读、3 个导航文档的真实迁移、哈希和幂等证据
 
 ## 项目定义类文档
 
@@ -80,6 +82,14 @@
 | [项目进度展示.html](项目进度展示.html) | 面向展示的项目目标、系统流程、分阶段进展、关键证据、运行方式与路线图（浏览器直接打开） | 已新增 |
 | [CHANGELOG.md](../CHANGELOG.md) | 稳定版本和未发布变更记录 | 已新增 |
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | main、feat/*、验证和发布规范 | 已新增 |
+
+## Vault 专题模板
+
+| 路径 | 作用 | 状态 |
+|---|---|---|
+| [docs/vault-topics/multi-objective/00-topic-home.md](vault-topics/multi-objective/00-topic-home.md) | 多目标优化专题首页的版本化源文档 | 已写入真实 Vault |
+| [docs/vault-topics/multi-objective/30-ideas-index.md](vault-topics/multi-objective/30-ideas-index.md) | 多目标优化 Idea 索引 | 已写入真实 Vault |
+| [docs/vault-topics/multi-objective/40-experiments-index.md](vault-topics/multi-objective/40-experiments-index.md) | 多目标优化实验索引 | 已写入真实 Vault |
 
 ## 技术路线与实施文档
 

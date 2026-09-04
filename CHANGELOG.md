@@ -6,6 +6,8 @@
 
 ### Added
 
+- 新增人可读的 `10_专题/多目标优化/` Vault 架构，用专题首页串联综述、六篇精读、Idea 和实验设计。
+- 图谱 source document 新增经安全校验的可选 `vault_path`，并通过 `episode_id` 将受管路径变化识别为保留 human 区的 move。
 - 新增 RACO、GAPO/P-GAPO、SIPO、Reward Consistency、PAMA 和 OrthAlign 的 6 篇本地全文深读，按 `paper-analyze` Level 2 结构写入 Obsidian。
 - 多目标图谱新增 6 个具体方法、2 个成本/代理问题、2 个实验节点和 18 条带 provenance 的关系，将 Data-consistent RACO 细化为 uncertainty-gated RACO。
 - 新增仓库内 `paperclean-research-workbench` Codex Plugin v0.1.0：通过自动发现的 `research-workbench` Skill 在日常对话中调用现有 PaperClean CLI；v1 不包含 MCP、后台服务或独立 UI。
@@ -68,6 +70,7 @@
 
 ### Validation
 
+- 多目标专题真实迁移为 `move 2 / update 26 / skip 28 / conflict 0 / stale 0`；6 篇精读哈希保真、专题断链 0，图谱二次 dry-run `skip 56`；全量回归 `341 passed, 5 warnings`。
 - 多目标六篇深读完成 6/6 source-check 与真实 Vault 逐字节复验；图谱最终 dry-run 为 56 skip、其余动作全 0；全量回归 `334 passed, 5 warnings`。
 - RACO 21 篇在 Zotero 中完成“强化学习”+“多目标优化问题”双重分类；20 份缺失 PDF 已导入为本机管理附件，20/20 SHA-256 匹配，RACO 复用已有 v2。Zotero 云文件配额已满，本轮不宣称文件已跨设备同步。
 - RACO/Agent 图谱真实 dry-run 为 45 skip、其他动作均为 0，38 条语义边仍与综述五层方法谱系一致。
