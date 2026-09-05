@@ -6,6 +6,8 @@
 
 ### Added
 
+- 新增 AC-RACO 研究 Idea 和独立数学推导：用锚点 Gram、光滑性与前置固定步长证书按需回退完整 RACO，并给出逐目标下降、RACO 型驻点界、objective-backward 成本和七类反例。
+- 新增 PSMGD/事件触发最近邻检索、外部数学优化 Skill 安全审查和独立子 Agent 两轮评审回执；新颖性保守下调为 5/10。
 - 新增人可读的 `10_专题/多目标优化/` Vault 架构，用专题首页串联综述、六篇精读、Idea 和实验设计。
 - 图谱 source document 新增经安全校验的可选 `vault_path`，并通过 `episode_id` 将受管路径变化识别为保留 human 区的 move。
 - 新增 RACO、GAPO/P-GAPO、SIPO、Reward Consistency、PAMA 和 OrthAlign 的 6 篇本地全文深读，按 `paper-analyze` Level 2 结构写入 Obsidian。
@@ -70,6 +72,8 @@
 
 ### Validation
 
+- AC-RACO 修订后通过 30,000 组随机几何、693,524 个不等式/范数/下降检查；RACO 混合方向系数通过 1,000,000 组随机扫描。独立评审从 Major Revision 降为 Minor，文字边界修补后确定性 SGD 版本 Pass。
+- AC-RACO 图谱真实 apply 后最终 dry-run 为 `skip 62`、其他动作全 0；专题导航哈希一致；全量回归 `341 passed, 5 warnings`。
 - 多目标专题真实迁移为 `move 2 / update 26 / skip 28 / conflict 0 / stale 0`；6 篇精读哈希保真、专题断链 0，图谱二次 dry-run `skip 56`；全量回归 `341 passed, 5 warnings`。
 - 多目标六篇深读完成 6/6 source-check 与真实 Vault 逐字节复验；图谱最终 dry-run 为 56 skip、其余动作全 0；全量回归 `334 passed, 5 warnings`。
 - RACO 21 篇在 Zotero 中完成“强化学习”+“多目标优化问题”双重分类；20 份缺失 PDF 已导入为本机管理附件，20/20 SHA-256 匹配，RACO 复用已有 v2。Zotero 云文件配额已满，本轮不宣称文件已跨设备同步。

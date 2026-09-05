@@ -1,6 +1,17 @@
 # 主会话交接文档
 
-日期: 2026-09-04
+日期: 2026-09-05
+
+## 2026-09-05 AC-RACO Idea 与数学推导
+
+- 从 RACO、PSMGD、FAMO、GAPO/P-GAPO 等工作提炼出 `AC-RACO`：用锚点 Gram、有效梯度光滑上界与累计真实参数位移，在当前 backward 前认证固定用户加权梯度；证书失败才执行完整 RACO。
+- 完整推导位于 `docs/derivations/2026-09-05-ac-raco-mathematical-derivation.md`，包含稳健 Gram 下界、聚合共同下降、固定步长逐目标下降、RACO 型 $O(1/T)$ 加权驻点界、`T+(m-1)K` objective-backward 成本和七类反例。
+- 独立子 Agent 首轮给出 Major Revision，指出晚拒绝使成本与固定步长收敛不一致；新增 anchor-only 范数上界 $U_w(D)$ 后复审降为 Minor，完成边界修订后确定性版本 Pass。报告见 `docs/reports/2026-09-05-ac-raco-independent-review.md`。
+- 新颖性从 7/10 下调到 5/10、medium-high overlap：PSMGD 已覆盖周期复用与 BP complexity；潜在贡献只限于状态证书、固定用户权重、不复用旧方向和 RACO 回退的组合。
+- 真实 Obsidian 已新增 AC-RACO Idea、推导、PSMGD、锚点证书、证书审计和 AC-RACO 图谱节点；图谱为 9 documents / 53 entities / 64 relations。最终幂等 dry-run 为 `skip 62`，其余动作全 0；专题首页与 Idea 索引和仓库源文件哈希一致。
+- 数值检查：修订后 30,000 组随机几何、693,524 个不等式/上界检查无违例；RACO 方向系数另做 1,000,000 组随机扫描无负 gap。
+- 尚未完成：随机小批量全局收敛、DPO 可计算浓缩半径、AdamW 理论、有效深网光滑常数估计、真实 wall-clock 加速和投稿级新颖性确认。下一步只应先做二维二次函数与 0.5B pilot。
+- 自动化全量回归：`341 passed, 5 warnings`，warning 均为既有 SWIG `DeprecationWarning`。
 
 ## 2026-09-04 多目标优化六篇核心论文深读
 

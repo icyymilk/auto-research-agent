@@ -23,6 +23,14 @@ documents:
     title: 多目标优化核心论文深读：RACO 的六个最近邻
     source_path: docs/reports/2026-09-04-multi-objective-core-paper-deep-reading.md
     vault_path: 10_专题/多目标优化/10 文献综述/多目标优化核心论文深读：RACO 的六个最近邻.md
+  - id: ac-raco-idea
+    title: AC-RACO：锚点证书触发的低成本多目标无奖励对齐
+    source_path: docs/ideas/2026-09-05-anchor-certified-raco.md
+    vault_path: 10_专题/多目标优化/30 研究想法/AC-RACO：锚点证书触发的低成本多目标无奖励对齐.md
+  - id: ac-raco-derivation
+    title: AC-RACO 数学推导记录
+    source_path: docs/derivations/2026-09-05-ac-raco-mathematical-derivation.md
+    vault_path: 10_专题/多目标优化/30 研究想法/AC-RACO 数学推导记录.md
   - id: workflow-overview
     title: 当前科研工作流全景
     source_path: docs/guides/2026-09-01-current-research-workflow-overview.md
@@ -224,6 +232,18 @@ entities:
     summary: 用 PPO advantage 标量凸组合的闭式解替代全参数多梯度最小范数问题，将系数求解压缩到目标维度。
     aliases: [PAMA]
     sources: [moo-deep-reading]
+  - id: psmgd-periodic-reuse
+    type: method
+    name: PSMGD 周期多梯度复用
+    summary: 固定每 R 步重新计算 MGDA 动态权重，其余步复用旧权重，以降低多目标反向传播复杂度。
+    aliases: [PSMGD, periodic stochastic multi-gradient descent]
+    sources: [ac-raco-derivation]
+  - id: anchor-gradient-certificate
+    type: method
+    name: 锚点梯度安全证书
+    summary: 用刷新点的目标梯度 Gram 矩阵、梯度光滑上界与累计路径长度，下界当前各目标相对加权方向的下降裕量。
+    aliases: [anchor certificate, robust Gram certificate]
+    sources: [ac-raco-idea, ac-raco-derivation]
   - id: orthalign-subspace-projection
     type: method
     name: OrthAlign 正交子空间投影
@@ -303,6 +323,12 @@ entities:
     summary: 比较 PAMA advantage、最后层梯度、低维 sketch 与全梯度的方向夹角、共同下降率、显存和 wall-clock。
     aliases: [gradient proxy audit]
     sources: [moo-deep-reading]
+  - id: ac-raco-certificate-audit
+    type: experiment
+    name: AC-RACO 证书覆盖率审计
+    summary: 在相同训练预算下测量安全证书覆盖率、错误放行率、完整刷新率、objective-backward 和 Pareto hypervolume。
+    aliases: [certificate coverage audit]
+    sources: [ac-raco-idea, ac-raco-derivation]
 
   - id: sabca
     type: idea
@@ -332,6 +358,13 @@ entities:
     aliases: [prompt-aware RACO]
     status: candidate
     sources: [raco-review]
+  - id: ac-raco
+    type: idea
+    name: AC-RACO
+    summary: 证书通过时使用当前加权 DPO 梯度，证书失败时回退完整 CAGrad-Clip，在保留 RACO 加权驻点界的同时减少多目标 backward。
+    aliases: [Anchor-Certified RACO, certificate-gated RACO]
+    status: major-revision-resolved-pilot-pending
+    sources: [ac-raco-idea, ac-raco-derivation]
 
 relations:
   - from: outcome-credit
@@ -624,6 +657,48 @@ relations:
     to: proxy-direction-fidelity
     fact: 通过方向夹角、共同下降率和最终 Pareto 指标判断低成本代理是否保留全梯度几何。
     sources: [moo-deep-reading]
+  - from: psmgd-periodic-reuse
+    type: 降低
+    to: conflict-processing-overhead
+    fact: PSMGD 通过固定周期复用动态权重减少多目标梯度和子问题计算，是 AC-RACO 必须正面对比的最近邻。
+    sources: [ac-raco-derivation]
+    evidence_urls: [https://arxiv.org/abs/2412.10961]
+  - from: anchor-gradient-certificate
+    type: 认证
+    to: objective-gradient-conflict
+    fact: 稳健 Gram 下界证明当前用户加权梯度仍是所有目标的共同下降方向时，才允许跳过完整冲突修正。
+    sources: [ac-raco-derivation]
+  - from: ac-raco
+    type: 使用
+    to: anchor-gradient-certificate
+    fact: AC-RACO 的刷新不是固定周期，而由状态相关的下降裕量证书触发。
+    sources: [ac-raco-idea, ac-raco-derivation]
+  - from: ac-raco
+    type: 安全回退到
+    to: raco-cagrad-clip
+    fact: 证书失效时重新计算全部目标梯度并执行原 RACO，因此最坏计算路径退化为 RACO。
+    sources: [ac-raco-idea, ac-raco-derivation]
+    evidence_urls: [https://arxiv.org/abs/2602.02495]
+  - from: ac-raco
+    type: 区别于
+    to: psmgd-periodic-reuse
+    fact: AC-RACO 不复用旧动态权重，而是用当前固定用户权重梯度，并通过数学证书自适应决定刷新。
+    sources: [ac-raco-derivation]
+  - from: ac-raco
+    type: 降低
+    to: conflict-processing-overhead
+    fact: T 步刷新 K 次时 objective-backward 为 T+(m-1)K，刷新稀少时接近每步一次。
+    sources: [ac-raco-derivation]
+  - from: ac-raco
+    type: 首先验证于
+    to: ac-raco-certificate-audit
+    fact: 先用小模型检验证书覆盖率、错误放行率和等成本 Pareto 表现，再决定是否扩展大模型。
+    sources: [ac-raco-idea, ac-raco-derivation]
+  - from: ac-raco-certificate-audit
+    type: 扩展
+    to: proxy-direction-audit
+    fact: 除代理方向忠实度外，进一步量化证书是否过于保守以及真实 backward 与 wall-clock 节省。
+    sources: [ac-raco-derivation]
   - from: proxy-direction-audit
     type: 量化
     to: conflict-processing-overhead

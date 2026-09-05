@@ -67,6 +67,11 @@
 61. [多目标优化六篇核心论文深读验收](reports/2026-09-04-multi-objective-core-paper-deep-reading-acceptance.md) — 6/6 本地全文、真实 Vault 写入、图谱幂等性和 334 项回归证据
 62. [多目标优化 Vault 专题目录实施计划](plans/2026-09-04-multi-objective-vault-topic-layout.md) — 人可读专题层、机器图谱层、受管迁移和回退步骤
 63. [多目标优化 Vault 专题目录迁移验收](reports/2026-09-04-multi-objective-vault-topic-layout-acceptance.md) — 2 篇综述、6 篇精读、3 个导航文档的真实迁移、哈希和幂等证据
+64. [AC-RACO 可证明研究 Idea 与数学推导计划](plans/2026-09-05-raco-certified-idea-derivation.md) — 候选路线、证明边界、独立评审和完成标准
+65. [AC-RACO 正式 Idea 卡](ideas/2026-09-05-anchor-certified-raco.md) — 锚点证书触发的低成本多目标无奖励对齐、最近邻和可证伪实验
+66. [AC-RACO 数学推导记录](derivations/2026-09-05-ac-raco-mathematical-derivation.md) — 稳健 Gram、逐目标下降、RACO 型收敛、成本、随机误差接口与反例
+67. [数学优化 Skill 安全审查](reports/2026-09-05-math-optimization-skill-vetting.md) — `math-optimization-game` 的固定版本、权限与质量边界
+68. [AC-RACO 独立评审与修订回执](reports/2026-09-05-ac-raco-independent-review.md) — Major→Minor→确定性版本 Pass 的问题与修复证据
 
 ## 项目定义类文档
 
