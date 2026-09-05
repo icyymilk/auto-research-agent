@@ -72,6 +72,10 @@
 66. [AC-RACO 数学推导记录](derivations/2026-09-05-ac-raco-mathematical-derivation.md) — 稳健 Gram、逐目标下降、RACO 型收敛、成本、随机误差接口与反例
 67. [数学优化 Skill 安全审查](reports/2026-09-05-math-optimization-skill-vetting.md) — `math-optimization-game` 的固定版本、权限与质量边界
 68. [AC-RACO 独立评审与修订回执](reports/2026-09-05-ac-raco-independent-review.md) — Major→Minor→确定性版本 Pass 的问题与修复证据
+69. [RACO 更新颖 Idea 与微型实验计划](plans/2026-09-05-novel-raco-ideas-and-micro-experiments.md) — Trial-step、KCD 与主动目标获取三路线比较及验收门槛
+70. [KCD-RACO 正式 Idea 卡](ideas/2026-09-05-kcd-raco-kernel-conflict-decomposition.md) — DPO 梯度核分解、谱误差证书、最近邻边界与小模型验证路线
+71. [KCD-RACO CPU 微型实验](reports/2026-09-05-kcd-raco-micro-experiment.md) — 有限差分 DPO 梯度、系数代理反例、冲突 F1、KKT 残差、符号证书与真实 LLM 未覆盖边界
+72. [KCD-RACO 独立评审与修订回执](reports/2026-09-05-kcd-raco-independent-review.md) — Major→Minor 的实验重构、新颖性降级与剩余真实模型边界
 
 ## 项目定义类文档
 

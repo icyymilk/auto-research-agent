@@ -131,6 +131,7 @@
 - 2026-09-01：完成科研工作流架构评审和 RACO 真实入库。20 篇相关工作已进入 Zotero“强化学习”且唯一；RACO 保留附件证据更完整的条目，重复项备份后进入回收站；Obsidian 图谱新增 26 个节点并二次 skip 45。核心工作流 P0 仍是跨仓 WriteAuthorization 语义未统一，等待用户确认整改方案。
 - 2026-09-01：RACO 语料完成双重分类和 PDF 版本管理。21/21 同时归入“强化学习”与“多目标优化问题”；20 份新 PDF 作为本机 Zotero 管理附件导入且哈希一致，RACO 复用 v2。云文件配额 300 MB 已满，本轮只验收本机可用，不声称跨设备文件同步。
 - 2026-09-04：完成 RACO 及五个最近邻的 146 页本地全文深读，6 篇 Level 2 笔记和 5 份精确图表已写真实 Vault；图谱增至 49 实体/56 关系。
+- 2026-09-05：KCD-RACO 作为 DPO 专用诊断候选：多目标 DPO 梯度满足 `H=A^TKA`；独立评审把新颖性降至 4/10，并推动 CPU toy v2 加入有限差分、固定系数受控几何、冲突 F1、KKT residual 和符号证书覆盖率。低秩恢复只在 kernel 有结构时成立，真实 LLM 加速仍待验证。
 
 | 时间 | 事件 | 当前状态 |
 |---|---|---|
@@ -176,6 +177,7 @@
 | 2026-08-31 | 完成长时程 LLM Agent 计算高效信用分配范围综述：SkillHub 安装并使用 systematic-literature-review，增量补充 TRCA、ABSeeker、Memory-R2、HiPER、VinePPO 与 horizon-length study，最终原文核验 22 篇方法/实证论文 + 1 篇系统综述 | completed-research |
 | 2026-08-31 | 完成 23 篇核心语料的 Zotero 去重与写入预览：GiGPO/VinePPO 已存在，21 篇待导入“强化学习”；真实 Zotero 与 Obsidian 仍等待逐 Diff 审批，尚未写入 | preview-awaiting-approval |
 | 2026-08-31 | 完成三路线 Idea 头脑风暴，优先 SABCA（阶段自适应 rubric/anchor/branching 预算路由）；初步新颖性检索未发现直接同构方法，正式 Idea 卡与实验需用户选定后落盘科研 Vault | ideation-awaiting-selection |
+| 2026-09-05 | 完成 KCD-RACO 新颖性初检、核分解和修订版 CPU 微型实验；真实 Vault 图谱 71 笔记幂等，下一步为小模型真实 autograd/wall-clock 验证 | toy-dpo-gradient-validated |
 
 ## 6. 当前可验证状态
 

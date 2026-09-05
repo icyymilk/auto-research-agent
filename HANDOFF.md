@@ -2,6 +2,15 @@
 
 日期: 2026-09-05
 
+## 2026-09-05 KCD-RACO 新 Idea 与 CPU 微型实验
+
+- 在 AC-RACO 之外新增更具结构性的新方向 `KCD-RACO`：对同批 response pair 的多目标 DPO 梯度精确分解为 `G=JA`、`H=A^TKA`。`A` 表示偏好标签/置信度，`K=J^TJ` 表示模型切空间几何；Idea 卡位于 `docs/ideas/2026-09-05-kcd-raco-kernel-conflict-decomposition.md`。
+- 经独立评审，新颖性下调为 4/10、overlap medium-high。Jacobian Descent/TorchJD 已覆盖通用 Jacobian Gramian 和 instance-wise 目标；候选增量只保留 DPO 专用解释、标签—模型诊断和端到端净节省。尚未完成投稿级系统查重。
+- CPU/NumPy v2 微型实验已完成：独立有限差分 DPO 梯度误差 `6.19e-9`；固定同一系数矩阵改变几何时，identity-kernel 系数代理的冲突 F1 为 0.303–0.515、漏报率 45.0%–66.1%；内在 rank-3/rank-4 的冲突 F1 为 1，簇结构 rank-8 为 0.9988，各向同性 rank-4 的修正方向余弦仅 0.812。
+- 结论只支持“机制与条件性可压缩”，不支持真实 LLM 加速。下一步唯一优先项是在小 Transformer 或 Qwen 0.5B LoRA/head 上测真实 kernel、两次聚合 backward、显存、wall-clock 与 Pareto 指标。
+- Obsidian 已新增 Idea、实验、评审 3 篇专题文档和 6 个图谱实体，更新 RACO 关系节点；图谱当前为 12 documents / 59 entities / 72 relations。两阶段 apply 合计 `add 9` 且 conflict 0，最终 dry-run 应为 `skip 71`，三个导航文件哈希一致。
+- 第一轮独立评审为 Major Revision、v2 复审为 Minor Revision；已修复循环验证、代理误命名、系数—几何混杂、类别不平衡、求解器未收敛、证书未实测及八项报告语义问题。高精度基准 KKT 残差均值低于 `7.3e-10`。实验报告和评审回执位于 `docs/reports/2026-09-05-kcd-raco-*.md`；可复现入口位于 `experiments/kcd_raco_micro/`。
+
 ## 2026-09-05 AC-RACO Idea 与数学推导
 
 - 从 RACO、PSMGD、FAMO、GAPO/P-GAPO 等工作提炼出 `AC-RACO`：用锚点 Gram、有效梯度光滑上界与累计真实参数位移，在当前 backward 前认证固定用户加权梯度；证书失败才执行完整 RACO。

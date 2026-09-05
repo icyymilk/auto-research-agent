@@ -31,6 +31,18 @@ documents:
     title: AC-RACO 数学推导记录
     source_path: docs/derivations/2026-09-05-ac-raco-mathematical-derivation.md
     vault_path: 10_专题/多目标优化/30 研究想法/AC-RACO 数学推导记录.md
+  - id: kcd-raco-idea
+    title: KCD-RACO：DPO冲突的核分解
+    source_path: docs/ideas/2026-09-05-kcd-raco-kernel-conflict-decomposition.md
+    vault_path: 10_专题/多目标优化/30 研究想法/KCD-RACO：DPO冲突的核分解.md
+  - id: kcd-raco-experiment
+    title: KCD-RACO CPU微型实验
+    source_path: docs/reports/2026-09-05-kcd-raco-micro-experiment.md
+    vault_path: 10_专题/多目标优化/40 实验设计/KCD-RACO CPU微型实验.md
+  - id: kcd-raco-review
+    title: KCD-RACO 独立评审与修订回执
+    source_path: docs/reports/2026-09-05-kcd-raco-independent-review.md
+    vault_path: 10_专题/多目标优化/40 实验设计/KCD-RACO 独立评审与修订回执.md
   - id: workflow-overview
     title: 当前科研工作流全景
     source_path: docs/guides/2026-09-01-current-research-workflow-overview.md
@@ -105,6 +117,12 @@ entities:
     summary: advantage、最后层梯度或低维 sketch 可能很便宜，但其方向不一定保留全参数多梯度的共同下降性质。
     aliases: [proxy gradient fidelity, direction approximation gap]
     sources: [moo-deep-reading]
+  - id: label-gradient-conflict-gap
+    type: problem
+    name: 标签冲突不等于梯度冲突
+    summary: 偏好标签只给出 DPO 梯度系数，真实目标冲突还取决于模型对 response pair 的 Jacobian 几何。
+    aliases: [label-gradient conflict gap, data-geometry mismatch]
+    sources: [kcd-raco-idea, kcd-raco-experiment]
   - id: conflict-processing-overhead
     type: problem
     name: 冲突处理成本
@@ -244,6 +262,24 @@ entities:
     summary: 用刷新点的目标梯度 Gram 矩阵、梯度光滑上界与累计路径长度，下界当前各目标相对加权方向的下降裕量。
     aliases: [anchor certificate, robust Gram certificate]
     sources: [ac-raco-idea, ac-raco-derivation]
+  - id: dpo-kernel-conflict-decomposition
+    type: method
+    name: DPO Kernel Conflict Decomposition
+    summary: 将多目标 DPO 梯度写成 G=JA，并把目标 Gram 精确分解为 H=A^TKA，以区分偏好系数与模型切空间几何。
+    aliases: [KCD, response-pair tangent kernel]
+    sources: [kcd-raco-idea, kcd-raco-experiment]
+  - id: low-rank-conflict-kernel
+    type: method
+    name: 低秩冲突核近似
+    summary: 截断或 sketch response-pair kernel 的谱，用近似目标 Gram 选择 RACO 混合权重，并在不确定时回退完整梯度。
+    aliases: [low-rank KCD, kernel sketch]
+    sources: [kcd-raco-idea, kcd-raco-experiment]
+  - id: jacobian-descent-gramian
+    type: method
+    name: Jacobian Descent Gramian
+    summary: 通用多目标优化中利用目标 Jacobian 的 Gramian 降低时间和内存，是 KCD-RACO 最接近的通用方法。
+    aliases: [Jacobian Descent, JD Gramian]
+    sources: [kcd-raco-idea]
   - id: orthalign-subspace-projection
     type: method
     name: OrthAlign 正交子空间投影
@@ -329,6 +365,12 @@ entities:
     summary: 在相同训练预算下测量安全证书覆盖率、错误放行率、完整刷新率、objective-backward 和 Pareto hypervolume。
     aliases: [certificate coverage audit]
     sources: [ac-raco-idea, ac-raco-derivation]
+  - id: kcd-raco-micro
+    type: experiment
+    name: KCD-RACO CPU 微型实验
+    summary: 在线性 pairwise-DPO toy 中验证核分解、标签代理误判率及不同谱结构下的低秩冲突保真度。
+    aliases: [kernel conflict micro experiment]
+    sources: [kcd-raco-experiment]
 
   - id: sabca
     type: idea
@@ -365,8 +407,57 @@ entities:
     aliases: [Anchor-Certified RACO, certificate-gated RACO]
     status: major-revision-resolved-pilot-pending
     sources: [ac-raco-idea, ac-raco-derivation]
+  - id: kcd-raco
+    type: idea
+    name: KCD-RACO
+    summary: 用 DPO response-pair kernel 近似目标梯度 Gram，选择冲突规避权重后以聚合 backward 构造实际更新方向。
+    aliases: [Kernel Conflict Decomposition RACO]
+    status: toy-dpo-gradient-validated-kernel-pilot-pending
+    sources: [kcd-raco-idea, kcd-raco-experiment]
 
 relations:
+  - from: dpo-kernel-conflict-decomposition
+    type: 解释
+    to: label-gradient-conflict-gap
+    fact: H=A^TKA 表明标签系数 A 与模型 Jacobian kernel K 共同决定梯度冲突，A^TA 只对应 K=I 的特殊情况。
+    sources: [kcd-raco-idea, kcd-raco-experiment]
+  - from: kcd-raco
+    type: 使用
+    to: dpo-kernel-conflict-decomposition
+    fact: KCD-RACO 先在 response-pair 层重建目标梯度 Gram，再求冲突规避混合权重。
+    sources: [kcd-raco-idea]
+  - from: low-rank-conflict-kernel
+    type: 近似
+    to: dpo-kernel-conflict-decomposition
+    fact: 若 kernel 谱尾较小，则低秩近似对目标 Gram 的误差至多按偏好系数矩阵范数放大。
+    sources: [kcd-raco-idea]
+  - from: kcd-raco
+    type: 扩展
+    to: raco-cagrad-clip
+    fact: RACO 给出冲突权重与方向族，KCD-RACO 尝试用 DPO 特有核分解避免逐目标保存完整梯度。
+    sources: [kcd-raco-idea]
+    evidence_urls: [https://arxiv.org/abs/2602.02495]
+  - from: kcd-raco
+    type: 最近邻区别于
+    to: jacobian-descent-gramian
+    fact: Jacobian Descent 已使用通用目标 Jacobian Gramian；KCD-RACO 的候选增量是 DPO pair 层 A^TKA 分解、标签—模型诊断和谱误差证书。
+    sources: [kcd-raco-idea]
+    evidence_urls: [https://arxiv.org/abs/2406.16232]
+  - from: kcd-raco
+    type: 首先验证于
+    to: kcd-raco-micro
+    fact: CPU toy 先检验恒等式和低秩保真，成立后才进入真实小模型 autograd 与 wall-clock 测试。
+    sources: [kcd-raco-experiment]
+  - from: kcd-raco-micro
+    type: 验证
+    to: label-gradient-conflict-gap
+    fact: 三类几何中只看标签产生 7.9% 至 15.7% 的冲突符号误判。
+    sources: [kcd-raco-experiment]
+  - from: kcd-raco-micro
+    type: 条件支持
+    to: low-rank-conflict-kernel
+    fact: 内在低秩与簇结构可用小秩恢复冲突方向，各向同性几何则需要更高秩。
+    sources: [kcd-raco-experiment]
   - from: outcome-credit
     type: 暴露局限
     to: sparse-terminal-reward
