@@ -13,6 +13,8 @@ updated: 2026-09-05
 
 [[10_专题/多目标优化/40 实验设计/KCD-RACO 独立评审与修订回执|KCD-RACO 独立评审]]：记录首轮 Major Revision、v2 重构、复审 Minor Revision 和仍未覆盖的真实模型边界。
 
+[[10_专题/多目标优化/40 实验设计/KCD-RACO 冻结非线性特征头微型实验|冻结特征头 Pilot]]：多 seed 随机交错计时下，显式 pair kernel 随 batch 增大 median 慢至 84.91×，朴素随机 sketch 也无净收益；KCD 已收缩为诊断假设与 TorchJD/LoRA 待验证路线。
+
 [[不确定性感知的冲突触发实验]]：用 0.5B–3B 模型和两个目标比较 weighted DPO、全程 RACO、RCS-only 和 uncertainty-gated RACO。
 
 统一记录：

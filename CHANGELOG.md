@@ -9,6 +9,7 @@
 - 新增 KCD-RACO Idea：用 `G=JA`、`H=A^TKA` 精确分解多目标 DPO 的偏好系数与 response-pair Jacobian 几何，并给出低秩谱误差与冲突符号证书。
 - 新增可复现 CPU 微型实验，覆盖三类 kernel 几何、六个近似秩、CAGrad 权重/修正方向/子问题指标；原始结果以 JSON 留档。
 - 新增 KCD-RACO 独立评审回执：首轮 Major Revision 后重构实验协议，v2 复审为 Minor Revision，并收束空值语义、求解收敛和接受边界。
+- 新增冻结非线性特征头算子 pilot：多数据/sketch seed 与随机交错计时表明，已物化特征下显式 pair kernel 随 B 增大 median 慢至 84.91×，朴素随机 sketch 也未击败直接目标梯度 Gram；据此删除 full-kernel 加速主张，受限负结论经独立复审 Pass。
 - 新增 AC-RACO 研究 Idea 和独立数学推导：用锚点 Gram、光滑性与前置固定步长证书按需回退完整 RACO，并给出逐目标下降、RACO 型驻点界、objective-backward 成本和七类反例。
 - 新增 PSMGD/事件触发最近邻检索、外部数学优化 Skill 安全审查和独立子 Agent 两轮评审回执；新颖性保守下调为 5/10。
 - 新增人可读的 `10_专题/多目标优化/` Vault 架构，用专题首页串联综述、六篇精读、Idea 和实验设计。
@@ -75,7 +76,7 @@
 
 ### Validation
 
-- KCD-RACO v2 以有限差分独立验证 affine-margin DPO 梯度，平均相对误差 `6.19e-9`；固定系数受控实验中 identity-kernel 代理的冲突 F1 为 0.303–0.515，结构化 kernel 的 rank-4/rank-8 恢复显著优于各向同性。高精度基准 KKT 残差均值低于 `7.3e-10`；Obsidian 图谱最终 dry-run `skip 71`，导航哈希一致；全量回归 `341 passed, 5 warnings`。
+- KCD-RACO v2 以有限差分独立验证 affine-margin DPO 梯度，平均相对误差 `6.19e-9`；固定系数受控实验中 identity-kernel 代理的冲突 F1 为 0.303–0.515，结构化 kernel 的 rank-4/rank-8 恢复显著优于各向同性。高精度基准 KKT 残差均值低于 `7.3e-10`；扩展图谱最终 dry-run `skip 73`，导航哈希一致；全量回归 `341 passed, 5 warnings`。
 - AC-RACO 修订后通过 30,000 组随机几何、693,524 个不等式/范数/下降检查；RACO 混合方向系数通过 1,000,000 组随机扫描。独立评审从 Major Revision 降为 Minor，文字边界修补后确定性 SGD 版本 Pass。
 - AC-RACO 图谱真实 apply 后最终 dry-run 为 `skip 62`、其他动作全 0；专题导航哈希一致；全量回归 `341 passed, 5 warnings`。
 - 多目标专题真实迁移为 `move 2 / update 26 / skip 28 / conflict 0 / stale 0`；6 篇精读哈希保真、专题断链 0，图谱二次 dry-run `skip 56`；全量回归 `341 passed, 5 warnings`。

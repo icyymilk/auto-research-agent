@@ -76,6 +76,7 @@
 70. [KCD-RACO 正式 Idea 卡](ideas/2026-09-05-kcd-raco-kernel-conflict-decomposition.md) — DPO 梯度核分解、谱误差证书、最近邻边界与小模型验证路线
 71. [KCD-RACO CPU 微型实验](reports/2026-09-05-kcd-raco-micro-experiment.md) — 有限差分 DPO 梯度、系数代理反例、冲突 F1、KKT 残差、符号证书与真实 LLM 未覆盖边界
 72. [KCD-RACO 独立评审与修订回执](reports/2026-09-05-kcd-raco-independent-review.md) — Major→Minor 的实验重构、新颖性降级与剩余真实模型边界
+73. [KCD-RACO 冻结非线性特征头 Pilot](reports/2026-09-05-kcd-raco-frozen-head-pilot.md) — 多 seed 算子基准否定显式 full-kernel 加速，并将路线收缩到诊断与真实 TorchJD/LoRA 对比
 
 ## 项目定义类文档
 

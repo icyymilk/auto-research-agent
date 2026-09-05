@@ -8,7 +8,7 @@ source_papers:
 problem_type: "冲突来源解释与计算高效梯度合成"
 novelty_score: "4/10（独立评审修订；最强通用近邻是 Jacobian Descent/TorchJD）"
 arxiv_overlap: "medium-high"
-status: "toy-dpo-gradient-validated-kernel-pilot-pending"
+status: "diagnostic-hypothesis-explicit-kernel-rejected-torchjd-pilot-pending"
 tags:
   - 创意库
   - 多目标优化
@@ -117,6 +117,14 @@ $$
 2. 比较最后层特征核、LoRA 核和随机 sketch 的谱误差及冲突符号；
 3. 测完整 RACO、两次聚合 backward KCD-RACO 与标签代理的显存、时间和 Pareto 质量；
 4. 若核估计开销不低于省下的 backward，终止“加速”主张，只保留冲突诊断贡献。
+
+## 冻结特征头 pilot 后的战略收缩
+
+第二个 CPU pilot 已出现明确负结果：在已物化冻结特征下，显式形成 $B\times B$ pair kernel 相对直接形成目标梯度 Gram，在 $B=32/128/512$ 时 median 分别慢 1.42×/4.44×/84.91×；朴素 rank-8/32 随机 sketch 也更慢且 Gram 误差较大。因此：
+
+- 不再把“显式 pair kernel 加速 RACO”作为候选贡献；
+- 只有复用训练已有的 LoRA/最后层中间量，或比 TorchJD Gramian engine 更适合 DPO 的 estimator，才可能恢复效率主张；
+- 若真实 PyTorch 对比仍无净节省，KCD 应转成 **Conflict Attribution Map**：把 $H$ 分成偏好系数、kernel diagonal 和 cross-pair interference，研究冲突来自标签分歧还是模型表示耦合，而不是宣称新优化器。
 
 ## 可证伪条件
 

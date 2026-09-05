@@ -1,0 +1,13 @@
+{
+  "seed": 20260905,
+  "input_dim": 32,
+  "feature_dims": [64, 256],
+  "batch_sizes": [32, 128, 512],
+  "objective_counts": [2, 4, 8, 16],
+  "sketch_ranks": [4, 8, 16, 32],
+  "data_trials": 3,
+  "sketch_trials": 3,
+  "warmup": 5,
+  "repeats": 20,
+  "finite_difference_epsilon": 1e-6
+}

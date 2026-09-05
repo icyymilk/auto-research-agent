@@ -43,6 +43,10 @@ documents:
     title: KCD-RACO 独立评审与修订回执
     source_path: docs/reports/2026-09-05-kcd-raco-independent-review.md
     vault_path: 10_专题/多目标优化/40 实验设计/KCD-RACO 独立评审与修订回执.md
+  - id: kcd-raco-frozen-head
+    title: KCD-RACO 冻结非线性特征头微型实验
+    source_path: docs/reports/2026-09-05-kcd-raco-frozen-head-pilot.md
+    vault_path: 10_专题/多目标优化/40 实验设计/KCD-RACO 冻结非线性特征头微型实验.md
   - id: workflow-overview
     title: 当前科研工作流全景
     source_path: docs/guides/2026-09-01-current-research-workflow-overview.md
@@ -371,6 +375,12 @@ entities:
     summary: 在线性 pairwise-DPO toy 中验证核分解、标签代理误判率及不同谱结构下的低秩冲突保真度。
     aliases: [kernel conflict micro experiment]
     sources: [kcd-raco-experiment]
+  - id: kcd-raco-frozen-head-pilot
+    type: experiment
+    name: KCD-RACO 冻结特征头 Pilot
+    summary: 比较直接目标梯度 Gram、显式 pair kernel、随机 sketch 和 oracle SVD，检验核分解能否产生算子级净节省。
+    aliases: [frozen-head kernel benchmark]
+    sources: [kcd-raco-frozen-head]
 
   - id: sabca
     type: idea
@@ -412,8 +422,8 @@ entities:
     name: KCD-RACO
     summary: 用 DPO response-pair kernel 近似目标梯度 Gram，选择冲突规避权重后以聚合 backward 构造实际更新方向。
     aliases: [Kernel Conflict Decomposition RACO]
-    status: toy-dpo-gradient-validated-kernel-pilot-pending
-    sources: [kcd-raco-idea, kcd-raco-experiment]
+    status: diagnostic-hypothesis-explicit-kernel-rejected-torchjd-pilot-pending
+    sources: [kcd-raco-idea, kcd-raco-experiment, kcd-raco-frozen-head]
 
 relations:
   - from: dpo-kernel-conflict-decomposition
@@ -453,6 +463,16 @@ relations:
     to: label-gradient-conflict-gap
     fact: 三类几何中只看标签产生 7.9% 至 15.7% 的冲突符号误判。
     sources: [kcd-raco-experiment]
+  - from: kcd-raco
+    type: 受否定于
+    to: kcd-raco-frozen-head-pilot
+    fact: 在已物化冻结特征的 CPU 算子层，显式 pair kernel 在 B=32/128/512 时相对直接目标梯度 Gram 的 median 慢 1.42/4.44/84.91 倍，full-kernel 天然更省的主张被否定。
+    sources: [kcd-raco-frozen-head]
+  - from: kcd-raco-frozen-head-pilot
+    type: 收缩
+    to: low-rank-conflict-kernel
+    fact: 朴素随机 sketch 既没有算子级净加速又有较大 Gram 误差，效率路线只保留可复用训练中间量的结构化 estimator。
+    sources: [kcd-raco-frozen-head]
   - from: kcd-raco-micro
     type: 条件支持
     to: low-rank-conflict-kernel

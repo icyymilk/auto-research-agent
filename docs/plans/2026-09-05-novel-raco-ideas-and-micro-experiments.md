@@ -48,3 +48,9 @@ AC-RACO 的状态触发证书具有完整确定性性质，但与 PSMGD、事件
 - [x] 独立评审首轮 Major Revision、v2 复审 Minor Revision；重大问题关闭，八项小修已收束。
 - [x] Idea、实验报告、评审回执、专题导航与关系图谱写入真实 Obsidian，并通过最终幂等复验。
 - [ ] 真实小 Transformer/LoRA 的 kernel 构造成本与 wall-clock 尚未验证，是下一阶段唯一优先实验。
+
+## 第二阶段：冻结非线性特征头 pilot
+
+- [x] 用冻结非线性特征提取器 + 可训练线性偏好头独立验证 DPO 梯度。
+- [x] 比较直接目标梯度 Gram、显式 pair kernel、随机 sketch 和 oracle SVD 上界。
+- [x] $B\gg m$ 时显式 kernel 明显更贵，已删除 full-kernel 加速主张；下一关收窄为 TorchJD/LoRA 真实 autograd 对比。
