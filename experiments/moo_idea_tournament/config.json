@@ -1,0 +1,14 @@
+{
+  "seed": 9052026,
+  "attribution_trials_per_source": 240,
+  "proxy_correlations": [0.0, 0.5, 0.8, 0.95],
+  "bootstrap_trials_per_regime": 300,
+  "bootstrap_replicates": 200,
+  "batching_trials": 240,
+  "routing_trials_per_source": 240,
+  "routing_proxy_correlation": 0.8,
+  "utility_cost_penalty": 0.03,
+  "routing_sensitivity_trials_per_source": 120,
+  "routing_sensitivity_correlations": [0.0, 0.5, 0.8, 0.95],
+  "routing_sensitivity_cost_penalties": [0.0, 0.01, 0.03, 0.06, 0.1]
+}

@@ -1,5 +1,11 @@
 # 项目记忆:Zotero 文献整理收纳系统
 
+## 2026-09-05：多目标四 Idea 候选赛
+
+- CAM、BS-RACO、CABS、SACR 共用一套可复现 CPU 合成实验；独立评审从 Major 经修订到 Pass，但 Pass 仅表示否定性结论可信。
+- CAM 的行内/跨行分解依赖样本行表示，当前又被 coefficient-only 100% 基线击败；SACR 存在生成器—策略循环论证，原始梯度版本只在手工成本惩罚足够大时有微弱效用优势。
+- BS-RACO 因约九成不确定率淘汰为独立路线；CABS 只保留为工程基线。下一步不做确认性训练，只做去混杂、强基线和不变性约束下的真实 autograd instrumentation。
+
 ## 2026-09-05：AC-RACO 证书触发 Idea
 
 - 数据一致性 gate、无误差界代理梯度和固定周期复用均不足以形成新的优化定理，最终主线收敛为 Anchor-Certified RACO。

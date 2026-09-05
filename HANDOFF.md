@@ -2,6 +2,16 @@
 
 日期: 2026-09-05
 
+## 2026-09-05 多目标四 Idea 候选赛
+
+- 从既有 RACO 综述的冲突来源、噪声、batch 波动和按需处理四个空白提出 CAM-DPO、BS-RACO、CABS-DPO、SACR-DPO，并用统一 CPU/NumPy 合成实验比较。
+- 独立评审首轮为 Major：CAM 的行内/跨行分解不具样本拆分不变性，且 coefficient-only 基线 100% 击败 CAM；SACR 的生成器同时规定类别和哪个处理器占优，构成循环论证，v1 还误用了逐目标归一化梯度。
+- v2 已改用原始目标梯度、加入强基线和 4×5 敏感性网格，并将结论降级。最终独立复审 Pass，但只认可否定性结论：没有一个 Idea 可以直接进入确认性训练。
+- BS-RACO 的 90% bootstrap 门在三类噪声下误触发率 0%–0.67%，但召回仅 8.67%–11.33%、不确定率 90%–92%，淘汰为独立路线。CABS 的 oracle 联合分层使 Gram 误差降低 11.51%、符号误判降低 9.95%、batch 方差降低 20%，仅作工程基线。
+- CAM/SACR 只保留为去混杂科学问题；下一步最多做真实 DPO pair 的 autograd instrumentation smoke test，不能宣称算法有效。
+- Obsidian graph-only apply 为 add 11 / update 7 / skip 66 / conflict 0 / stale 0；最终 dry-run skip 84。当前图谱为 19 documents / 65 entities / 85 relations / 84 notes；两个专题索引已同步。本轮未修改 Zotero。
+- 入口：`docs/reports/2026-09-05-multi-objective-four-idea-tournament.md`、`docs/reports/2026-09-05-multi-objective-four-idea-independent-review.md`、`experiments/moo_idea_tournament/`。
+
 ## 2026-09-05 KCD-RACO 新 Idea 与 CPU 微型实验
 
 - 在 AC-RACO 之外新增更具结构性的新方向 `KCD-RACO`：对同批 response pair 的多目标 DPO 梯度精确分解为 `G=JA`、`H=A^TKA`。`A` 表示偏好标签/置信度，`K=J^TJ` 表示模型切空间几何；Idea 卡位于 `docs/ideas/2026-09-05-kcd-raco-kernel-conflict-decomposition.md`。

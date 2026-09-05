@@ -77,6 +77,10 @@
 71. [KCD-RACO CPU 微型实验](reports/2026-09-05-kcd-raco-micro-experiment.md) — 有限差分 DPO 梯度、系数代理反例、冲突 F1、KKT 残差、符号证书与真实 LLM 未覆盖边界
 72. [KCD-RACO 独立评审与修订回执](reports/2026-09-05-kcd-raco-independent-review.md) — Major→Minor 的实验重构、新颖性降级与剩余真实模型边界
 73. [KCD-RACO 冻结非线性特征头 Pilot](reports/2026-09-05-kcd-raco-frozen-head-pilot.md) — 多 seed 算子基准否定显式 full-kernel 加速，并将路线收缩到诊断与真实 TorchJD/LoRA 对比
+74. [多目标四 Idea 候选赛计划](plans/2026-09-05-multi-objective-four-idea-tournament.md) — CAM、BS-RACO、CABS、SACR 的统一实验与淘汰标准
+75. [多目标四 Idea 探索与微型实验](reports/2026-09-05-multi-objective-four-idea-tournament.md) — 强基线、敏感性网格、否定结果与去混杂下一步
+76. [多目标四 Idea 独立评审与修订回执](reports/2026-09-05-multi-objective-four-idea-independent-review.md) — Major→Minor→Pass，明确当前不可宣称算法有效
+77. [多目标四 Idea 验收](reports/2026-09-05-multi-objective-four-idea-acceptance.md) — 实验复现、全量回归、Obsidian apply/幂等及最终边界
 
 ## 项目定义类文档
 

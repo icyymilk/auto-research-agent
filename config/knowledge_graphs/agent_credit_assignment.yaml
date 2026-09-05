@@ -47,6 +47,30 @@ documents:
     title: KCD-RACO 冻结非线性特征头微型实验
     source_path: docs/reports/2026-09-05-kcd-raco-frozen-head-pilot.md
     vault_path: 10_专题/多目标优化/40 实验设计/KCD-RACO 冻结非线性特征头微型实验.md
+  - id: cam-dpo-idea
+    title: CAM-DPO：行内—跨行冲突交互图
+    source_path: docs/ideas/2026-09-05-cam-dpo-conflict-attribution-map.md
+    vault_path: 10_专题/多目标优化/30 研究想法/CAM-DPO：偏好冲突来源图.md
+  - id: bs-raco-idea
+    title: BS-RACO：Bootstrap稳定冲突触发
+    source_path: docs/ideas/2026-09-05-bs-raco-bootstrap-stable-trigger.md
+    vault_path: 10_专题/多目标优化/30 研究想法/BS-RACO：Bootstrap稳定冲突触发.md
+  - id: cabs-dpo-idea
+    title: CABS-DPO：冲突感知的平衡组批
+    source_path: docs/ideas/2026-09-05-cabs-dpo-conflict-aware-batch-scheduling.md
+    vault_path: 10_专题/多目标优化/30 研究想法/CABS-DPO：冲突感知的平衡组批.md
+  - id: sacr-dpo-idea
+    title: SACR-DPO：按冲突来源自适应路由
+    source_path: docs/ideas/2026-09-05-sacr-dpo-source-adaptive-conflict-routing.md
+    vault_path: 10_专题/多目标优化/30 研究想法/SACR-DPO：按冲突来源自适应路由.md
+  - id: moo-four-idea-experiment
+    title: 多目标无奖励对齐四Idea探索与微型实验
+    source_path: docs/reports/2026-09-05-multi-objective-four-idea-tournament.md
+    vault_path: 10_专题/多目标优化/40 实验设计/多目标无奖励对齐四Idea探索与微型实验.md
+  - id: moo-four-idea-review
+    title: 多目标四Idea独立评审与修订回执
+    source_path: docs/reports/2026-09-05-multi-objective-four-idea-independent-review.md
+    vault_path: 10_专题/多目标优化/40 实验设计/多目标四Idea独立评审与修订回执.md
   - id: workflow-overview
     title: 当前科研工作流全景
     source_path: docs/guides/2026-09-01-current-research-workflow-overview.md
@@ -381,6 +405,12 @@ entities:
     summary: 比较直接目标梯度 Gram、显式 pair kernel、随机 sketch 和 oracle SVD，检验核分解能否产生算子级净节省。
     aliases: [frozen-head kernel benchmark]
     sources: [kcd-raco-frozen-head]
+  - id: moo-four-idea-tournament
+    type: experiment
+    name: 多目标四 Idea 候选赛
+    summary: 在统一 CPU 合成任务中比较行内—跨行交互、稳定性触发、平衡组批与交互路由，并以强基线和淘汰线否定过强主张。
+    aliases: [four-idea tournament]
+    sources: [moo-four-idea-experiment]
 
   - id: sabca
     type: idea
@@ -424,8 +454,92 @@ entities:
     aliases: [Kernel Conflict Decomposition RACO]
     status: diagnostic-hypothesis-explicit-kernel-rejected-torchjd-pilot-pending
     sources: [kcd-raco-idea, kcd-raco-experiment, kcd-raco-frozen-head]
+  - id: cam-dpo
+    type: idea
+    name: CAM-DPO
+    summary: 描述当前 batch 行表示下的行内与跨行冲突贡献；该分解不满足样本拆分不变性，不能直接解释为因果来源。
+    aliases: [Conflict Attribution Map]
+    status: major-revision-strong-baseline-failed
+    sources: [cam-dpo-idea, moo-four-idea-experiment, moo-four-idea-review]
+  - id: bs-raco
+    type: idea
+    name: BS-RACO
+    summary: 用 bootstrap 置信区间只确认稳定冲突；微型实验显示误报低但不确定率约九成，故不保留为独立路线。
+    aliases: [Bootstrap-Stable RACO]
+    status: rejected-as-standalone-calibration-only
+    sources: [bs-raco-idea, moo-four-idea-experiment]
+  - id: cabs-dpo
+    type: idea
+    name: CABS-DPO
+    summary: 按偏好模式与代理表示簇分层组 batch，减少局部 Gram 波动，同时保持整轮平均梯度不变。
+    aliases: [Conflict-Aware Balanced Scheduling]
+    status: engineering-baseline
+    sources: [cabs-dpo-idea, moo-four-idea-experiment]
+  - id: sacr-dpo
+    type: idea
+    name: SACR-DPO
+    summary: 尝试按交互归因选择软降权或 RACO；当前合成实验存在生成器与处理器优势的循环论证，尚未证明有效。
+    aliases: [Source-Adaptive Conflict Routing]
+    status: major-revision-deconfounding-required
+    sources: [sacr-dpo-idea, moo-four-idea-experiment, moo-four-idea-review]
 
 relations:
+  - from: kcd-raco
+    type: 收缩为
+    to: cam-dpo
+    fact: 显式 full kernel 加速被否定后，KCD 只保留 DPO 行内—跨行交互的待校准诊断价值。
+    sources: [kcd-raco-frozen-head, cam-dpo-idea]
+  - from: cam-dpo
+    type: 解释
+    to: label-gradient-conflict-gap
+    fact: CAM 将负目标内积拆为行内项与跨行项，但分解依赖样本行表示，只能作为待校准交互统计量。
+    sources: [cam-dpo-idea, moo-four-idea-experiment, moo-four-idea-review]
+  - from: sacr-dpo
+    type: 使用
+    to: cam-dpo
+    fact: SACR 假设 CAM 交互分数可以辅助选择软降权或梯度侧冲突规避，但该假设尚未去混杂验证。
+    sources: [sacr-dpo-idea, moo-four-idea-experiment]
+  - from: sacr-dpo
+    type: 组合
+    to: reward-consistency-sampling
+    fact: 数据或标签主导时优先使用软数据处理，而不是无条件支付完整多梯度成本。
+    sources: [sacr-dpo-idea]
+  - from: sacr-dpo
+    type: 按需调用
+    to: raco-cagrad-clip
+    fact: 跨样本模型几何主导时保留偏好数据并使用 RACO/CAGrad 处理目标空间冲突。
+    sources: [sacr-dpo-idea, moo-four-idea-experiment]
+    evidence_urls: [https://arxiv.org/abs/2602.02495]
+  - from: bs-raco
+    type: 研究
+    to: noisy-cyclic-preferences
+    fact: Bootstrap 稳定门试图区分真实冲突与 batch 噪声，但约九成不确定率否定其独立节省路线。
+    sources: [bs-raco-idea, moo-four-idea-experiment]
+  - from: cabs-dpo
+    type: 缓解
+    to: objective-gradient-conflict
+    fact: 标签与几何联合分层使 mini-batch Gram 更接近全局 Gram，但改善幅度仅约一至两成。
+    sources: [cabs-dpo-idea, moo-four-idea-experiment]
+  - from: moo-four-idea-tournament
+    type: 否定当前证据
+    to: cam-dpo
+    fact: 代理相关度 0.8 时 CAM 为 96.88%，但 coefficient-only 基线为 100%，且分解不满足样本拆分不变性。
+    sources: [moo-four-idea-experiment, moo-four-idea-review]
+  - from: moo-four-idea-tournament
+    type: 要求去混杂
+    to: sacr-dpo
+    fact: 原始梯度修正后 SACR 仅在手工成本惩罚足够大时略优于 always-RACO，且生成器内生规定处理器优势。
+    sources: [moo-four-idea-experiment, moo-four-idea-review]
+  - from: moo-four-idea-tournament
+    type: 淘汰独立路线
+    to: bs-raco
+    fact: Bootstrap 稳定门召回仅 8.67% 至 11.33%，不足以成为高覆盖训练触发器。
+    sources: [moo-four-idea-experiment]
+  - from: moo-four-idea-tournament
+    type: 降级为基线
+    to: cabs-dpo
+    fact: 联合分层降低 batch 梯度方差 20%，但新颖性与效果不足以支持独立论文路线。
+    sources: [moo-four-idea-experiment]
   - from: dpo-kernel-conflict-decomposition
     type: 解释
     to: label-gradient-conflict-gap

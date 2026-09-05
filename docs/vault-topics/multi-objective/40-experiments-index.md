@@ -9,6 +9,10 @@ updated: 2026-09-05
 
 ## 最小主实验
 
+[[10_专题/多目标优化/40 实验设计/多目标无奖励对齐四Idea探索与微型实验|四 Idea 候选赛]]：统一比较 CAM、BS-RACO、CABS 与 SACR；独立评审否定“CAM/SACR 已胜出”，两者降级为待去混杂假设，BS-RACO 淘汰独立路线，CABS 仅作工程基线。
+
+[[10_专题/多目标优化/40 实验设计/多目标四Idea独立评审与修订回执|独立评审与修订回执]]：记录 CAM 强基线与不变性失败、SACR 循环论证、原始梯度修正和进入真实小模型前的门槛。
+
 [[10_专题/多目标优化/40 实验设计/KCD-RACO CPU微型实验|KCD-RACO CPU 微型实验]]：用有限差分验证 affine-margin DPO 梯度，并量化系数/标签代理失效与低秩 kernel 的条件性保真；下一步进入小 Transformer/LoRA 真实 autograd 核审计。
 
 [[10_专题/多目标优化/40 实验设计/KCD-RACO 独立评审与修订回执|KCD-RACO 独立评审]]：记录首轮 Major Revision、v2 重构、复审 Minor Revision 和仍未覆盖的真实模型边界。
