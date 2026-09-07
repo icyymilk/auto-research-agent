@@ -8,6 +8,8 @@
 
 **Tech Stack:** Git, Markdown, YAML, Python 3.12, NumPy 2.3.5, PaperClean CLI.
 
+**状态：** 已完成。迁移验收见 `docs/reports/2026-09-07-research-topic-repository-separation-acceptance.md`。
+
 ---
 
 ### Task 1: 创建可验证的 ResearchTopics 候选树

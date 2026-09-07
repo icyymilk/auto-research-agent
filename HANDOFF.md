@@ -8,7 +8,8 @@
 - PaperClean 现在只保留 Zotero/Obsidian 可信事实、查重整理、图谱渲染、preview/apply/verify、evidence 和人工内容保护。Research Workbench Plugin 继续属于 PaperClean。
 - 外部图谱继续由 PaperClean `--knowledge-graph-config` 读取，不形成 Python import 依赖。候选图谱保持 26 documents / 74 entities / 98 relations / 100 notes。
 - 本文下方 2026-08-31 至 2026-09-07 的课题详情保留为历史证据；其中 `docs/ideas`、`docs/derivations`、`experiments` 等旧路径表示事件发生时的位置，不再是当前入口。
-- 当前 PaperClean 分支：`feat/research-topic-separation-v1`。拆分前课题全量基线：`7b483b8`；拆分设计检查点：`5e0c2a2`。
+- 当前 PaperClean 分支：`feat/research-topic-separation-v1`。拆分前课题全量基线：`7b483b8`；拆分设计检查点：`5e0c2a2`；迁移提交：`68faaae`。
+- 拆分验收见 `docs/reports/2026-09-07-research-topic-repository-separation-acceptance.md`；两个仓库当前都仅有本地 Git 历史，尚未配置远端备份。
 - 拆分本身不修改 Zotero 条目、PDF 或 Obsidian 人工内容。
 
 ## 2026-09-07 PC-RACO 故事优先探索
