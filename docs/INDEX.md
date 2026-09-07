@@ -34,62 +34,33 @@
 28. [Research Cockpit MVP 验收报告](reports/2026-08-15-research-cockpit-mvp-acceptance.md) — 抽离前的恢复、审批和零真实写入证据
 29. [Agent Facade P0+P1 计划](plans/2026-08-17-agent-facade-p0-p1.md) — PaperClean 定位"文献基础设施 + 安全执行层"；agent_api 包统一 OperationEnvelope 机器接口 + identity/promotion 纵向切片（审批绑定、幂等靠重解析）
 30. [总调度系统 Adapter 交接](orchestrator-adapter-handoff.md) — 给 ResearchOrchestrator 的 `paperclean` CLI 接口交接：操作清单、Envelope 契约、promotion 审批/幂等语义、退出码、安全边界、E2E 验收证据与接入步骤（跨仓对齐）
-31. [计算高效 Agent 信用分配文献综述](reports/2026-08-31-compute-efficient-agent-credit-assignment-literature-review.md) — 22 篇方法/实证论文 + 1 篇系统综述的原文核验、方法谱系、成本比较、研究空白与小模型实验建议
-32. [计算高效 Agent 信用分配综述计划](plans/2026-08-31-compute-efficient-agent-credit-assignment-review.md) — SkillHub skill 选择、检索边界、证据标准与交付验收
+31. [ResearchTopics 研究仓库](../../ResearchTopics/README.md) — Agent 信用分配与多目标对齐的综述、Idea、推导、实验、评审和图谱的当前入口
+32. [ResearchTopics 迁移记录](../../ResearchTopics/MIGRATION.md) — 迁移范围、实验复验、图谱统计和回退基线
 33. [Agent 信用分配文献入库与 Idea 计划](plans/2026-08-31-agent-credit-library-curation-and-ideation.md) — Zotero/Obsidian 双门禁、去重与 Idea 验收步骤
 34. [Agent 信用分配文献库整理预览](reports/2026-08-31-agent-credit-library-curation-preview.md) — 23 篇语料、21 新增/2 复用的 Zotero 精确 Diff 与 Obsidian 后续 dry-run 路由
-35. [Agent 信用分配 Idea 头脑风暴](reports/2026-08-31-agent-credit-assignment-idea-brainstorm.md) — SABCA、Credit-or-Compress 与 Provenance-Matched 三路线比较和单卡最小实验
-36. [Zep 风格 Obsidian 综述图谱设计](plans/2026-08-31-zep-inspired-obsidian-review-graph-design.md) — episode/entity/fact 映射、provenance、时间字段与轻量化边界
-37. [Zep 风格图谱实施计划](plans/2026-08-31-zep-inspired-obsidian-review-graph-implementation.md) — YAML 契约、图谱专用同步、回归与真实 dry-run
-38. [Agent 信用分配通俗讲解与导师沟通指南](guides/2026-08-31-agent-credit-assignment-plain-language-and-advisor-guide.md) — 英文术语、综述主线、SABCA 和 30 秒/3 分钟/10 分钟沟通脚本
-39. [SABCA 正式 Idea 卡](ideas/2026-08-31-sabca-stage-adaptive-budgeted-credit-assignment.md) — 阶段自适应预算信用分配的引言、技术路线、实验与可证伪条件
-40. [Zep 风格图谱真实 apply 与验收报告](reports/2026-08-31-zep-inspired-obsidian-review-graph-dry-run.md) — 首次 add 19 / conflict 0，二次 skip 19 的幂等性证据
-41. [Agent 信用分配 Zotero/Obsidian 真实验收](reports/2026-09-01-agent-credit-zotero-obsidian-acceptance.md) — Zotero 21/21 导入、图谱幂等性与 SABCA 索引验证
-42. [RACO 与冲突目标无奖励对齐文献收集计划](plans/2026-09-01-raco-literature-collection.md) — 检索边界、21 篇抽取、证据标准与入库门禁
-43. [RACO 与冲突目标下 Reward-free Alignment 系统文献地图](reports/2026-09-01-raco-conflicting-objectives-literature-map.md) — 最近邻对手、五层冲突处理谱系、阅读优先级和三个研究切口
-44. [当前科研工作流全景](guides/2026-09-01-current-research-workflow-overview.md) — D053 之前的两仓工作流历史基线
-45. [RACO 综述完善与科研工作流梳理计划](plans/2026-09-01-raco-review-and-research-workflow-overview.md) — 本轮综述和工作流说明的范围、步骤与安全边界
-46. [科研工作流架构评审](reports/2026-09-01-research-workflow-architecture-review.md) — D053 之前的两仓架构历史评审，问题证据继续保留
-47. [RACO 资料入库与科研工作流评审计划](plans/2026-09-01-raco-vault-zotero-write-and-workflow-review.md) — Zotero/Obsidian 精确 Diff、重复项边界、审批和验证步骤
-48. [RACO Zotero/Obsidian 真实写入验收](reports/2026-09-01-raco-zotero-obsidian-acceptance.md) — 20 篇入库、RACO 可恢复去重、26 个新增图谱节点和二次幂等复验
-49. [RACO 双重分类、PDF 附件与版本管理计划](plans/2026-09-01-raco-dual-classification-pdf-versioning.md) — 两集合并存、PDF 版本幂等键、写入回执与失败边界
-50. [RACO 双重分类与本地 PDF 附件验收](reports/2026-09-01-raco-dual-classification-pdf-acceptance.md) — 21/21 双重分类、20 份本地管理附件、PDF 版本哈希和云配额边界
-51. [Promotion Authorization / Receipt v1 实施计划](plans/2026-09-01-promotion-authorization-receipt-v1.md) — exact-Diff 限时授权、PaperClean 最终校验和 saga 回执实施步骤
-52. [Promotion Authorization / Receipt v1 验收](reports/2026-09-01-promotion-authorization-receipt-v1-acceptance.md) — 两仓离线契约、321 项回归、真实写入 0 与未覆盖边界
-53. [自动去重与版本化整理设计](plans/2026-09-01-automatic-curation-design.md) — AI 自动判断、人工内容保护、整理版本链和低打扰交互
-54. [Automatic Curation v1 实施计划](plans/2026-09-01-automatic-curation-v1.md) — fill-only 更新、AI 判重契约、不可变归档与 CLI 步骤
-55. [Automatic Curation v1 验收](reports/2026-09-01-automatic-curation-v1-acceptance.md) — 331 项回归、v1/v2 版本链和真实写入 0 的边界
-56. [PaperClean Research Workbench Plugin 设计](plans/2026-09-01-research-workbench-plugin-design.md) — Codex 日常对话 + Plugin/Skill + PaperClean CLI 的收敛架构
-57. [Research Workbench Plugin v1 实施计划](plans/2026-09-01-research-workbench-plugin-v1.md) — 插件骨架、工作流策略契约、测试和文档同步步骤
-58. [Research Workbench Plugin v1 验收](reports/2026-09-01-research-workbench-plugin-v1-acceptance.md) — Plugin/Skill 校验、回归证据与未安装/未真实写入边界
-59. [多目标优化核心论文深读计划](plans/2026-09-02-multi-objective-core-paper-deep-reading.md) — RACO 与五个最近邻的本地全文证据、Obsidian 写入和图谱验收步骤
-60. [多目标优化六篇核心论文深读](reports/2026-09-04-multi-objective-core-paper-deep-reading.md) — 方法层比较、理论/实验边界、更新后的研究假设和最小实验
-61. [多目标优化六篇核心论文深读验收](reports/2026-09-04-multi-objective-core-paper-deep-reading-acceptance.md) — 6/6 本地全文、真实 Vault 写入、图谱幂等性和 334 项回归证据
-62. [多目标优化 Vault 专题目录实施计划](plans/2026-09-04-multi-objective-vault-topic-layout.md) — 人可读专题层、机器图谱层、受管迁移和回退步骤
-63. [多目标优化 Vault 专题目录迁移验收](reports/2026-09-04-multi-objective-vault-topic-layout-acceptance.md) — 2 篇综述、6 篇精读、3 个导航文档的真实迁移、哈希和幂等证据
-64. [AC-RACO 可证明研究 Idea 与数学推导计划](plans/2026-09-05-raco-certified-idea-derivation.md) — 候选路线、证明边界、独立评审和完成标准
-65. [AC-RACO 正式 Idea 卡](ideas/2026-09-05-anchor-certified-raco.md) — 锚点证书触发的低成本多目标无奖励对齐、最近邻和可证伪实验
-66. [AC-RACO 数学推导记录](derivations/2026-09-05-ac-raco-mathematical-derivation.md) — 稳健 Gram、逐目标下降、RACO 型收敛、成本、随机误差接口与反例
-67. [数学优化 Skill 安全审查](reports/2026-09-05-math-optimization-skill-vetting.md) — `math-optimization-game` 的固定版本、权限与质量边界
-68. [AC-RACO 独立评审与修订回执](reports/2026-09-05-ac-raco-independent-review.md) — Major→Minor→确定性版本 Pass 的问题与修复证据
-69. [RACO 更新颖 Idea 与微型实验计划](plans/2026-09-05-novel-raco-ideas-and-micro-experiments.md) — Trial-step、KCD 与主动目标获取三路线比较及验收门槛
-70. [KCD-RACO 正式 Idea 卡](ideas/2026-09-05-kcd-raco-kernel-conflict-decomposition.md) — DPO 梯度核分解、谱误差证书、最近邻边界与小模型验证路线
-71. [KCD-RACO CPU 微型实验](reports/2026-09-05-kcd-raco-micro-experiment.md) — 有限差分 DPO 梯度、系数代理反例、冲突 F1、KKT 残差、符号证书与真实 LLM 未覆盖边界
-72. [KCD-RACO 独立评审与修订回执](reports/2026-09-05-kcd-raco-independent-review.md) — Major→Minor 的实验重构、新颖性降级与剩余真实模型边界
-73. [KCD-RACO 冻结非线性特征头 Pilot](reports/2026-09-05-kcd-raco-frozen-head-pilot.md) — 多 seed 算子基准否定显式 full-kernel 加速，并将路线收缩到诊断与真实 TorchJD/LoRA 对比
-74. [多目标四 Idea 候选赛计划](plans/2026-09-05-multi-objective-four-idea-tournament.md) — CAM、BS-RACO、CABS、SACR 的统一实验与淘汰标准
-75. [多目标四 Idea 探索与微型实验](reports/2026-09-05-multi-objective-four-idea-tournament.md) — 强基线、敏感性网格、否定结果与去混杂下一步
-76. [多目标四 Idea 独立评审与修订回执](reports/2026-09-05-multi-objective-four-idea-independent-review.md) — Major→Minor→Pass，明确当前不可宣称算法有效
-77. [多目标四 Idea 验收](reports/2026-09-05-multi-objective-four-idea-acceptance.md) — 实验复现、全量回归、Obsidian apply/幂等及最终边界
-78. [RACO/MGDA 故事优先优化计划](plans/2026-09-05-raco-mgda-story-first-optimization.md) — 从承诺、矛盾、优化对象、反例到证伪实验的两轮构思流程
-79. [RACO/MGDA Idea 尝试台账](ideas/2026-09-05-raco-mgda-idea-attempt-ledger.md) — AC、KCD、CAM、SACR、BS、CABS、BM、PC 等路线的状态、失败原因与重启门槛
-80. [BM-RACO Idea 卡](ideas/2026-09-05-bm-raco-budgeted-metric-alignment.md) — 固定系数预算与执行几何；因 dual gap 代价降级为消融
-81. [BM-RACO 数学推导](derivations/2026-09-05-bm-raco-budgeted-metric-derivation.md) — RACO-optimal 泄漏族、固定 SPD trust region 与下降界
-82. [PC-RACO 审计 Idea 卡](ideas/2026-09-05-pc-raco-preference-contract.md) — RACO correction-coefficient 审计和最小松弛证书
-83. [PC-RACO 数学推导](derivations/2026-09-05-pc-raco-preference-contract-derivation.md) — 价值函数广义逆、凸性、最小性、硬契约与理论边界
-84. [PC/BM CPU 微型实验](reports/2026-09-05-pc-raco-micro-experiment.md) — 9350 次求解、无界族、固定 SPD 反例、权重分层和否定性 BM 结果
-85. [PC-RACO 独立评审](reports/2026-09-07-pc-raco-independent-review.md) — Major→Minor→Pass 与可接受主张边界
-86. [PC-RACO 探索与 Obsidian 验收](reports/2026-09-07-pc-raco-acceptance.md) — 实验复现、全量测试、图谱 apply、导航哈希及后续门槛
+35. [Zep 风格 Obsidian 综述图谱设计](plans/2026-08-31-zep-inspired-obsidian-review-graph-design.md) — episode/entity/fact 映射、provenance、时间字段与轻量化边界
+36. [Zep 风格图谱实施计划](plans/2026-08-31-zep-inspired-obsidian-review-graph-implementation.md) — YAML 契约、图谱专用同步、回归与真实 dry-run
+37. [Zep 风格图谱真实 apply 与验收](reports/2026-08-31-zep-inspired-obsidian-review-graph-dry-run.md) — 首次 add 19 / conflict 0，二次 skip 19 的幂等性证据
+38. [Agent 信用分配 Zotero/Obsidian 真实验收](reports/2026-09-01-agent-credit-zotero-obsidian-acceptance.md) — Zotero 21/21 导入、图谱幂等性与 SABCA 索引验证
+39. [RACO 文献收集计划](plans/2026-09-01-raco-literature-collection.md) — 检索边界、21 篇抽取、证据标准与入库门禁
+40. [RACO 综述与工作流计划](plans/2026-09-01-raco-review-and-research-workflow-overview.md) — 综述及工作流整理的历史实施边界
+41. [RACO 资料入库与工作流评审计划](plans/2026-09-01-raco-vault-zotero-write-and-workflow-review.md) — Zotero/Obsidian 精确 Diff、重复边界与验证
+42. [RACO Zotero/Obsidian 真实写入验收](reports/2026-09-01-raco-zotero-obsidian-acceptance.md) — 20 篇入库、可恢复去重和图谱幂等复验
+43. [RACO 双重分类、PDF 与版本管理计划](plans/2026-09-01-raco-dual-classification-pdf-versioning.md) — 两集合并存、PDF 幂等键和失败边界
+44. [RACO 双重分类与本地 PDF 验收](reports/2026-09-01-raco-dual-classification-pdf-acceptance.md) — 21/21 双重分类、本地附件哈希和云配额边界
+45. [Promotion Authorization / Receipt v1 实施计划](plans/2026-09-01-promotion-authorization-receipt-v1.md) — exact-Diff 授权、最终校验和 saga 回执
+46. [Promotion Authorization / Receipt v1 验收](reports/2026-09-01-promotion-authorization-receipt-v1-acceptance.md) — 离线契约、321 项回归与未覆盖边界
+47. [自动去重与版本化整理设计](plans/2026-09-01-automatic-curation-design.md) — AI 判断、人工内容保护和整理版本链
+48. [Automatic Curation v1 实施计划](plans/2026-09-01-automatic-curation-v1.md) — fill-only 更新、AI 判重契约和不可变归档
+49. [Automatic Curation v1 验收](reports/2026-09-01-automatic-curation-v1-acceptance.md) — 331 项回归、v1/v2 版本链和真实写入边界
+50. [PaperClean Research Workbench Plugin 设计](plans/2026-09-01-research-workbench-plugin-design.md) — Codex 日常对话 + Plugin/Skill + PaperClean CLI 架构
+51. [Research Workbench Plugin v1 实施计划](plans/2026-09-01-research-workbench-plugin-v1.md) — 插件骨架、工作流契约、测试和文档
+52. [Research Workbench Plugin v1 验收](reports/2026-09-01-research-workbench-plugin-v1-acceptance.md) — Plugin/Skill 校验、回归证据和真实写入边界
+53. [多目标优化 Vault 专题目录实施计划](plans/2026-09-04-multi-objective-vault-topic-layout.md) — 人可读专题层、机器图谱层和受管迁移
+54. [多目标优化 Vault 专题目录迁移验收](reports/2026-09-04-multi-objective-vault-topic-layout-acceptance.md) — 真实迁移、哈希和幂等证据
+55. [课题仓库拆分设计](plans/2026-09-07-research-topic-repository-separation-design.md) — 两仓边界、迁移策略、失败回退和非目标
+56. [课题仓库拆分实施计划](plans/2026-09-07-research-topic-repository-separation.md) — 候选树、实验复验、图谱校验、文档回写和双仓提交
+57. [课题仓库拆分验收](reports/2026-09-07-research-topic-repository-separation-acceptance.md) — ResearchTopics 初始提交、PaperClean 边界收缩、实验/图谱/回归证据
 
 ## 项目定义类文档
 
@@ -106,13 +77,9 @@
 | [CHANGELOG.md](../CHANGELOG.md) | 稳定版本和未发布变更记录 | 已新增 |
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | main、feat/*、验证和发布规范 | 已新增 |
 
-## Vault 专题模板
+## Vault 专题源文件
 
-| 路径 | 作用 | 状态 |
-|---|---|---|
-| [docs/vault-topics/multi-objective/00-topic-home.md](vault-topics/multi-objective/00-topic-home.md) | 多目标优化专题首页的版本化源文档 | 已写入真实 Vault |
-| [docs/vault-topics/multi-objective/30-ideas-index.md](vault-topics/multi-objective/30-ideas-index.md) | 多目标优化 Idea 索引 | 已写入真实 Vault |
-| [docs/vault-topics/multi-objective/40-experiments-index.md](vault-topics/multi-objective/40-experiments-index.md) | 多目标优化实验索引 | 已写入真实 Vault |
+具体课题的首页、Idea 索引和实验索引已迁往 [ResearchTopics](../../ResearchTopics/README.md)。PaperClean 仅保留通用 Vault 生成、同步、图谱渲染与人工区保护能力。
 
 ## 技术路线与实施文档
 
@@ -148,10 +115,10 @@
 
 | 文档 | 作用 | 状态 |
 |---|---|---|
-| [第3周_讲义_Debug_Test_Diff与人工判断.v4-detailed.md](../第3周_讲义_Debug_Test_Diff与人工判断.v4-detailed.md) | 按参考 PPT 详细程度重写的第 3 周教案母稿, 每条规则含机制、失败原因、错误/正确写法、落地动作和 Zotero 项目承载 | 已新增 |
-| [第3周_讲义_Debug_Test_Diff与人工判断.v3-before-test-harness.md](../第3周_讲义_Debug_Test_Diff与人工判断.v3-before-test-harness.md) | 当前第 3 周讲义 v3 主体 | 待继续改造 |
-| [第3周_讲义问题诊断与改造范式.md](../第3周_讲义问题诊断与改造范式.md) | 指出现有讲义“带过点、不实际”的问题, 提出 Evidence Ladder | 已确认 |
-| [debug-test-diff.md](../debug-test-diff.md) | Debug / Test / Diff 教学设计和练习素材清单 | 教学设计 |
+| [第3周_讲义_Debug_Test_Diff与人工判断.v4-detailed.md](../brainstorm/第3周_讲义_Debug_Test_Diff与人工判断.v4-detailed.md) | 按参考 PPT 详细程度重写的第 3 周教案母稿, 每条规则含机制、失败原因、错误/正确写法、落地动作和 Zotero 项目承载 | 已新增 |
+| [第3周_讲义_Debug_Test_Diff与人工判断.v3-before-test-harness.md](../brainstorm/第3周_讲义_Debug_Test_Diff与人工判断.v3-before-test-harness.md) | 当前第 3 周讲义 v3 主体 | 待继续改造 |
+| [第3周_讲义问题诊断与改造范式.md](../brainstorm/第3周_讲义问题诊断与改造范式.md) | 指出现有讲义“带过点、不实际”的问题, 提出 Evidence Ladder | 已确认 |
+| [debug-test-diff.md](../brainstorm/debug-test-diff.md) | Debug / Test / Diff 教学设计和练习素材清单 | 教学设计 |
 
 ## 代码与示例入口
 

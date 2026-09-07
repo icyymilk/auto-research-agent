@@ -23,6 +23,8 @@ Debug、Test、Diff 与人工判断继续作为产品质量原则，但不再限
 - 用户与 Codex 的日常对话是唯一高层编排入口；科研方法以 Skill 提供，Plugin 负责打包 Skill、PaperClean CLI/MCP adapter 与可选 UI。系统不再依赖独立 ResearchOrchestrator 或 LangGraph 总状态机。
 - PaperClean 不承载对话规划，只提供版本化 CLI/JSON（必要时增加薄 MCP）和确定性副作用执行；Zotero、Obsidian 与不可变 CurationVersion 是跨会话事实和整理状态。
 - Agent 可以自动选择和串联模块，并在 D052 边界内自主处理疑似重复和低风险整理；不得覆盖非空 Zotero 事实、Obsidian human 区、永久删除资料，或把未经验证的 Idea/实验结论写成事实。
+- 具体课题的综述、Idea、数学推导、实验代码/结果、独立评审和经审查研究图谱必须位于外部 `ResearchTopics` 仓库或其它明确的课题模块，不再进入 PaperClean 产品仓库。
+- PaperClean 可通过显式 CLI 路径读取外部课题图谱，但不得 import 课题实验代码、共享实验依赖，或将课题状态复制到 PaperClean 数据模型。
 - 每次副作用仍绑定 operation、target 和 artifact/Diff hash，并执行 preview、策略校验、apply、verify。任何输入或 Diff 变化都会使旧计划失效；对话恢复不能取代写前重读、幂等、冲突零写入和可恢复回退。
 
 ## 2. 最小输入

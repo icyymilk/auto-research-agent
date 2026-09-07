@@ -1,5 +1,12 @@
 # 项目记忆:Zotero 文献整理收纳系统
 
+## 2026-09-07：课题资产外置为 ResearchTopics
+
+- 代码审计确认实验与 PaperClean 没有运行时 import 耦合，但已在仓库职责、Git 历史、文档索引和图谱配置上高度耦合。
+- 建立相邻 `ResearchTopics` 仓库，用于 Agent 信用分配和多目标对齐的综述、Idea、推导、实验、评审和图谱；初始提交 `28532db`。
+- PaperClean 只保留通用 Zotero/Obsidian 基础设施、安全执行层和 Plugin。课题资产通过显式外部配置路径接入，不新增数据库或编排器。
+- 下方 AC/KCD/PC-RACO 等条目保留为 PaperClean 曾经承载课题资产的历史；当前研究状态以 `ResearchTopics/HANDOFF.md` 为准。
+
 ## 2026-09-05：多目标四 Idea 候选赛
 
 - CAM、BS-RACO、CABS、SACR 共用一套可复现 CPU 合成实验；独立评审从 Major 经修订到 Pass，但 Pass 仅表示否定性结论可信。

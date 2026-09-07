@@ -6,7 +6,7 @@
 
 项目最初来自「Debug / Test / Diff 与人工判断」课程，现已升级为长期维护的产品项目；教学材料保留为工程实践资产，不再决定产品范围。
 
-**当前状态：** PaperClean 聚焦 Zotero/Obsidian 文献整理，并通过仓库内 `paperclean-research-workbench` Plugin 供 Codex 日常对话调用；独立 ResearchOrchestrator 已冻结为历史原型 · 主工作流使用 **Zotero key 读入/写入**（Local API 读 + Web API 按 key 写）· 真实 Vault **168 篇笔记 / 6 主题 / 15 关键词子核**。
+**当前状态：** PaperClean 聚焦 Zotero/Obsidian 文献整理，并通过仓库内 `paperclean-research-workbench` Plugin 供 Codex 日常对话调用；具体课题综述、Idea、推导和实验已拆分到相邻 `ResearchTopics` 仓库；独立 ResearchOrchestrator 已冻结为历史原型 · 主工作流使用 **Zotero key 读入/写入**（Local API 读 + Web API 按 key 写）· 真实 Vault **168 篇笔记 / 6 主题 / 15 关键词子核**。
 
 ---
 
@@ -56,6 +56,7 @@ Zotero 7 本地 API / Zotero CSV / YAML / 单篇 PDF
 | 6 | 2026-08-14 | AI 字段增强：DeepSeek 批量推断（主题/标签/关键词/缺失摘要/年份/元数据候选/聚类描述/重要性）、置信度门禁、图谱节点重要性着色、Zotero 写回 ai-generated 标注 | ✅ 已完成 |
 | 7 | 2026-08-15 | Research Cockpit MVP 验证后抽离为独立 ResearchOrchestrator；PaperClean 仅作为未来 adapter | ✅ 已解耦 |
 | 8 | 2026-09-01 | 总编排收敛为 Codex 日常对话 + Plugin/Skill；ResearchOrchestrator 冻结为历史原型 | ✅ Plugin v1 |
+| 9 | 2026-09-07 | 具体课题综述、Idea、推导、实验和研究图谱外置到 ResearchTopics | ✅ 已拆仓 |
 
 **关键验收证据：**
 

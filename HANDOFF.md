@@ -2,6 +2,15 @@
 
 日期: 2026-09-07
 
+## 2026-09-07 科研课题与 PaperClean 已拆仓
+
+- 具体课题的综述、Idea、推导、实验、评审、Vault 导航源文件和综合研究图谱已迁往相邻仓库 `/Users/cyx/Downloads/GIT仓库/ResearchTopics`，初始提交为 `28532db`。
+- PaperClean 现在只保留 Zotero/Obsidian 可信事实、查重整理、图谱渲染、preview/apply/verify、evidence 和人工内容保护。Research Workbench Plugin 继续属于 PaperClean。
+- 外部图谱继续由 PaperClean `--knowledge-graph-config` 读取，不形成 Python import 依赖。候选图谱保持 26 documents / 74 entities / 98 relations / 100 notes。
+- 本文下方 2026-08-31 至 2026-09-07 的课题详情保留为历史证据；其中 `docs/ideas`、`docs/derivations`、`experiments` 等旧路径表示事件发生时的位置，不再是当前入口。
+- 当前 PaperClean 分支：`feat/research-topic-separation-v1`。拆分前课题全量基线：`7b483b8`；拆分设计检查点：`5e0c2a2`。
+- 拆分本身不修改 Zotero 条目、PDF 或 Obsidian 人工内容。
+
 ## 2026-09-07 PC-RACO 故事优先探索
 
 - 从 RACO/CAGrad/MGDA 空白重新按“承诺→矛盾→优化对象→性质→反例→实验”构思。固定预算 BM-RACO 能约束归一化后系数，但明显增加 CAGrad dual gap，已降级为消融。

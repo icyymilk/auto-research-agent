@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-09-07
+
+- 将 Agent 信用分配与多目标对齐的综述、Idea、推导、实验、评审和研究图谱迁往独立 `ResearchTopics` 仓库。
+- PaperClean 保留通用 Zotero/Obsidian 安全执行层和 Research Workbench Plugin；外部图谱继续经显式 CLI 配置路径读取。
+- 拆分不修改 Zotero、PDF 或 Obsidian 人工内容，并保留拆分前 Git 基线供回退。
+
 本项目遵循语义化版本。未发布改动记录在 `Unreleased`，稳定版本通过 `vX.Y.Z` Git 标签标记。
 
 ## Unreleased
