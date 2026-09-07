@@ -32,6 +32,13 @@
 - 自动化硬边界是只补空字段、不覆盖人工事实或 Obsidian human 区、不永久删除，并完整保存判断与方案版本。
 - v1 已实现 AI 决策契约、conflict 消歧、v1/v2 归档和 fill-only 更新；真实自动 apply 仍待接入。决策见 D052。
 
+## 2026-09-07：PC-RACO 系数语义审计
+
+- 固定预算 BM-RACO 在 toy 中严格守住 correction coefficient cap，但明显牺牲 CAGrad dual optimality，已降级为消融。
+- PC-RACO 的稳固贡献边界是：RACO 归一化后系数的 RACO-optimal 无界构造，以及通过经典 value-function inversion 计算指定 dual 阈值的最小 coefficient relaxation；它不是新聚合器。
+- 独立评审 Major→Minor→Pass，推动 dual/primal 术语纠正、9350 次全部内部求解证书、两种权重分布和固定 SPD/AdamW 边界。
+- Obsidian 多目标专题已加入完整 Idea 尝试台账、BM/PC 推导、实验和评审，图谱幂等为 skip 100。下一步只做真实 instrumentation，不做确认性训练。
+
 日期:2026-08-02
 
 ## 1. 文档职责

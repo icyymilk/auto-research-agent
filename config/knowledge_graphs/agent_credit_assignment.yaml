@@ -71,6 +71,34 @@ documents:
     title: 多目标四Idea独立评审与修订回执
     source_path: docs/reports/2026-09-05-multi-objective-four-idea-independent-review.md
     vault_path: 10_专题/多目标优化/40 实验设计/多目标四Idea独立评审与修订回执.md
+  - id: raco-mgda-idea-ledger
+    title: RACO-MGDA Idea尝试台账
+    source_path: docs/ideas/2026-09-05-raco-mgda-idea-attempt-ledger.md
+    vault_path: 10_专题/多目标优化/30 研究想法/RACO-MGDA Idea尝试台账.md
+  - id: bm-raco-idea
+    title: BM-RACO：预算化执行几何
+    source_path: docs/ideas/2026-09-05-bm-raco-budgeted-metric-alignment.md
+    vault_path: 10_专题/多目标优化/30 研究想法/BM-RACO：预算化执行几何.md
+  - id: bm-raco-derivation
+    title: BM-RACO 数学推导记录
+    source_path: docs/derivations/2026-09-05-bm-raco-budgeted-metric-derivation.md
+    vault_path: 10_专题/多目标优化/30 研究想法/BM-RACO 数学推导记录.md
+  - id: pc-raco-idea
+    title: PC-RACO：偏好契约下的冲突规避
+    source_path: docs/ideas/2026-09-05-pc-raco-preference-contract.md
+    vault_path: 10_专题/多目标优化/30 研究想法/PC-RACO：偏好契约下的冲突规避.md
+  - id: pc-raco-derivation
+    title: PC-RACO 数学推导记录
+    source_path: docs/derivations/2026-09-05-pc-raco-preference-contract-derivation.md
+    vault_path: 10_专题/多目标优化/30 研究想法/PC-RACO 数学推导记录.md
+  - id: pc-raco-experiment
+    title: PC-RACO与BM-RACO微型实验
+    source_path: docs/reports/2026-09-05-pc-raco-micro-experiment.md
+    vault_path: 10_专题/多目标优化/40 实验设计/PC-RACO与BM-RACO微型实验.md
+  - id: pc-raco-review
+    title: PC-RACO独立评审与修订回执
+    source_path: docs/reports/2026-09-07-pc-raco-independent-review.md
+    vault_path: 10_专题/多目标优化/40 实验设计/PC-RACO独立评审与修订回执.md
   - id: workflow-overview
     title: 当前科研工作流全景
     source_path: docs/guides/2026-09-01-current-research-workflow-overview.md
@@ -127,6 +155,24 @@ entities:
     summary: 标注翻转、标注者异质和不可传递偏好会破坏稳定的共同下降方向假设。
     aliases: [preference noise, cyclic preference]
     sources: [raco-review]
+  - id: post-normalization-preference-leakage
+    type: problem
+    name: 归一化后偏好泄漏
+    summary: RACO 在裁剪后重新归一化修正混合，使低用户权重目标的相对占比仍可能无界放大。
+    aliases: [post-normalization preference leakage, hidden reweighting]
+    sources: [bm-raco-idea, bm-raco-derivation, pc-raco-idea, pc-raco-derivation]
+  - id: optimizer-metric-mismatch
+    type: problem
+    name: 求解几何与执行几何错配
+    summary: 欧氏空间中的 conflict-averse 方向交给 Adam 类预条件器后，实际一阶改善由另一 metric 决定。
+    aliases: [solver optimizer mismatch, Adam metric mismatch]
+    sources: [bm-raco-idea, bm-raco-derivation, pc-raco-idea]
+  - id: hidden-conflict-avoidance-price
+    type: problem
+    name: 冲突规避的隐藏偏好价格
+    summary: 获得更强的最差目标改善可能要求显著偏离用户权重，但 RACO 不直接报告这一代价。
+    aliases: [price of conflict avoidance, preference relaxation cost]
+    sources: [pc-raco-idea, pc-raco-derivation, pc-raco-experiment]
   - id: dynamic-user-weights
     type: problem
     name: 动态用户权重
@@ -454,6 +500,44 @@ entities:
     aliases: [Kernel Conflict Decomposition RACO]
     status: diagnostic-hypothesis-explicit-kernel-rejected-torchjd-pilot-pending
     sources: [kcd-raco-idea, kcd-raco-experiment, kcd-raco-frozen-head]
+  - id: bm-raco
+    type: idea
+    name: BM-RACO
+    summary: 在归一化后的修正混合和实际执行 metric 中施加固定乘法预算；实验显示守约但明显损失冲突规避，已降级为消融。
+    aliases: [Budgeted Metric RACO]
+    status: downgraded-ablation
+    sources: [bm-raco-idea, bm-raco-derivation, pc-raco-experiment]
+  - id: pc-raco
+    type: idea
+    name: PC-RACO
+    summary: 对指定 CAGrad dual-gap 消除比例求全局最小修正系数放大倍数，并在超过用户硬上限时返回不可行证书。
+    aliases: [Preference-Contract RACO, just-enough preference relaxation]
+    status: auditing-hypothesis-not-training-approved
+    sources: [pc-raco-idea, pc-raco-derivation, pc-raco-experiment]
+  - id: minimum-preference-relaxation
+    type: method
+    name: 最小偏好松弛
+    summary: 在达到指定 CAGrad dual 阈值的凸可行域内最小化 max_i q_i/w_i，量化修正系数相对用户权重的必要松弛。
+    aliases: [minimum multiplicative relaxation]
+    sources: [pc-raco-idea, pc-raco-derivation]
+  - id: preference-contract-certificate
+    type: method
+    name: 偏好契约证书
+    summary: 报告指定 dual-gap 消除率所需的最小系数放大倍数，或在硬预算下报告最大可达比例和不可行状态。
+    aliases: [contract infeasibility certificate]
+    sources: [pc-raco-idea, pc-raco-derivation]
+  - id: pc-raco-micro
+    type: experiment
+    name: PC-RACO与BM-RACO微型实验
+    summary: 检验归一化泄漏、执行 metric 反例、固定预算代价和最小偏好价格；只支持机制，不支持真实模型性能。
+    aliases: [preference contract micro experiment]
+    sources: [pc-raco-experiment]
+  - id: pc-raco-independent-review
+    type: experiment
+    name: PC-RACO 独立评审
+    summary: 对无界族、dual/primal 语义、全部内部求解、固定 SPD 边界和经典价值函数重叠进行 Major 至 Minor 至 Pass 审查。
+    aliases: [PC-RACO independent review]
+    sources: [pc-raco-review]
   - id: cam-dpo
     type: idea
     name: CAM-DPO
@@ -592,6 +676,74 @@ relations:
     to: low-rank-conflict-kernel
     fact: 内在低秩与簇结构可用小秩恢复冲突方向，各向同性几何则需要更高秩。
     sources: [kcd-raco-experiment]
+  - from: raco-cagrad-clip
+    type: 暴露
+    to: post-normalization-preference-leakage
+    fact: 裁剪发生在归一化之前；两目标构造证明低权重目标在最终修正混合中的相对放大可随最小权重趋零而发散。
+    sources: [bm-raco-derivation, pc-raco-derivation]
+    evidence_urls: [https://arxiv.org/abs/2602.02495]
+  - from: optimizer-metric-mismatch
+    type: 可能放大
+    to: post-normalization-preference-leakage
+    fact: 针对性二维反例中，几乎全部分配给低权重目标的修正经条件数一百万的 metric 执行后，使加权方向内积变为负值。
+    sources: [pc-raco-experiment]
+  - from: bm-raco
+    type: 约束
+    to: post-normalization-preference-leakage
+    fact: BM-RACO 在归一化后的 simplex 系数上施加 q_i 不超过 kappa w_i 的固定乘法预算。
+    sources: [bm-raco-idea, bm-raco-derivation]
+  - from: pc-raco-micro
+    type: 否定主方法地位
+    to: bm-raco
+    fact: 固定预算能够守约，但相对 metric CAGrad 明显牺牲最差目标改善，因此仅保留为前沿消融。
+    sources: [pc-raco-experiment]
+  - from: hidden-conflict-avoidance-price
+    type: 推动
+    to: minimum-preference-relaxation
+    fact: 不再手选固定预算，而是询问消除指定比例 CAGrad dual gap 所必需的最小修正系数放大。
+    sources: [pc-raco-idea, pc-raco-derivation]
+  - from: pc-raco
+    type: 使用
+    to: minimum-preference-relaxation
+    fact: PC-RACO 通过凸 sublevel 约束联合求解修正混合和最小乘法预算。
+    sources: [pc-raco-idea, pc-raco-derivation]
+  - from: minimum-preference-relaxation
+    type: 生成
+    to: preference-contract-certificate
+    fact: 最优值给出达到指定 dual 阈值的全局最小系数松弛；硬上限不足时可返回最大可达比例。
+    sources: [pc-raco-derivation]
+  - from: pc-raco
+    type: 扩展并审计
+    to: raco-cagrad-clip
+    fact: PC-RACO 保留 RACO 的冲突规避目标，但把归一化后的隐式改权重改成可查询和可拒绝的显式契约。
+    sources: [pc-raco-idea]
+    evidence_urls: [https://arxiv.org/abs/2602.02495]
+  - from: pc-raco
+    type: 采用执行几何
+    to: optimizer-metric-mismatch
+    fact: 所有 dual gap、trust-region 与下降证书均在固定 SPD 执行 metric 中定义；metric-aware 本身不作为首创，也不等价于完整 MAdam。
+    sources: [pc-raco-idea, pc-raco-derivation]
+    evidence_urls: [https://arxiv.org/abs/2606.03904]
+  - from: pc-raco
+    type: 首先验证于
+    to: pc-raco-micro
+    fact: CPU 合成实验先验证泄漏机制、最小价格和数值约束，再决定是否进入真实 LoRA 与 AdamW instrumentation。
+    sources: [pc-raco-experiment]
+  - from: pc-raco-micro
+    type: 条件支持
+    to: hidden-conflict-avoidance-price
+    fact: 180 个合成问题中，温和权重下消除 50% 和 90% dual gap 的平均最小松弛约为 1.68 和 4.48，偏斜权重下约为 14.42 和 607.67。
+    sources: [pc-raco-experiment]
+  - from: pc-raco-independent-review
+    type: 限定主张
+    to: pc-raco
+    fact: Major 至 Minor 修订后最终 Pass 只认可 correction-coefficient 审计与最小松弛证书，不认可真实 LLM 效果或投稿级新颖性。
+    sources: [pc-raco-review]
+  - from: pc-raco-independent-review
+    type: 审核
+    to: pc-raco-micro
+    fact: 独立复跑确认 9350 次求解零失败、无界族与执行几何反例成立，且要求保留 dual/primal 和固定 SPD/AdamW 边界。
+    sources: [pc-raco-review]
   - from: outcome-credit
     type: 暴露局限
     to: sparse-terminal-reward

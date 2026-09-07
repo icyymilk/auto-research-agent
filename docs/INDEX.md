@@ -1,6 +1,6 @@
 # 文档索引
 
-日期: 2026-09-04
+日期: 2026-09-07
 
 ## 推荐阅读顺序
 
@@ -81,6 +81,15 @@
 75. [多目标四 Idea 探索与微型实验](reports/2026-09-05-multi-objective-four-idea-tournament.md) — 强基线、敏感性网格、否定结果与去混杂下一步
 76. [多目标四 Idea 独立评审与修订回执](reports/2026-09-05-multi-objective-four-idea-independent-review.md) — Major→Minor→Pass，明确当前不可宣称算法有效
 77. [多目标四 Idea 验收](reports/2026-09-05-multi-objective-four-idea-acceptance.md) — 实验复现、全量回归、Obsidian apply/幂等及最终边界
+78. [RACO/MGDA 故事优先优化计划](plans/2026-09-05-raco-mgda-story-first-optimization.md) — 从承诺、矛盾、优化对象、反例到证伪实验的两轮构思流程
+79. [RACO/MGDA Idea 尝试台账](ideas/2026-09-05-raco-mgda-idea-attempt-ledger.md) — AC、KCD、CAM、SACR、BS、CABS、BM、PC 等路线的状态、失败原因与重启门槛
+80. [BM-RACO Idea 卡](ideas/2026-09-05-bm-raco-budgeted-metric-alignment.md) — 固定系数预算与执行几何；因 dual gap 代价降级为消融
+81. [BM-RACO 数学推导](derivations/2026-09-05-bm-raco-budgeted-metric-derivation.md) — RACO-optimal 泄漏族、固定 SPD trust region 与下降界
+82. [PC-RACO 审计 Idea 卡](ideas/2026-09-05-pc-raco-preference-contract.md) — RACO correction-coefficient 审计和最小松弛证书
+83. [PC-RACO 数学推导](derivations/2026-09-05-pc-raco-preference-contract-derivation.md) — 价值函数广义逆、凸性、最小性、硬契约与理论边界
+84. [PC/BM CPU 微型实验](reports/2026-09-05-pc-raco-micro-experiment.md) — 9350 次求解、无界族、固定 SPD 反例、权重分层和否定性 BM 结果
+85. [PC-RACO 独立评审](reports/2026-09-07-pc-raco-independent-review.md) — Major→Minor→Pass 与可接受主张边界
+86. [PC-RACO 探索与 Obsidian 验收](reports/2026-09-07-pc-raco-acceptance.md) — 实验复现、全量测试、图谱 apply、导航哈希及后续门槛
 
 ## 项目定义类文档
 

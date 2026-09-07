@@ -6,6 +6,10 @@
 
 ### Added
 
+- 新增 PC-RACO 审计路线：证明 RACO clipping 后归一化 correction coefficient 在一族真实 dual 最优解上可无界，并以经典 value-function inversion 给出最小系数松弛与硬契约不可行证书。
+- 新增 BM/PC 纯 NumPy 微型实验：180 个随机问题、两种权重分布、9350 次求解零失败、固定 SPD 方向翻转反例及完整误差区间；固定预算 BM 因 dual gap 代价降级为消融。
+- 新增 RACO/MGDA Idea 尝试台账和独立评审闭环；评审 Major→Minor→Pass，最终只认可审计工具定位，不认可真实 LLM 效果或投稿级新颖性。
+- 多目标 Obsidian 专题新增 BM/PC Idea、推导、实验、评审与 13 条综述逻辑关系；graph-only apply 后最终幂等 dry-run 为 skip 100，三个导航文件哈希一致。
 - 新增多目标无奖励对齐四 Idea 候选赛：CAM-DPO、BS-RACO、CABS-DPO、SACR-DPO 使用统一纯 NumPy 任务、固定 seed、敏感性网格和淘汰线；原始 JSON 与验证器一并留档。
 - 新增独立评审闭环：首轮 Major 揭示 CAM 强基线/不变性失败与 SACR 循环论证，修正原始梯度、强基线、文档和验证后最终 Pass；明确没有 Idea 获得确认性训练资格。
 - 新增 KCD-RACO Idea：用 `G=JA`、`H=A^TKA` 精确分解多目标 DPO 的偏好系数与 response-pair Jacobian 几何，并给出低秩谱误差与冲突符号证书。

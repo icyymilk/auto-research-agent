@@ -1,6 +1,17 @@
 # 主会话交接文档
 
-日期: 2026-09-05
+日期: 2026-09-07
+
+## 2026-09-07 PC-RACO 故事优先探索
+
+- 从 RACO/CAGrad/MGDA 空白重新按“承诺→矛盾→优化对象→性质→反例→实验”构思。固定预算 BM-RACO 能约束归一化后系数，但明显增加 CAGrad dual gap，已降级为消融。
+- 当前保留的 PC-RACO 不是新梯度聚合器，而是 `RACO correction-coefficient auditing + minimum relaxation certificate`：对指定 dual-gap 消除率，求最小 $\max_i q_i/w_i$；超出硬预算则报告不可行。
+- 已证明一族真实 RACO dual 最优解 $G=[1,-a]$、$w=(1-\epsilon,\epsilon)$ 产生 $q_2/w_2=1/\epsilon\to\infty$；另有固定 SPD 条件数 $10^6$ 使欧氏 RACO 加权方向翻转的构造。
+- 微型实验含 180 个随机问题和两种权重分布；共 9350 次求解、失败 0。温和权重下消除 50%/90% dual gap 的平均最小松弛约 1.68/4.48，偏斜权重下约 14.42/607.67；这些不是行为偏好倍数。
+- 独立评审从 Major→Minor→Pass；Pass 只认可理论、数值和审计定位内部一致，不认可真实 LLM 效果、完整 MAdam 比较或投稿级新颖性。
+- Obsidian graph-only apply 为 add 16 / update 1 / skip 83 / conflict 0 / stale 0；最终 dry-run skip 100。图谱现为 26 documents / 74 entities / 98 relations / 100 notes，三个专题导航文件哈希一致。本轮未修改 Zotero。
+- 入口：`docs/ideas/2026-09-05-pc-raco-preference-contract.md`、`docs/derivations/2026-09-05-pc-raco-preference-contract-derivation.md`、`docs/reports/2026-09-05-pc-raco-micro-experiment.md`、`docs/reports/2026-09-07-pc-raco-independent-review.md`、`experiments/bm_raco_micro/`。
+- 下一步仅允许 LoRA/AdamW instrumentation pilot：加入完整 MAdam 强基线，并检验证书能否预测 primal worst-objective improvement 与最终行为偏移。
 
 ## 2026-09-05 多目标四 Idea 候选赛
 

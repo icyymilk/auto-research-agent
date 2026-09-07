@@ -1,0 +1,2392 @@
+{
+  "config": {
+    "seed": 5092026,
+    "parameter_dim": 24,
+    "objectives": [
+      2,
+      4,
+      8
+    ],
+    "preconditioner_conditions": [
+      1,
+      100,
+      10000
+    ],
+    "kappas": [
+      1.0,
+      1.5,
+      2.0,
+      4.0
+    ],
+    "dual_gap_reduction_targets": [
+      0.5,
+      0.9
+    ],
+    "weight_regimes": [
+      {
+        "name": "skewed",
+        "dirichlet_alpha": 0.35,
+        "floor": 1e-05
+      },
+      {
+        "name": "moderate",
+        "dirichlet_alpha": 2.0,
+        "floor": 0.02
+      }
+    ],
+    "budget_bisection_steps": 24,
+    "trials_per_cell": 10,
+    "c": 0.4,
+    "solver_steps": 1500,
+    "solver_tolerance": 2.1e-05
+  },
+  "environment": {
+    "python": "3.12.14",
+    "platform": "macOS-15.5-arm64-arm-64bit",
+    "numpy": "2.3.5",
+    "device": "CPU"
+  },
+  "raco_optimal_unbounded_leakage_family": [
+    {
+      "epsilon": 0.1,
+      "dual_solution": [
+        2.2204460492503126e-16,
+        0.9999999999999998
+      ],
+      "normalized_clipped_mixture": [
+        2.2204460492503076e-15,
+        0.9999999999999978
+      ],
+      "low_weight_relative_amplification": 9.999999999999977,
+      "dual_relative_objective_gap_bound": 1.353498986196406e-16
+    },
+    {
+      "epsilon": 0.01,
+      "dual_solution": [
+        1.1102230246251565e-16,
+        1.0
+      ],
+      "normalized_clipped_mixture": [
+        1.1102230246251442e-14,
+        0.9999999999999889
+      ],
+      "low_weight_relative_amplification": 99.99999999999889,
+      "dual_relative_objective_gap_bound": 5.0647765924621195e-17
+    },
+    {
+      "epsilon": 0.001,
+      "dual_solution": [
+        1.1102230246251565e-16,
+        1.0
+      ],
+      "normalized_clipped_mixture": [
+        1.1102230246250332e-13,
+        0.999999999999889
+      ],
+      "low_weight_relative_amplification": 999.9999999998889,
+      "dual_relative_objective_gap_bound": 5.118191789872889e-17
+    },
+    {
+      "epsilon": 0.0001,
+      "dual_solution": [
+        1.1102230246251565e-16,
+        1.0
+      ],
+      "normalized_clipped_mixture": [
+        1.1102230246239238e-12,
+        0.9999999999988898
+      ],
+      "low_weight_relative_amplification": 9999.999999988897,
+      "dual_relative_objective_gap_bound": 5.123515004003043e-17
+    }
+  ],
+  "targeted_optimizer_mismatch_counterexample": {
+    "weights": [
+      0.9999735047717127,
+      2.649522828740002e-05
+    ],
+    "normalized_clipped_mixture": [
+      4.1902753679932555e-12,
+      0.9999999999958097
+    ],
+    "preconditioner_diagonal": [
+      1.0,
+      1000000.0
+    ],
+    "weighted_directional_improvement": -6674.374028094555,
+    "weighted_descent_failed": true,
+    "dual_solution_distance_to_endpoint": 1.1102230246251565e-16,
+    "dual_relative_objective_gap_bound": 1.6166003121724182e-17
+  },
+  "cells": {
+    "m=2,cond=1,weights=skewed": {
+      "weighted": {
+        "weighted_directional_improvement": 0.7663632685081028,
+        "worst_normalized_objective_improvement": -0.7362425016376747,
+        "mean_normalized_objective_improvement": 0.1202762931537964,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.18513182619239654,
+        "actual_metric_correction_ratio": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0
+      },
+      "raco_euclidean_executed_by_p": {
+        "weighted_directional_improvement": 0.5262006030666132,
+        "worst_normalized_objective_improvement": -0.45851054686223164,
+        "mean_normalized_objective_improvement": 0.20097238035921383,
+        "preference_leakage": 64.18276432438604,
+        "minimum_user_weight": 0.18513182619239654,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 282.1597031957319
+      },
+      "metric_cagrad": {
+        "weighted_directional_improvement": 0.5262006030666122,
+        "worst_normalized_objective_improvement": -0.4585105468622327,
+        "mean_normalized_objective_improvement": 0.20097238035921353,
+        "preference_leakage": 64.1827643243871,
+        "minimum_user_weight": 0.18513182619239654,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 282.15970319573756
+      },
+      "bm_raco_kappa_1": {
+        "weighted_directional_improvement": 1.0729085759113437,
+        "worst_normalized_objective_improvement": -0.7362425016376747,
+        "mean_normalized_objective_improvement": 0.12027629315379644,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.18513182619239654,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0,
+        "dual_objective_regret_vs_metric_cagrad": 1.326295390656423
+      },
+      "bm_raco_kappa_1.5": {
+        "weighted_directional_improvement": 1.0667798250039375,
+        "worst_normalized_objective_improvement": -0.6738145372019374,
+        "mean_normalized_objective_improvement": 0.13571559972194852,
+        "preference_leakage": 1.5,
+        "minimum_user_weight": 0.18513182619239654,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.5000000000000002,
+        "dual_objective_regret_vs_metric_cagrad": 1.1887772645752515
+      },
+      "bm_raco_kappa_2": {
+        "weighted_directional_improvement": 1.0234667459775526,
+        "worst_normalized_objective_improvement": -0.5947026243084514,
+        "mean_normalized_objective_improvement": 0.15360532633069207,
+        "preference_leakage": 1.9999999999999996,
+        "minimum_user_weight": 0.18513182619239654,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 2.0,
+        "dual_objective_regret_vs_metric_cagrad": 1.0711398097039413
+      },
+      "bm_raco_kappa_4": {
+        "weighted_directional_improvement": 0.9122472098273781,
+        "worst_normalized_objective_improvement": -0.5214737949057341,
+        "mean_normalized_objective_improvement": 0.17596560589938184,
+        "preference_leakage": 3.5998661211826737,
+        "minimum_user_weight": 0.18513182619239654,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 3.9999999999999996,
+        "dual_objective_regret_vs_metric_cagrad": 0.7968903663647968
+      },
+      "pc_raco_rho_0.5": {
+        "weighted_directional_improvement": 1.0173575485814805,
+        "worst_normalized_objective_improvement": -0.5796871682810238,
+        "mean_normalized_objective_improvement": 0.16520224862387412,
+        "preference_leakage": 26.51098523597768,
+        "minimum_user_weight": 0.18513182619239654,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 26.51098523597768,
+        "dual_gap_reduction": 0.5000000513432743,
+        "relative_budget_bracket_width": 1.5084950608104479e-07,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 116.58592305382284
+      },
+      "pc_raco_rho_0.9": {
+        "weighted_directional_improvement": 0.5818594831180544,
+        "worst_normalized_objective_improvement": -0.43039480887048764,
+        "mean_normalized_objective_improvement": 0.20821290944797805,
+        "preference_leakage": 53.337524917540655,
+        "minimum_user_weight": 0.18513182619239654,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 53.337524917540655,
+        "dual_gap_reduction": 0.9000000559689711,
+        "relative_budget_bracket_width": 1.5084950609701848e-07,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 233.1557163497634
+      }
+    },
+    "m=2,cond=1,weights=moderate": {
+      "weighted": {
+        "weighted_directional_improvement": 0.419073932365807,
+        "worst_normalized_objective_improvement": -0.32077136466952444,
+        "mean_normalized_objective_improvement": 0.20894615961458718,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.39388076800632615,
+        "actual_metric_correction_ratio": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0
+      },
+      "raco_euclidean_executed_by_p": {
+        "weighted_directional_improvement": 0.33254704919681893,
+        "worst_normalized_objective_improvement": -0.09000745169045124,
+        "mean_normalized_objective_improvement": 0.2490745597826077,
+        "preference_leakage": 2.0272291675571688,
+        "minimum_user_weight": 0.39388076800632615,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 3.668075219253544
+      },
+      "metric_cagrad": {
+        "weighted_directional_improvement": 0.3294172127450622,
+        "worst_normalized_objective_improvement": -0.07257842889741176,
+        "mean_normalized_objective_improvement": 0.24965954170032748,
+        "preference_leakage": 2.076540448254502,
+        "minimum_user_weight": 0.39388076800632615,
+        "actual_metric_correction_ratio": 0.4000000000000001,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 3.668075219253546
+      },
+      "bm_raco_kappa_1": {
+        "weighted_directional_improvement": 0.5867035053121299,
+        "worst_normalized_objective_improvement": -0.32077136466952444,
+        "mean_normalized_objective_improvement": 0.20894615961458718,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.39388076800632615,
+        "actual_metric_correction_ratio": 0.4000000000000001,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0,
+        "dual_objective_regret_vs_metric_cagrad": 0.5970194397478709
+      },
+      "bm_raco_kappa_1.5": {
+        "weighted_directional_improvement": 0.5355855789422354,
+        "worst_normalized_objective_improvement": -0.14842549222031648,
+        "mean_normalized_objective_improvement": 0.23239417305848553,
+        "preference_leakage": 1.400042242815028,
+        "minimum_user_weight": 0.39388076800632615,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.5000000000000002,
+        "dual_objective_regret_vs_metric_cagrad": 0.25967072202452524
+      },
+      "bm_raco_kappa_2": {
+        "weighted_directional_improvement": 0.39682377638526095,
+        "worst_normalized_objective_improvement": -0.0838312634094581,
+        "mean_normalized_objective_improvement": 0.24702708289001313,
+        "preference_leakage": 1.6436093847725792,
+        "minimum_user_weight": 0.39388076800632615,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 2.0,
+        "dual_objective_regret_vs_metric_cagrad": 0.07380263478917146
+      },
+      "bm_raco_kappa_4": {
+        "weighted_directional_improvement": 0.32953736188918825,
+        "worst_normalized_objective_improvement": -0.07200938818629674,
+        "mean_normalized_objective_improvement": 0.2497726842617885,
+        "preference_leakage": 2.0572593660323077,
+        "minimum_user_weight": 0.39388076800632615,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 3.5620292670314786,
+        "dual_objective_regret_vs_metric_cagrad": 0.001332836735609029
+      },
+      "pc_raco_rho_0.5": {
+        "weighted_directional_improvement": 0.5646280123054706,
+        "worst_normalized_objective_improvement": -0.18330309391854954,
+        "mean_normalized_objective_improvement": 0.23307898834446056,
+        "preference_leakage": 1.3693884885958065,
+        "minimum_user_weight": 0.39388076800632615,
+        "actual_metric_correction_ratio": 0.4000000000000001,
+        "selected_kappa": 1.3693884885958065,
+        "dual_gap_reduction": 0.5000000307366451,
+        "relative_budget_bracket_width": 3.7922125166205404e-08,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.8899062314956987
+      },
+      "pc_raco_rho_0.9": {
+        "weighted_directional_improvement": 0.3662245269407832,
+        "worst_normalized_objective_improvement": -0.06821649111386915,
+        "mean_normalized_objective_improvement": 0.25213493140625554,
+        "preference_leakage": 1.8880820845185813,
+        "minimum_user_weight": 0.39388076800632615,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 1.8880820845185817,
+        "dual_gap_reduction": 0.9000000326232105,
+        "relative_budget_bracket_width": 3.792212520442539e-08,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 3.2578937675260446
+      }
+    },
+    "m=2,cond=100,weights=skewed": {
+      "weighted": {
+        "weighted_directional_improvement": 37.031948796804116,
+        "worst_normalized_objective_improvement": -0.5479068285246241,
+        "mean_normalized_objective_improvement": 0.05778271235612888,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.08473577670358409,
+        "actual_metric_correction_ratio": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0
+      },
+      "raco_euclidean_executed_by_p": {
+        "weighted_directional_improvement": 24.706221874405717,
+        "worst_normalized_objective_improvement": -0.3836663351190871,
+        "mean_normalized_objective_improvement": 0.10786462307495477,
+        "preference_leakage": 74.12200404713413,
+        "minimum_user_weight": 0.08473577670358409,
+        "actual_metric_correction_ratio": 0.4095603691216302,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 265.9288388486394
+      },
+      "metric_cagrad": {
+        "weighted_directional_improvement": 24.823218743798712,
+        "worst_normalized_objective_improvement": -0.39937141987720526,
+        "mean_normalized_objective_improvement": 0.10489424957105482,
+        "preference_leakage": 74.12200404713428,
+        "minimum_user_weight": 0.08473577670358409,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 265.9288388486398
+      },
+      "bm_raco_kappa_1": {
+        "weighted_directional_improvement": 51.84472831552576,
+        "worst_normalized_objective_improvement": -0.5479068285246242,
+        "mean_normalized_objective_improvement": 0.05778271235612886,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.08473577670358409,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0,
+        "dual_objective_regret_vs_metric_cagrad": 63.446003826544754
+      },
+      "bm_raco_kappa_1.5": {
+        "weighted_directional_improvement": 51.75507636307909,
+        "worst_normalized_objective_improvement": -0.532009554188208,
+        "mean_normalized_objective_improvement": 0.06285055555151184,
+        "preference_leakage": 1.4999999999999964,
+        "minimum_user_weight": 0.08473577670358409,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.5000000000000073,
+        "dual_objective_regret_vs_metric_cagrad": 60.13977319826425
+      },
+      "bm_raco_kappa_2": {
+        "weighted_directional_improvement": 51.42790155808218,
+        "worst_normalized_objective_improvement": -0.5110548608131292,
+        "mean_normalized_objective_improvement": 0.06763163066241086,
+        "preference_leakage": 2.0000000000000044,
+        "minimum_user_weight": 0.08473577670358409,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 2.0000000000000298,
+        "dual_objective_regret_vs_metric_cagrad": 57.048764012902836
+      },
+      "bm_raco_kappa_4": {
+        "weighted_directional_improvement": 50.05012089037395,
+        "worst_normalized_objective_improvement": -0.47740635157562467,
+        "mean_normalized_objective_improvement": 0.07898540972923948,
+        "preference_leakage": 4.000000000000009,
+        "minimum_user_weight": 0.08473577670358409,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 4.00000000000005,
+        "dual_objective_regret_vs_metric_cagrad": 45.68117599427735
+      },
+      "pc_raco_rho_0.5": {
+        "weighted_directional_improvement": 49.240519391256605,
+        "worst_normalized_objective_improvement": -0.44405813006649275,
+        "mean_normalized_objective_improvement": 0.08947732941853256,
+        "preference_leakage": 31.047282398088658,
+        "minimum_user_weight": 0.08473577670358409,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 31.047282398089056,
+        "dual_gap_reduction": 0.5000000509421939,
+        "relative_budget_bracket_width": 1.9331630645836143e-07,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 118.24596160793203
+      },
+      "pc_raco_rho_0.9": {
+        "weighted_directional_improvement": 32.56264706823482,
+        "worst_normalized_objective_improvement": -0.3877640318330339,
+        "mean_normalized_objective_improvement": 0.10912276523202372,
+        "preference_leakage": 62.62047345003968,
+        "minimum_user_weight": 0.08473577670358409,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 62.620473450039825,
+        "dual_gap_reduction": 0.9000000298132846,
+        "relative_budget_bracket_width": 1.933163064545917e-07,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 225.1101060280905
+      }
+    },
+    "m=2,cond=100,weights=moderate": {
+      "weighted": {
+        "weighted_directional_improvement": 17.115402915916825,
+        "worst_normalized_objective_improvement": -0.3444189712942638,
+        "mean_normalized_objective_improvement": 0.10990014372055361,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.3739801209246318,
+        "actual_metric_correction_ratio": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0
+      },
+      "raco_euclidean_executed_by_p": {
+        "weighted_directional_improvement": 12.241122765364661,
+        "worst_normalized_objective_improvement": -0.1722827452128987,
+        "mean_normalized_objective_improvement": 0.1438967680984543,
+        "preference_leakage": 2.4969553608201975,
+        "minimum_user_weight": 0.3739801209246318,
+        "actual_metric_correction_ratio": 0.3921277417358976,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 3.5371268606742365
+      },
+      "metric_cagrad": {
+        "weighted_directional_improvement": 11.7900824463237,
+        "worst_normalized_objective_improvement": -0.16712882254756894,
+        "mean_normalized_objective_improvement": 0.143054939796658,
+        "preference_leakage": 2.495310185703576,
+        "minimum_user_weight": 0.3739801209246318,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 3.5371268606742374
+      },
+      "bm_raco_kappa_1": {
+        "weighted_directional_improvement": 23.96156408228355,
+        "worst_normalized_objective_improvement": -0.3444189712942637,
+        "mean_normalized_objective_improvement": 0.10990014372055364,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.3739801209246318,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0,
+        "dual_objective_regret_vs_metric_cagrad": 26.66456725514117
+      },
+      "bm_raco_kappa_1.5": {
+        "weighted_directional_improvement": 22.180822670855868,
+        "worst_normalized_objective_improvement": -0.2281528508613452,
+        "mean_normalized_objective_improvement": 0.13258500614438062,
+        "preference_leakage": 1.4560495150110166,
+        "minimum_user_weight": 0.3739801209246318,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.5000000000000215,
+        "dual_objective_regret_vs_metric_cagrad": 16.150087038881942
+      },
+      "bm_raco_kappa_2": {
+        "weighted_directional_improvement": 20.779499897991975,
+        "worst_normalized_objective_improvement": -0.19422266092006032,
+        "mean_normalized_objective_improvement": 0.13806249777333793,
+        "preference_leakage": 1.856371163123703,
+        "minimum_user_weight": 0.3739801209246318,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 2.0000000000000004,
+        "dual_objective_regret_vs_metric_cagrad": 9.035881389435582
+      },
+      "bm_raco_kappa_4": {
+        "weighted_directional_improvement": 11.7900824463237,
+        "worst_normalized_objective_improvement": -0.16712882254756894,
+        "mean_normalized_objective_improvement": 0.143054939796658,
+        "preference_leakage": 2.495310185703576,
+        "minimum_user_weight": 0.3739801209246318,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 3.5371268606742374,
+        "dual_objective_regret_vs_metric_cagrad": 0.0
+      },
+      "pc_raco_rho_0.5": {
+        "weighted_directional_improvement": 23.195091147717513,
+        "worst_normalized_objective_improvement": -0.251394572083104,
+        "mean_normalized_objective_improvement": 0.12922090062759334,
+        "preference_leakage": 1.5097412472214717,
+        "minimum_user_weight": 0.3739801209246318,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 1.5097412472214704,
+        "dual_gap_reduction": 0.5000000246986677,
+        "relative_budget_bracket_width": 5.1080379136044294e-08,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.9638743134593653
+      },
+      "pc_raco_rho_0.9": {
+        "weighted_directional_improvement": 14.002489245989953,
+        "worst_normalized_objective_improvement": -0.1535910160855392,
+        "mean_normalized_objective_improvement": 0.14566516496291948,
+        "preference_leakage": 2.1893364985278922,
+        "minimum_user_weight": 0.3739801209246318,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 2.189336498527892,
+        "dual_gap_reduction": 0.9000000214599273,
+        "relative_budget_bracket_width": 5.108037913968747e-08,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 3.119728489582242
+      }
+    },
+    "m=2,cond=10000,weights=skewed": {
+      "weighted": {
+        "weighted_directional_improvement": 906.4905434180031,
+        "worst_normalized_objective_improvement": -0.355466360391465,
+        "mean_normalized_objective_improvement": 0.03931430195883484,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.1695186201596377,
+        "actual_metric_correction_ratio": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0
+      },
+      "raco_euclidean_executed_by_p": {
+        "weighted_directional_improvement": 561.5638393857154,
+        "worst_normalized_objective_improvement": -0.25061713924531853,
+        "mean_normalized_objective_improvement": 0.0718094055279786,
+        "preference_leakage": 42.02165646994223,
+        "minimum_user_weight": 0.1695186201596377,
+        "actual_metric_correction_ratio": 0.418254193658258,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 170.09780421193454
+      },
+      "metric_cagrad": {
+        "weighted_directional_improvement": 600.5455143733025,
+        "worst_normalized_objective_improvement": -0.2660294596348098,
+        "mean_normalized_objective_improvement": 0.06416174595246066,
+        "preference_leakage": 42.02165646994293,
+        "minimum_user_weight": 0.1695186201596377,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 170.09780421193818
+      },
+      "bm_raco_kappa_1": {
+        "weighted_directional_improvement": 1269.0867607852047,
+        "worst_normalized_objective_improvement": -0.355466360391465,
+        "mean_normalized_objective_improvement": 0.039314301958834855,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.1695186201596377,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0,
+        "dual_objective_regret_vs_metric_cagrad": 1598.612508324081
+      },
+      "bm_raco_kappa_1.5": {
+        "weighted_directional_improvement": 1261.5070098976812,
+        "worst_normalized_objective_improvement": -0.3208047494977788,
+        "mean_normalized_objective_improvement": 0.04359155987364162,
+        "preference_leakage": 1.4999999999999987,
+        "minimum_user_weight": 0.1695186201596377,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.5000000000000084,
+        "dual_objective_regret_vs_metric_cagrad": 1503.921087445397
+      },
+      "bm_raco_kappa_2": {
+        "weighted_directional_improvement": 1241.4670495771454,
+        "worst_normalized_objective_improvement": -0.30269500896117163,
+        "mean_normalized_objective_improvement": 0.04594181804112619,
+        "preference_leakage": 1.9999999999999976,
+        "minimum_user_weight": 0.1695186201596377,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 2.000000000000004,
+        "dual_objective_regret_vs_metric_cagrad": 1425.047861178162
+      },
+      "bm_raco_kappa_4": {
+        "weighted_directional_improvement": 1227.3804635366384,
+        "worst_normalized_objective_improvement": -0.3005986741746886,
+        "mean_normalized_objective_improvement": 0.049463138125533664,
+        "preference_leakage": 3.564376465595936,
+        "minimum_user_weight": 0.1695186201596377,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 4.000000000000009,
+        "dual_objective_regret_vs_metric_cagrad": 1189.3067338777112
+      },
+      "pc_raco_rho_0.5": {
+        "weighted_directional_improvement": 1203.3453979425335,
+        "worst_normalized_objective_improvement": -0.2975004690137884,
+        "mean_normalized_objective_improvement": 0.055265986153422465,
+        "preference_leakage": 16.59914924461028,
+        "minimum_user_weight": 0.1695186201596377,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 16.599149244610274,
+        "dual_gap_reduction": 0.5000000547846515,
+        "relative_budget_bracket_width": 1.5338586128302144e-07,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 65.99130843927256
+      },
+      "pc_raco_rho_0.9": {
+        "weighted_directional_improvement": 643.6787312826451,
+        "worst_normalized_objective_improvement": -0.2548210465626849,
+        "mean_normalized_objective_improvement": 0.06775505318662747,
+        "preference_leakage": 35.08942751846897,
+        "minimum_user_weight": 0.1695186201596377,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 35.08942751846897,
+        "dual_gap_reduction": 0.9000000416054867,
+        "relative_budget_bracket_width": 1.5338586125613942e-07,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 141.3408577078388
+      }
+    },
+    "m=2,cond=10000,weights=moderate": {
+      "weighted": {
+        "weighted_directional_improvement": 518.5207069033489,
+        "worst_normalized_objective_improvement": -0.2533884182011723,
+        "mean_normalized_objective_improvement": 0.09374448210850242,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.3090020424548049,
+        "actual_metric_correction_ratio": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0
+      },
+      "raco_euclidean_executed_by_p": {
+        "weighted_directional_improvement": 399.25807794927294,
+        "worst_normalized_objective_improvement": -0.1714431548691454,
+        "mean_normalized_objective_improvement": 0.12315323905149995,
+        "preference_leakage": 3.181137847069165,
+        "minimum_user_weight": 0.3090020424548049,
+        "actual_metric_correction_ratio": 0.4095556990716844,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 4.899636830832759
+      },
+      "metric_cagrad": {
+        "weighted_directional_improvement": 375.0668726374828,
+        "worst_normalized_objective_improvement": -0.1409154632267801,
+        "mean_normalized_objective_improvement": 0.1168404572859237,
+        "preference_leakage": 3.244053786930909,
+        "minimum_user_weight": 0.3090020424548049,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 4.607992833350832
+      },
+      "bm_raco_kappa_1": {
+        "weighted_directional_improvement": 725.9289896646885,
+        "worst_normalized_objective_improvement": -0.2533884182011723,
+        "mean_normalized_objective_improvement": 0.09374448210850242,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.3090020424548049,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0,
+        "dual_objective_regret_vs_metric_cagrad": 858.731893181702
+      },
+      "bm_raco_kappa_1.5": {
+        "weighted_directional_improvement": 709.6639805693987,
+        "worst_normalized_objective_improvement": -0.1963220799873616,
+        "mean_normalized_objective_improvement": 0.10924816372598198,
+        "preference_leakage": 1.488100517770015,
+        "minimum_user_weight": 0.3090020424548049,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.5000000000000004,
+        "dual_objective_regret_vs_metric_cagrad": 566.2727167453488
+      },
+      "bm_raco_kappa_2": {
+        "weighted_directional_improvement": 575.4768014747954,
+        "worst_normalized_objective_improvement": -0.1634195221360327,
+        "mean_normalized_objective_improvement": 0.11768947819763334,
+        "preference_leakage": 1.9275393241513985,
+        "minimum_user_weight": 0.3090020424548049,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 2.0000000000000013,
+        "dual_objective_regret_vs_metric_cagrad": 350.02089959343976
+      },
+      "bm_raco_kappa_4": {
+        "weighted_directional_improvement": 376.7042854889718,
+        "worst_normalized_objective_improvement": -0.13962891191644466,
+        "mean_normalized_objective_improvement": 0.11705410239649512,
+        "preference_leakage": 3.093786729231467,
+        "minimum_user_weight": 0.3090020424548049,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 3.9999999999999996,
+        "dual_objective_regret_vs_metric_cagrad": 24.58492281173248
+      },
+      "pc_raco_rho_0.5": {
+        "weighted_directional_improvement": 691.557847102554,
+        "worst_normalized_objective_improvement": -0.1975843096388047,
+        "mean_normalized_objective_improvement": 0.10957680870186373,
+        "preference_leakage": 1.7532881770967745,
+        "minimum_user_weight": 0.3090020424548049,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 1.7532881770967754,
+        "dual_gap_reduction": 0.5000000291086973,
+        "relative_budget_bracket_width": 6.581554891501123e-08,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 2.2704134439530677
+      },
+      "pc_raco_rho_0.9": {
+        "weighted_directional_improvement": 412.7223931302897,
+        "worst_normalized_objective_improvement": -0.14207054395317947,
+        "mean_normalized_objective_improvement": 0.11799248250566022,
+        "preference_leakage": 2.7643819956847246,
+        "minimum_user_weight": 0.3090020424548049,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 2.764381995684725,
+        "dual_gap_reduction": 0.9000000267438761,
+        "relative_budget_bracket_width": 6.581554889500401e-08,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 4.073192749455305
+      }
+    },
+    "m=4,cond=1,weights=skewed": {
+      "weighted": {
+        "weighted_directional_improvement": 0.6101672291037582,
+        "worst_normalized_objective_improvement": -0.546295095326124,
+        "mean_normalized_objective_improvement": 0.05809114298256176,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.02879582700728709,
+        "actual_metric_correction_ratio": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0
+      },
+      "raco_euclidean_executed_by_p": {
+        "weighted_directional_improvement": 0.4722855066528059,
+        "worst_normalized_objective_improvement": -0.5355937899986192,
+        "mean_normalized_objective_improvement": 0.07933759156760405,
+        "preference_leakage": 214.09498924076325,
+        "minimum_user_weight": 0.02879582700728709,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1122.5632735735721
+      },
+      "metric_cagrad": {
+        "weighted_directional_improvement": 0.4121346739486419,
+        "worst_normalized_objective_improvement": -0.34784922612234453,
+        "mean_normalized_objective_improvement": 0.0820328929114452,
+        "preference_leakage": 510.2864857342781,
+        "minimum_user_weight": 0.02879582700728709,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 2049.2222416376935
+      },
+      "bm_raco_kappa_1": {
+        "weighted_directional_improvement": 0.8542341207452615,
+        "worst_normalized_objective_improvement": -0.5462950953261239,
+        "mean_normalized_objective_improvement": 0.05809114298256177,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.02879582700728709,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0000000000000002,
+        "dual_objective_regret_vs_metric_cagrad": 1.0025326487943107
+      },
+      "bm_raco_kappa_1.5": {
+        "weighted_directional_improvement": 0.8458599615772047,
+        "worst_normalized_objective_improvement": -0.5536225628103734,
+        "mean_normalized_objective_improvement": 0.06187982449923899,
+        "preference_leakage": 1.5,
+        "minimum_user_weight": 0.02879582700728709,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.5000000000000004,
+        "dual_objective_regret_vs_metric_cagrad": 0.8971219871833135
+      },
+      "bm_raco_kappa_2": {
+        "weighted_directional_improvement": 0.8274224126131149,
+        "worst_normalized_objective_improvement": -0.5686557840485221,
+        "mean_normalized_objective_improvement": 0.06381273613462841,
+        "preference_leakage": 2.0,
+        "minimum_user_weight": 0.02879582700728709,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 2.0000000000000004,
+        "dual_objective_regret_vs_metric_cagrad": 0.8074480195095166
+      },
+      "bm_raco_kappa_4": {
+        "weighted_directional_improvement": 0.7820130652872634,
+        "worst_normalized_objective_improvement": -0.5638308146622506,
+        "mean_normalized_objective_improvement": 0.07072548920910755,
+        "preference_leakage": 3.9135158469273073,
+        "minimum_user_weight": 0.02879582700728709,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 4.000000000000001,
+        "dual_objective_regret_vs_metric_cagrad": 0.5288788993389646
+      },
+      "pc_raco_rho_0.5": {
+        "weighted_directional_improvement": 0.786925300519006,
+        "worst_normalized_objective_improvement": -0.5988299311461315,
+        "mean_normalized_objective_improvement": 0.07224220333804561,
+        "preference_leakage": 10.215472229785766,
+        "minimum_user_weight": 0.02879582700728709,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 10.215472229785766,
+        "dual_gap_reduction": 0.5000020457183653,
+        "relative_budget_bracket_width": 1.2760876269875627e-05,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 34.05377004902034
+      },
+      "pc_raco_rho_0.9": {
+        "weighted_directional_improvement": 0.49913029954496324,
+        "worst_normalized_objective_improvement": -0.5529560324004622,
+        "mean_normalized_objective_improvement": 0.08557082266150536,
+        "preference_leakage": 196.12908466048225,
+        "minimum_user_weight": 0.02879582700728709,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 196.1290846604823,
+        "dual_gap_reduction": 0.9000000870613565,
+        "relative_budget_bracket_width": 1.9120240149905323e-06,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 720.0456284093063
+      }
+    },
+    "m=4,cond=1,weights=moderate": {
+      "weighted": {
+        "weighted_directional_improvement": 0.2672991398788588,
+        "worst_normalized_objective_improvement": -0.5746795364195283,
+        "mean_normalized_objective_improvement": 0.06504135422042563,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.09653982324900354,
+        "actual_metric_correction_ratio": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0
+      },
+      "raco_euclidean_executed_by_p": {
+        "weighted_directional_improvement": 0.20553058315381761,
+        "worst_normalized_objective_improvement": -0.48468822956634616,
+        "mean_normalized_objective_improvement": 0.08604598453703056,
+        "preference_leakage": 5.399673787338418,
+        "minimum_user_weight": 0.09653982324900354,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 11.385767848119272
+      },
+      "metric_cagrad": {
+        "weighted_directional_improvement": 0.19420891502858204,
+        "worst_normalized_objective_improvement": -0.34004237881379556,
+        "mean_normalized_objective_improvement": 0.08928658414333586,
+        "preference_leakage": 8.789976588681307,
+        "minimum_user_weight": 0.09653982324900354,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 17.747507387601637
+      },
+      "bm_raco_kappa_1": {
+        "weighted_directional_improvement": 0.3742187958304024,
+        "worst_normalized_objective_improvement": -0.5746795364195283,
+        "mean_normalized_objective_improvement": 0.06504135422042565,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.09653982324900354,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0,
+        "dual_objective_regret_vs_metric_cagrad": 0.4570074394020991
+      },
+      "bm_raco_kappa_1.5": {
+        "weighted_directional_improvement": 0.3417393437248796,
+        "worst_normalized_objective_improvement": -0.5975518701063314,
+        "mean_normalized_objective_improvement": 0.08087936233306857,
+        "preference_leakage": 1.5,
+        "minimum_user_weight": 0.09653982324900354,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.5000000000000002,
+        "dual_objective_regret_vs_metric_cagrad": 0.23454588736273219
+      },
+      "bm_raco_kappa_2": {
+        "weighted_directional_improvement": 0.23934416323618518,
+        "worst_normalized_objective_improvement": -0.5898594163847177,
+        "mean_normalized_objective_improvement": 0.08982546349926064,
+        "preference_leakage": 1.9999999999999996,
+        "minimum_user_weight": 0.09653982324900354,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 2.0,
+        "dual_objective_regret_vs_metric_cagrad": 0.11724926941881723
+      },
+      "bm_raco_kappa_4": {
+        "weighted_directional_improvement": 0.20631892943728766,
+        "worst_normalized_objective_improvement": -0.46298981513384413,
+        "mean_normalized_objective_improvement": 0.08716945837216884,
+        "preference_leakage": 3.8852899911063283,
+        "minimum_user_weight": 0.09653982324900354,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 4.0,
+        "dual_objective_regret_vs_metric_cagrad": 0.04306705607673498
+      },
+      "pc_raco_rho_0.5": {
+        "weighted_directional_improvement": 0.3314448665971464,
+        "worst_normalized_objective_improvement": -0.6109147487219528,
+        "mean_normalized_objective_improvement": 0.0797474068466854,
+        "preference_leakage": 1.6390845396813867,
+        "minimum_user_weight": 0.09653982324900354,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 1.6390845396813867,
+        "dual_gap_reduction": 0.5000020327578307,
+        "relative_budget_bracket_width": 7.403572430888447e-06,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 2.316061051719808
+      },
+      "pc_raco_rho_0.9": {
+        "weighted_directional_improvement": 0.21002531353520046,
+        "worst_normalized_objective_improvement": -0.5346593271219092,
+        "mean_normalized_objective_improvement": 0.0952648177073169,
+        "preference_leakage": 4.066933775109642,
+        "minimum_user_weight": 0.09653982324900354,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 4.066933775109642,
+        "dual_gap_reduction": 0.900008313970163,
+        "relative_budget_bracket_width": 6.44853195951585e-05,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 8.363215398537116
+      }
+    },
+    "m=4,cond=100,weights=skewed": {
+      "weighted": {
+        "weighted_directional_improvement": 49.8999177620138,
+        "worst_normalized_objective_improvement": -0.4464217174161672,
+        "mean_normalized_objective_improvement": 0.03793159805236302,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.022207999319470623,
+        "actual_metric_correction_ratio": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0
+      },
+      "raco_euclidean_executed_by_p": {
+        "weighted_directional_improvement": 41.56394535538959,
+        "worst_normalized_objective_improvement": -0.3897672390352952,
+        "mean_normalized_objective_improvement": 0.056707230503722394,
+        "preference_leakage": 76.46548534984136,
+        "minimum_user_weight": 0.022207999319470623,
+        "actual_metric_correction_ratio": 0.3837487057883038,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 309.22128242711426
+      },
+      "metric_cagrad": {
+        "weighted_directional_improvement": 34.628940851181994,
+        "worst_normalized_objective_improvement": -0.2611497669678958,
+        "mean_normalized_objective_improvement": 0.06153204386135176,
+        "preference_leakage": 416.01004218566567,
+        "minimum_user_weight": 0.022207999319470623,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1743.0424179215568
+      },
+      "bm_raco_kappa_1": {
+        "weighted_directional_improvement": 69.85988486681931,
+        "worst_normalized_objective_improvement": -0.4464217174161672,
+        "mean_normalized_objective_improvement": 0.03793159805236303,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.022207999319470623,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0,
+        "dual_objective_regret_vs_metric_cagrad": 76.90630687950666
+      },
+      "bm_raco_kappa_1.5": {
+        "weighted_directional_improvement": 69.59117884700726,
+        "worst_normalized_objective_improvement": -0.44896197201835364,
+        "mean_normalized_objective_improvement": 0.04161582683891148,
+        "preference_leakage": 1.5,
+        "minimum_user_weight": 0.022207999319470623,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.5000000000000009,
+        "dual_objective_regret_vs_metric_cagrad": 66.18267183477204
+      },
+      "bm_raco_kappa_2": {
+        "weighted_directional_improvement": 69.15113412723446,
+        "worst_normalized_objective_improvement": -0.4412059634811721,
+        "mean_normalized_objective_improvement": 0.043456250476419274,
+        "preference_leakage": 2.0,
+        "minimum_user_weight": 0.022207999319470623,
+        "actual_metric_correction_ratio": 0.39999999999999997,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 2.000000000000002,
+        "dual_objective_regret_vs_metric_cagrad": 55.95346734355134
+      },
+      "bm_raco_kappa_4": {
+        "weighted_directional_improvement": 55.22831827447609,
+        "worst_normalized_objective_improvement": -0.4265154170423323,
+        "mean_normalized_objective_improvement": 0.047868094250302654,
+        "preference_leakage": 3.999999999999999,
+        "minimum_user_weight": 0.022207999319470623,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 4.000000000000001,
+        "dual_objective_regret_vs_metric_cagrad": 19.697594120996808
+      },
+      "pc_raco_rho_0.5": {
+        "weighted_directional_improvement": 67.53830530386121,
+        "worst_normalized_objective_improvement": -0.42287618687613593,
+        "mean_normalized_objective_improvement": 0.050455962876291074,
+        "preference_leakage": 29.658507715259713,
+        "minimum_user_weight": 0.022207999319470623,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 29.658507715259724,
+        "dual_gap_reduction": 0.5000022689930178,
+        "relative_budget_bracket_width": 1.4318189551665736e-05,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 121.5907646411534
+      },
+      "pc_raco_rho_0.9": {
+        "weighted_directional_improvement": 43.714592062970766,
+        "worst_normalized_objective_improvement": -0.369095797440941,
+        "mean_normalized_objective_improvement": 0.06580622658909267,
+        "preference_leakage": 168.07787750807518,
+        "minimum_user_weight": 0.022207999319470623,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 168.07787750807518,
+        "dual_gap_reduction": 0.900000470731319,
+        "relative_budget_bracket_width": 6.63346448447245e-06,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 602.8695339663377
+      }
+    },
+    "m=4,cond=100,weights=moderate": {
+      "weighted": {
+        "weighted_directional_improvement": 17.189751839653887,
+        "worst_normalized_objective_improvement": -0.4503482782096186,
+        "mean_normalized_objective_improvement": 0.03990854070512982,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.1063637323207137,
+        "actual_metric_correction_ratio": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0
+      },
+      "raco_euclidean_executed_by_p": {
+        "weighted_directional_improvement": 11.390401994092425,
+        "worst_normalized_objective_improvement": -0.33875898689283546,
+        "mean_normalized_objective_improvement": 0.05180359411509343,
+        "preference_leakage": 6.951705713892089,
+        "minimum_user_weight": 0.1063637323207137,
+        "actual_metric_correction_ratio": 0.3949680248624964,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 21.54614076242168
+      },
+      "metric_cagrad": {
+        "weighted_directional_improvement": 12.506814888167938,
+        "worst_normalized_objective_improvement": -0.2866674219583871,
+        "mean_normalized_objective_improvement": 0.05439306866615107,
+        "preference_leakage": 8.695280856654943,
+        "minimum_user_weight": 0.1063637323207137,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 22.05401523876872
+      },
+      "bm_raco_kappa_1": {
+        "weighted_directional_improvement": 24.06565257551544,
+        "worst_normalized_objective_improvement": -0.45034827820961854,
+        "mean_normalized_objective_improvement": 0.03990854070512982,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.1063637323207137,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0000000000000002,
+        "dual_objective_regret_vs_metric_cagrad": 28.261785167830947
+      },
+      "bm_raco_kappa_1.5": {
+        "weighted_directional_improvement": 23.06151822129008,
+        "worst_normalized_objective_improvement": -0.44837466007967597,
+        "mean_normalized_objective_improvement": 0.04762419894495267,
+        "preference_leakage": 1.5000000000000007,
+        "minimum_user_weight": 0.1063637323207137,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.5000000000000036,
+        "dual_objective_regret_vs_metric_cagrad": 18.819167931882426
+      },
+      "bm_raco_kappa_2": {
+        "weighted_directional_improvement": 20.342955714985855,
+        "worst_normalized_objective_improvement": -0.418523794260745,
+        "mean_normalized_objective_improvement": 0.052412833758891844,
+        "preference_leakage": 2.0000000000000004,
+        "minimum_user_weight": 0.1063637323207137,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 2.0000000000000027,
+        "dual_objective_regret_vs_metric_cagrad": 12.052229798238693
+      },
+      "bm_raco_kappa_4": {
+        "weighted_directional_improvement": 12.460268455241286,
+        "worst_normalized_objective_improvement": -0.349478601530787,
+        "mean_normalized_objective_improvement": 0.055761545203677286,
+        "preference_leakage": 3.76975257952411,
+        "minimum_user_weight": 0.1063637323207137,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 4.0,
+        "dual_objective_regret_vs_metric_cagrad": 1.7021502414311578
+      },
+      "pc_raco_rho_0.5": {
+        "weighted_directional_improvement": 22.981249462320164,
+        "worst_normalized_objective_improvement": -0.4398320751352598,
+        "mean_normalized_objective_improvement": 0.047197316991808645,
+        "preference_leakage": 1.8051961493129833,
+        "minimum_user_weight": 0.1063637323207137,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 1.8051961493129831,
+        "dual_gap_reduction": 0.5000001413766324,
+        "relative_budget_bracket_width": 6.726402539259473e-07,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 2.46725849509709
+      },
+      "pc_raco_rho_0.9": {
+        "weighted_directional_improvement": 13.864655308883124,
+        "worst_normalized_objective_improvement": -0.36460195682309954,
+        "mean_normalized_objective_improvement": 0.05678862561970186,
+        "preference_leakage": 5.236823445637181,
+        "minimum_user_weight": 0.1063637323207137,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 5.236823445637181,
+        "dual_gap_reduction": 0.9000001253093849,
+        "relative_budget_bracket_width": 8.150124833781441e-07,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 14.353074237825169
+      }
+    },
+    "m=4,cond=10000,weights=skewed": {
+      "weighted": {
+        "weighted_directional_improvement": 1205.1153032433313,
+        "worst_normalized_objective_improvement": -0.26599865168374215,
+        "mean_normalized_objective_improvement": 0.02875304251231121,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.0278309117541932,
+        "actual_metric_correction_ratio": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0
+      },
+      "raco_euclidean_executed_by_p": {
+        "weighted_directional_improvement": 996.2523314971356,
+        "worst_normalized_objective_improvement": -0.2514865205380301,
+        "mean_normalized_objective_improvement": 0.03901178015778363,
+        "preference_leakage": 37.04614399517989,
+        "minimum_user_weight": 0.0278309117541932,
+        "actual_metric_correction_ratio": 0.3939092479785227,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 183.80377717895522
+      },
+      "metric_cagrad": {
+        "weighted_directional_improvement": 833.7333972974377,
+        "worst_normalized_objective_improvement": -0.17980769551278622,
+        "mean_normalized_objective_improvement": 0.04143877436857571,
+        "preference_leakage": 311.84589427599695,
+        "minimum_user_weight": 0.0278309117541932,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1601.7752974189536
+      },
+      "bm_raco_kappa_1": {
+        "weighted_directional_improvement": 1687.161424540664,
+        "worst_normalized_objective_improvement": -0.26599865168374215,
+        "mean_normalized_objective_improvement": 0.0287530425123112,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.0278309117541932,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0,
+        "dual_objective_regret_vs_metric_cagrad": 1884.6204736670632
+      },
+      "bm_raco_kappa_1.5": {
+        "weighted_directional_improvement": 1658.0288709731947,
+        "worst_normalized_objective_improvement": -0.28128491348124307,
+        "mean_normalized_objective_improvement": 0.030139529948934783,
+        "preference_leakage": 1.4999999999999996,
+        "minimum_user_weight": 0.0278309117541932,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.5000000000000013,
+        "dual_objective_regret_vs_metric_cagrad": 1417.552516178869
+      },
+      "bm_raco_kappa_2": {
+        "weighted_directional_improvement": 1530.6281807443024,
+        "worst_normalized_objective_improvement": -0.28555673550281224,
+        "mean_normalized_objective_improvement": 0.031680053600198675,
+        "preference_leakage": 2.0,
+        "minimum_user_weight": 0.0278309117541932,
+        "actual_metric_correction_ratio": 0.4000000000000001,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 2.000000000000001,
+        "dual_objective_regret_vs_metric_cagrad": 1054.0205204168897
+      },
+      "bm_raco_kappa_4": {
+        "weighted_directional_improvement": 1170.4604561901922,
+        "worst_normalized_objective_improvement": -0.28370502652432594,
+        "mean_normalized_objective_improvement": 0.034823931219994296,
+        "preference_leakage": 4.0,
+        "minimum_user_weight": 0.0278309117541932,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 4.000000000000001,
+        "dual_objective_regret_vs_metric_cagrad": 360.95012685690415
+      },
+      "pc_raco_rho_0.5": {
+        "weighted_directional_improvement": 1600.6993888619177,
+        "worst_normalized_objective_improvement": -0.27803778632570014,
+        "mean_normalized_objective_improvement": 0.032243574687294885,
+        "preference_leakage": 2.6639636398240545,
+        "minimum_user_weight": 0.0278309117541932,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 2.6639636398240536,
+        "dual_gap_reduction": 0.5000000973388363,
+        "relative_budget_bracket_width": 2.0994427678577128e-07,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 5.844091130839853
+      },
+      "pc_raco_rho_0.9": {
+        "weighted_directional_improvement": 1040.9298180427625,
+        "worst_normalized_objective_improvement": -0.28414992866840005,
+        "mean_normalized_objective_improvement": 0.03370721160237627,
+        "preference_leakage": 145.55361865098033,
+        "minimum_user_weight": 0.0278309117541932,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 145.55361865098033,
+        "dual_gap_reduction": 0.9000000278256612,
+        "relative_budget_bracket_width": 2.0994427679079603e-07,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 770.5399721504333
+      }
+    },
+    "m=4,cond=10000,weights=moderate": {
+      "weighted": {
+        "weighted_directional_improvement": 540.5415819332447,
+        "worst_normalized_objective_improvement": -0.2567729715280224,
+        "mean_normalized_objective_improvement": 0.04815801565876391,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.07483331498640543,
+        "actual_metric_correction_ratio": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0
+      },
+      "raco_euclidean_executed_by_p": {
+        "weighted_directional_improvement": 451.0395800174432,
+        "worst_normalized_objective_improvement": -0.223169359346779,
+        "mean_normalized_objective_improvement": 0.059968972704469437,
+        "preference_leakage": 12.895390756432835,
+        "minimum_user_weight": 0.07483331498640543,
+        "actual_metric_correction_ratio": 0.37836701987677307,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 39.62026446361449
+      },
+      "metric_cagrad": {
+        "weighted_directional_improvement": 385.91622592058684,
+        "worst_normalized_objective_improvement": -0.14662791309042333,
+        "mean_normalized_objective_improvement": 0.060896023505071714,
+        "preference_leakage": 11.692497480419844,
+        "minimum_user_weight": 0.07483331498640543,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 22.612947591382856
+      },
+      "bm_raco_kappa_1": {
+        "weighted_directional_improvement": 756.7582147065425,
+        "worst_normalized_objective_improvement": -0.2567729715280224,
+        "mean_normalized_objective_improvement": 0.04815801565876392,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.07483331498640543,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0000000000000002,
+        "dual_objective_regret_vs_metric_cagrad": 890.3824313667144
+      },
+      "bm_raco_kappa_1.5": {
+        "weighted_directional_improvement": 675.2775747468022,
+        "worst_normalized_objective_improvement": -0.23919810736113925,
+        "mean_normalized_objective_improvement": 0.0531448772029675,
+        "preference_leakage": 1.5,
+        "minimum_user_weight": 0.07483331498640543,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.5000000000000004,
+        "dual_objective_regret_vs_metric_cagrad": 495.30102806715183
+      },
+      "bm_raco_kappa_2": {
+        "weighted_directional_improvement": 565.1577249018051,
+        "worst_normalized_objective_improvement": -0.24119789291712532,
+        "mean_normalized_objective_improvement": 0.05554346784171068,
+        "preference_leakage": 1.9556689495342003,
+        "minimum_user_weight": 0.07483331498640543,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 2.0,
+        "dual_objective_regret_vs_metric_cagrad": 305.8506684205923
+      },
+      "bm_raco_kappa_4": {
+        "weighted_directional_improvement": 451.12763414170786,
+        "worst_normalized_objective_improvement": -0.21283948844346368,
+        "mean_normalized_objective_improvement": 0.0589464411479572,
+        "preference_leakage": 3.5112175757442388,
+        "minimum_user_weight": 0.07483331498640543,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 4.0,
+        "dual_objective_regret_vs_metric_cagrad": 134.69432277343805
+      },
+      "pc_raco_rho_0.5": {
+        "weighted_directional_improvement": 673.8495847362755,
+        "worst_normalized_objective_improvement": -0.2572645574290238,
+        "mean_normalized_objective_improvement": 0.053511223032221854,
+        "preference_leakage": 1.8258743833845728,
+        "minimum_user_weight": 0.07483331498640543,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 1.8258743833845732,
+        "dual_gap_reduction": 0.5000000622421329,
+        "relative_budget_bracket_width": 1.4227417444947874e-07,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 3.0048619581762908
+      },
+      "pc_raco_rho_0.9": {
+        "weighted_directional_improvement": 418.09518734245495,
+        "worst_normalized_objective_improvement": -0.22954466019064998,
+        "mean_normalized_objective_improvement": 0.06128438616064347,
+        "preference_leakage": 4.95961375694054,
+        "minimum_user_weight": 0.07483331498640543,
+        "actual_metric_correction_ratio": 0.4000000000000001,
+        "selected_kappa": 4.95961375694054,
+        "dual_gap_reduction": 0.9000000242680015,
+        "relative_budget_bracket_width": 1.2655237361152124e-07,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 11.151153964299533
+      }
+    },
+    "m=8,cond=1,weights=skewed": {
+      "weighted": {
+        "weighted_directional_improvement": 0.2809184907737732,
+        "worst_normalized_objective_improvement": -0.4246425915127959,
+        "mean_normalized_objective_improvement": 0.04136430651280607,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.003491399208030619,
+        "actual_metric_correction_ratio": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0
+      },
+      "raco_euclidean_executed_by_p": {
+        "weighted_directional_improvement": 0.23559414021156266,
+        "worst_normalized_objective_improvement": -0.43245825581284975,
+        "mean_normalized_objective_improvement": 0.04469763845836923,
+        "preference_leakage": 65.1677964867981,
+        "minimum_user_weight": 0.003491399208030619,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 286.4761081246328
+      },
+      "metric_cagrad": {
+        "weighted_directional_improvement": 0.2113997699011545,
+        "worst_normalized_objective_improvement": -0.25681899071951475,
+        "mean_normalized_objective_improvement": 0.05081830380748849,
+        "preference_leakage": 3645.350851479091,
+        "minimum_user_weight": 0.003491399208030619,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 17623.896646715453
+      },
+      "bm_raco_kappa_1": {
+        "weighted_directional_improvement": 0.3932858870832825,
+        "worst_normalized_objective_improvement": -0.4246425915127959,
+        "mean_normalized_objective_improvement": 0.04136430651280608,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.003491399208030619,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0,
+        "dual_objective_regret_vs_metric_cagrad": 0.4657245651184331
+      },
+      "bm_raco_kappa_1.5": {
+        "weighted_directional_improvement": 0.36007606310626283,
+        "worst_normalized_objective_improvement": -0.4549612448976045,
+        "mean_normalized_objective_improvement": 0.042342219076666486,
+        "preference_leakage": 1.5,
+        "minimum_user_weight": 0.003491399208030619,
+        "actual_metric_correction_ratio": 0.4000000000000001,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.5000000000000002,
+        "dual_objective_regret_vs_metric_cagrad": 0.30445659750636733
+      },
+      "bm_raco_kappa_2": {
+        "weighted_directional_improvement": 0.3375631120167594,
+        "worst_normalized_objective_improvement": -0.45792452970738245,
+        "mean_normalized_objective_improvement": 0.04442797695300794,
+        "preference_leakage": 2.0,
+        "minimum_user_weight": 0.003491399208030619,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 2.0,
+        "dual_objective_regret_vs_metric_cagrad": 0.21255594518958532
+      },
+      "bm_raco_kappa_4": {
+        "weighted_directional_improvement": 0.2563727583671504,
+        "worst_normalized_objective_improvement": -0.4728386102468881,
+        "mean_normalized_objective_improvement": 0.04607602188944961,
+        "preference_leakage": 3.999999999999999,
+        "minimum_user_weight": 0.003491399208030619,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 4.0,
+        "dual_objective_regret_vs_metric_cagrad": 0.10901832438419853
+      },
+      "pc_raco_rho_0.5": {
+        "weighted_directional_improvement": 0.34817222789043933,
+        "worst_normalized_objective_improvement": -0.47916694527740705,
+        "mean_normalized_objective_improvement": 0.0433245280360649,
+        "preference_leakage": 2.2291583807641357,
+        "minimum_user_weight": 0.003491399208030619,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 2.2291583807641357,
+        "dual_gap_reduction": 0.5000043164930508,
+        "relative_budget_bracket_width": 2.0868505566402572e-05,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 4.552545694095103
+      },
+      "pc_raco_rho_0.9": {
+        "weighted_directional_improvement": 0.21985996775918615,
+        "worst_normalized_objective_improvement": -0.430372715445223,
+        "mean_normalized_objective_improvement": 0.05157687526182273,
+        "preference_leakage": 177.8027510100124,
+        "minimum_user_weight": 0.003491399208030619,
+        "actual_metric_correction_ratio": 0.4000000000000001,
+        "selected_kappa": 177.8027510100124,
+        "dual_gap_reduction": 0.9000256049530346,
+        "relative_budget_bracket_width": 0.001224642537070197,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 597.427203457768
+      }
+    },
+    "m=8,cond=1,weights=moderate": {
+      "weighted": {
+        "weighted_directional_improvement": 0.15191117457626388,
+        "worst_normalized_objective_improvement": -0.4574676539641149,
+        "mean_normalized_objective_improvement": 0.06178487540012391,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.02888314811923335,
+        "actual_metric_correction_ratio": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0
+      },
+      "raco_euclidean_executed_by_p": {
+        "weighted_directional_improvement": 0.12486097836134066,
+        "worst_normalized_objective_improvement": -0.4152586085439576,
+        "mean_normalized_objective_improvement": 0.06620783959676468,
+        "preference_leakage": 10.981399988747462,
+        "minimum_user_weight": 0.02888314811923335,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 40.04032354061955
+      },
+      "metric_cagrad": {
+        "weighted_directional_improvement": 0.11446531651954303,
+        "worst_normalized_objective_improvement": -0.21237433980429093,
+        "mean_normalized_objective_improvement": 0.07031520563129781,
+        "preference_leakage": 17.84842338630328,
+        "minimum_user_weight": 0.02888314811923335,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 40.35456442926775
+      },
+      "bm_raco_kappa_1": {
+        "weighted_directional_improvement": 0.21267564440676945,
+        "worst_normalized_objective_improvement": -0.4574676539641148,
+        "mean_normalized_objective_improvement": 0.061784875400123895,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.02888314811923335,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0000000000000002,
+        "dual_objective_regret_vs_metric_cagrad": 0.2567315413999472
+      },
+      "bm_raco_kappa_1.5": {
+        "weighted_directional_improvement": 0.16264841496380944,
+        "worst_normalized_objective_improvement": -0.48936712724281584,
+        "mean_normalized_objective_improvement": 0.07103447823091955,
+        "preference_leakage": 1.5,
+        "minimum_user_weight": 0.02888314811923335,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.5000000000000002,
+        "dual_objective_regret_vs_metric_cagrad": 0.10433976210579828
+      },
+      "bm_raco_kappa_2": {
+        "weighted_directional_improvement": 0.14184175207624364,
+        "worst_normalized_objective_improvement": -0.51982150119661,
+        "mean_normalized_objective_improvement": 0.07270616806910896,
+        "preference_leakage": 2.0,
+        "minimum_user_weight": 0.02888314811923335,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 2.0,
+        "dual_objective_regret_vs_metric_cagrad": 0.06737494183595516
+      },
+      "bm_raco_kappa_4": {
+        "weighted_directional_improvement": 0.1169901965361774,
+        "worst_normalized_objective_improvement": -0.42537655431158655,
+        "mean_normalized_objective_improvement": 0.07363329845465813,
+        "preference_leakage": 3.971593822195904,
+        "minimum_user_weight": 0.02888314811923335,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 4.0,
+        "dual_objective_regret_vs_metric_cagrad": 0.02580611524243312
+      },
+      "pc_raco_rho_0.5": {
+        "weighted_directional_improvement": 0.18349715450620596,
+        "worst_normalized_objective_improvement": -0.47966811114581576,
+        "mean_normalized_objective_improvement": 0.06909653223591515,
+        "preference_leakage": 2.3986715607262856,
+        "minimum_user_weight": 0.02888314811923335,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 2.398671560726286,
+        "dual_gap_reduction": 0.5000149473545387,
+        "relative_budget_bracket_width": 9.03220707735645e-05,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 6.594324079718912
+      },
+      "pc_raco_rho_0.9": {
+        "weighted_directional_improvement": 0.12195694064055267,
+        "worst_normalized_objective_improvement": -0.3958699224009273,
+        "mean_normalized_objective_improvement": 0.07924184521452347,
+        "preference_leakage": 7.865862415526425,
+        "minimum_user_weight": 0.02888314811923335,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 7.865862415526425,
+        "dual_gap_reduction": 0.9000401873494435,
+        "relative_budget_bracket_width": 0.0004161116433694163,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 24.16958804888086
+      }
+    },
+    "m=8,cond=100,weights=skewed": {
+      "weighted": {
+        "weighted_directional_improvement": 11.758498065615894,
+        "worst_normalized_objective_improvement": -0.3626475081437109,
+        "mean_normalized_objective_improvement": 0.021572008221367556,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.0024225641240692526,
+        "actual_metric_correction_ratio": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0
+      },
+      "raco_euclidean_executed_by_p": {
+        "weighted_directional_improvement": 9.478836988678866,
+        "worst_normalized_objective_improvement": -0.36308270847797874,
+        "mean_normalized_objective_improvement": 0.026087314558005448,
+        "preference_leakage": 39.254392015884704,
+        "minimum_user_weight": 0.0024225641240692526,
+        "actual_metric_correction_ratio": 0.39918493734186716,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 127.86522304045153
+      },
+      "metric_cagrad": {
+        "weighted_directional_improvement": 8.33717946038269,
+        "worst_normalized_objective_improvement": -0.29692733631303475,
+        "mean_normalized_objective_improvement": 0.028462347257272824,
+        "preference_leakage": 15299.807368278507,
+        "minimum_user_weight": 0.0024225641240692526,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 67178.19100959037
+      },
+      "bm_raco_kappa_1": {
+        "weighted_directional_improvement": 16.46189729186225,
+        "worst_normalized_objective_improvement": -0.3626475081437109,
+        "mean_normalized_objective_improvement": 0.02157200822136756,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.0024225641240692526,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0000000000000002,
+        "dual_objective_regret_vs_metric_cagrad": 19.703741936476586
+      },
+      "bm_raco_kappa_1.5": {
+        "weighted_directional_improvement": 16.194699701179832,
+        "worst_normalized_objective_improvement": -0.36959906805975323,
+        "mean_normalized_objective_improvement": 0.021474301514247573,
+        "preference_leakage": 1.4999999999999998,
+        "minimum_user_weight": 0.0024225641240692526,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.5000000000000004,
+        "dual_objective_regret_vs_metric_cagrad": 15.307381408914662
+      },
+      "bm_raco_kappa_2": {
+        "weighted_directional_improvement": 15.008593179795165,
+        "worst_normalized_objective_improvement": -0.3827163298065126,
+        "mean_normalized_objective_improvement": 0.023904933948596,
+        "preference_leakage": 2.0,
+        "minimum_user_weight": 0.0024225641240692526,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 2.000000000000001,
+        "dual_objective_regret_vs_metric_cagrad": 11.70112859989927
+      },
+      "bm_raco_kappa_4": {
+        "weighted_directional_improvement": 12.57018977697443,
+        "worst_normalized_objective_improvement": -0.38887061701675474,
+        "mean_normalized_objective_improvement": 0.029634826982558447,
+        "preference_leakage": 3.999999999999999,
+        "minimum_user_weight": 0.0024225641240692526,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 4.000000000000001,
+        "dual_objective_regret_vs_metric_cagrad": 7.224393620580519
+      },
+      "pc_raco_rho_0.5": {
+        "weighted_directional_improvement": 15.35047244887553,
+        "worst_normalized_objective_improvement": -0.3845551010760039,
+        "mean_normalized_objective_improvement": 0.028207396398097495,
+        "preference_leakage": 4.251195023781022,
+        "minimum_user_weight": 0.0024225641240692526,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 4.251195023781022,
+        "dual_gap_reduction": 0.5000017217297851,
+        "relative_budget_bracket_width": 3.760024150349934e-05,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 9.278286182073145
+      },
+      "pc_raco_rho_0.9": {
+        "weighted_directional_improvement": 9.331054623741082,
+        "worst_normalized_objective_improvement": -0.3606865345500142,
+        "mean_normalized_objective_improvement": 0.03277788162848088,
+        "preference_leakage": 4445.481769789221,
+        "minimum_user_weight": 0.0024225641240692526,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 4445.481769789222,
+        "dual_gap_reduction": 0.9000000937189618,
+        "relative_budget_bracket_width": 4.048621027641626e-06,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 24331.272306533738
+      }
+    },
+    "m=8,cond=100,weights=moderate": {
+      "weighted": {
+        "weighted_directional_improvement": 2.9197020404288745,
+        "worst_normalized_objective_improvement": -0.355769175623752,
+        "mean_normalized_objective_improvement": 0.024370329396651357,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.032625527866860946,
+        "actual_metric_correction_ratio": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0
+      },
+      "raco_euclidean_executed_by_p": {
+        "weighted_directional_improvement": 2.4791062455641035,
+        "worst_normalized_objective_improvement": -0.34045214208148433,
+        "mean_normalized_objective_improvement": 0.03383281796412159,
+        "preference_leakage": 4.514069602038526,
+        "minimum_user_weight": 0.032625527866860946,
+        "actual_metric_correction_ratio": 0.41004895674110287,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 10.228810030550738
+      },
+      "metric_cagrad": {
+        "weighted_directional_improvement": 2.151782957948072,
+        "worst_normalized_objective_improvement": -0.2259275827329507,
+        "mean_normalized_objective_improvement": 0.03207397876067112,
+        "preference_leakage": 15.261170693613085,
+        "minimum_user_weight": 0.032625527866860946,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 38.184880871647294
+      },
+      "bm_raco_kappa_1": {
+        "weighted_directional_improvement": 4.087582856600425,
+        "worst_normalized_objective_improvement": -0.355769175623752,
+        "mean_normalized_objective_improvement": 0.02437032939665136,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.032625527866860946,
+        "actual_metric_correction_ratio": 0.4000000000000001,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0000000000000002,
+        "dual_objective_regret_vs_metric_cagrad": 5.335713768267017
+      },
+      "bm_raco_kappa_1.5": {
+        "weighted_directional_improvement": 2.8483874289087554,
+        "worst_normalized_objective_improvement": -0.3988894922442604,
+        "mean_normalized_objective_improvement": 0.03390736083873515,
+        "preference_leakage": 1.5,
+        "minimum_user_weight": 0.032625527866860946,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.5000000000000002,
+        "dual_objective_regret_vs_metric_cagrad": 1.7540504561136772
+      },
+      "bm_raco_kappa_2": {
+        "weighted_directional_improvement": 2.3146347081999883,
+        "worst_normalized_objective_improvement": -0.39526029565274945,
+        "mean_normalized_objective_improvement": 0.0360576595828049,
+        "preference_leakage": 2.0,
+        "minimum_user_weight": 0.032625527866860946,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 2.0,
+        "dual_objective_regret_vs_metric_cagrad": 0.9736419045088155
+      },
+      "bm_raco_kappa_4": {
+        "weighted_directional_improvement": 2.12855317451939,
+        "worst_normalized_objective_improvement": -0.31728439390525376,
+        "mean_normalized_objective_improvement": 0.035061155516105634,
+        "preference_leakage": 4.0,
+        "minimum_user_weight": 0.032625527866860946,
+        "actual_metric_correction_ratio": 0.4000000000000001,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 4.0,
+        "dual_objective_regret_vs_metric_cagrad": 0.41242557516863626
+      },
+      "pc_raco_rho_0.5": {
+        "weighted_directional_improvement": 3.483998928080738,
+        "worst_normalized_objective_improvement": -0.3778226561908608,
+        "mean_normalized_objective_improvement": 0.03252775147592004,
+        "preference_leakage": 1.259546464135523,
+        "minimum_user_weight": 0.032625527866860946,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 1.2595464641355232,
+        "dual_gap_reduction": 0.5000002620228947,
+        "relative_budget_bracket_width": 3.5983470758321304e-07,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.4214546633141576
+      },
+      "pc_raco_rho_0.9": {
+        "weighted_directional_improvement": 2.129217444893977,
+        "worst_normalized_objective_improvement": -0.3479577901763179,
+        "mean_normalized_objective_improvement": 0.0378332837587919,
+        "preference_leakage": 4.520750512133864,
+        "minimum_user_weight": 0.032625527866860946,
+        "actual_metric_correction_ratio": 0.4000000000000001,
+        "selected_kappa": 4.520750512133864,
+        "dual_gap_reduction": 0.9000010709984714,
+        "relative_budget_bracket_width": 1.854248685897298e-05,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 10.558364576212782
+      }
+    },
+    "m=8,cond=10000,weights=skewed": {
+      "weighted": {
+        "weighted_directional_improvement": 339.81599786758557,
+        "worst_normalized_objective_improvement": -0.3728341425184283,
+        "mean_normalized_objective_improvement": 0.02073326067659779,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.0051722324160360005,
+        "actual_metric_correction_ratio": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0
+      },
+      "raco_euclidean_executed_by_p": {
+        "weighted_directional_improvement": 294.73288270533976,
+        "worst_normalized_objective_improvement": -0.33296995989722294,
+        "mean_normalized_objective_improvement": 0.020048065576094957,
+        "preference_leakage": 23.522714579738693,
+        "minimum_user_weight": 0.0051722324160360005,
+        "actual_metric_correction_ratio": 0.4009038352640797,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 86.74416263065821
+      },
+      "metric_cagrad": {
+        "weighted_directional_improvement": 250.5116705651476,
+        "worst_normalized_objective_improvement": -0.27566746035463885,
+        "mean_normalized_objective_improvement": 0.025094146178631337,
+        "preference_leakage": 3168.447555279158,
+        "minimum_user_weight": 0.0051722324160360005,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 15278.779379301694
+      },
+      "bm_raco_kappa_1": {
+        "weighted_directional_improvement": 475.74239701461977,
+        "worst_normalized_objective_improvement": -0.3728341425184283,
+        "mean_normalized_objective_improvement": 0.02073326067659779,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.0051722324160360005,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0000000000000002,
+        "dual_objective_regret_vs_metric_cagrad": 809.6693568201604
+      },
+      "bm_raco_kappa_1.5": {
+        "weighted_directional_improvement": 441.60683173532686,
+        "worst_normalized_objective_improvement": -0.3726088891279141,
+        "mean_normalized_objective_improvement": 0.020786943444939414,
+        "preference_leakage": 1.4999999999999998,
+        "minimum_user_weight": 0.0051722324160360005,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.5000000000000002,
+        "dual_objective_regret_vs_metric_cagrad": 623.4926640647161
+      },
+      "bm_raco_kappa_2": {
+        "weighted_directional_improvement": 401.2042668817438,
+        "worst_normalized_objective_improvement": -0.36817632953163265,
+        "mean_normalized_objective_improvement": 0.02371434217226299,
+        "preference_leakage": 2.0,
+        "minimum_user_weight": 0.0051722324160360005,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 2.0,
+        "dual_objective_regret_vs_metric_cagrad": 518.3157092527924
+      },
+      "bm_raco_kappa_4": {
+        "weighted_directional_improvement": 310.1059803961185,
+        "worst_normalized_objective_improvement": -0.3711142803650463,
+        "mean_normalized_objective_improvement": 0.027227371459008387,
+        "preference_leakage": 4.0,
+        "minimum_user_weight": 0.0051722324160360005,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 4.0,
+        "dual_objective_regret_vs_metric_cagrad": 312.3156666354914
+      },
+      "pc_raco_rho_0.5": {
+        "weighted_directional_improvement": 348.7977816790989,
+        "worst_normalized_objective_improvement": -0.38230764509587456,
+        "mean_normalized_objective_improvement": 0.0221843142123144,
+        "preference_leakage": 6.632343564942834,
+        "minimum_user_weight": 0.0051722324160360005,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 6.632343564942834,
+        "dual_gap_reduction": 0.5000000562239852,
+        "relative_budget_bracket_width": 4.922268327050214e-07,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 25.956247712259675
+      },
+      "pc_raco_rho_0.9": {
+        "weighted_directional_improvement": 271.5666598874459,
+        "worst_normalized_objective_improvement": -0.2984925768850519,
+        "mean_normalized_objective_improvement": 0.025576084554780564,
+        "preference_leakage": 184.92548265572574,
+        "minimum_user_weight": 0.0051722324160360005,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 184.92548265572583,
+        "dual_gap_reduction": 0.9000000306007653,
+        "relative_budget_bracket_width": 4.458749274586805e-07,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 873.6464998394022
+      }
+    },
+    "m=8,cond=10000,weights=moderate": {
+      "weighted": {
+        "weighted_directional_improvement": 102.6461488541723,
+        "worst_normalized_objective_improvement": -0.3448498564056778,
+        "mean_normalized_objective_improvement": 0.026009066289688153,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.038023304912805825,
+        "actual_metric_correction_ratio": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0
+      },
+      "raco_euclidean_executed_by_p": {
+        "weighted_directional_improvement": 80.5651182978207,
+        "worst_normalized_objective_improvement": -0.2798958367700327,
+        "mean_normalized_objective_improvement": 0.03723342824739498,
+        "preference_leakage": 8.438435356778312,
+        "minimum_user_weight": 0.038023304912805825,
+        "actual_metric_correction_ratio": 0.5140141272647121,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 31.05649947996021
+      },
+      "metric_cagrad": {
+        "weighted_directional_improvement": 75.53818781909197,
+        "worst_normalized_objective_improvement": -0.21616284221203608,
+        "mean_normalized_objective_improvement": 0.03583085972778775,
+        "preference_leakage": 16.9645185042358,
+        "minimum_user_weight": 0.038023304912805825,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 37.12363640511018
+      },
+      "bm_raco_kappa_1": {
+        "weighted_directional_improvement": 143.7046083958412,
+        "worst_normalized_objective_improvement": -0.3448498564056777,
+        "mean_normalized_objective_improvement": 0.02600906628968816,
+        "preference_leakage": 1.0,
+        "minimum_user_weight": 0.038023304912805825,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.0000000000000002,
+        "dual_objective_regret_vs_metric_cagrad": 222.20197994378614
+      },
+      "bm_raco_kappa_1.5": {
+        "weighted_directional_improvement": 98.81295422135435,
+        "worst_normalized_objective_improvement": -0.3193617912213493,
+        "mean_normalized_objective_improvement": 0.03088249856399584,
+        "preference_leakage": 1.5,
+        "minimum_user_weight": 0.038023304912805825,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.5000000000000002,
+        "dual_objective_regret_vs_metric_cagrad": 101.32431400748405
+      },
+      "bm_raco_kappa_2": {
+        "weighted_directional_improvement": 85.45277315597033,
+        "worst_normalized_objective_improvement": -0.3059633817201237,
+        "mean_normalized_objective_improvement": 0.034359504540331195,
+        "preference_leakage": 2.0,
+        "minimum_user_weight": 0.038023304912805825,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 2.0,
+        "dual_objective_regret_vs_metric_cagrad": 76.70062704358959
+      },
+      "bm_raco_kappa_4": {
+        "weighted_directional_improvement": 75.898455275015,
+        "worst_normalized_objective_improvement": -0.2876378762703424,
+        "mean_normalized_objective_improvement": 0.034848296216619654,
+        "preference_leakage": 3.999999999999999,
+        "minimum_user_weight": 0.038023304912805825,
+        "actual_metric_correction_ratio": 0.4,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 4.0,
+        "dual_objective_regret_vs_metric_cagrad": 42.82392035596125
+      },
+      "pc_raco_rho_0.5": {
+        "weighted_directional_improvement": 110.3971059737634,
+        "worst_normalized_objective_improvement": -0.32274509604686386,
+        "mean_normalized_objective_improvement": 0.030798672802403566,
+        "preference_leakage": 1.522756552766102,
+        "minimum_user_weight": 0.038023304912805825,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 1.522756552766102,
+        "dual_gap_reduction": 0.5000000706077617,
+        "relative_budget_bracket_width": 1.6020091870848976e-07,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 1.9945885560990457
+      },
+      "pc_raco_rho_0.9": {
+        "weighted_directional_improvement": 74.82078848859506,
+        "worst_normalized_objective_improvement": -0.2742826987405773,
+        "mean_normalized_objective_improvement": 0.03578194014919513,
+        "preference_leakage": 6.872432083263236,
+        "minimum_user_weight": 0.038023304912805825,
+        "actual_metric_correction_ratio": 0.4,
+        "selected_kappa": 6.872432083263237,
+        "dual_gap_reduction": 0.9000000213869948,
+        "relative_budget_bracket_width": 4.0421414355248924e-07,
+        "target_failed": 0.0,
+        "weighted_descent_failure_rate": 0.0,
+        "preference_leakage_p95": 12.312240317461667
+      }
+    }
+  },
+  "aggregate": {
+    "weighted": {
+      "weighted_directional_improvement": 208.41895760418475,
+      "worst_normalized_objective_improvement": -0.4120512013039115,
+      "mean_normalized_objective_improvement": 0.06131564630784408,
+      "preference_leakage": 1.0,
+      "minimum_user_weight": 0.11019105220697172,
+      "actual_metric_correction_ratio": 0.0,
+      "weighted_descent_failure_rate": 0.0,
+      "preference_leakage_p95": 1.0
+    },
+    "raco_euclidean_executed_by_p": {
+      "weighted_directional_improvement": 160.39824910760368,
+      "worst_normalized_objective_improvement": -0.3285616116644758,
+      "mean_normalized_objective_improvement": 0.08320851299339797,
+      "preference_leakage": 38.486885782796804,
+      "minimum_user_weight": 0.11019105220697172,
+      "actual_metric_correction_ratio": 0.40581349215029605,
+      "weighted_descent_failure_rate": 0.0,
+      "preference_leakage_p95": 166.71348990376313
+    },
+    "metric_cagrad": {
+      "weighted_directional_improvement": 145.40765080289236,
+      "worst_normalized_objective_improvement": -0.2528087275360059,
+      "mean_normalized_objective_improvement": 0.08398653019359549,
+      "preference_leakage": 1312.17457744472,
+      "minimum_user_weight": 0.11019105220697172,
+      "actual_metric_correction_ratio": 0.4000000000000001,
+      "weighted_descent_failure_rate": 0.0,
+      "preference_leakage_p95": 5910.165782537727
+    },
+    "bm_raco_kappa_1": {
+      "weighted_directional_improvement": 291.78654064585874,
+      "worst_normalized_objective_improvement": -0.4120512013039115,
+      "mean_normalized_objective_improvement": 0.06131564630784408,
+      "preference_leakage": 1.0,
+      "minimum_user_weight": 0.11019105220697172,
+      "actual_metric_correction_ratio": 0.4000000000000001,
+      "weighted_descent_failure_rate": 0.0,
+      "preference_leakage_p95": 1.0,
+      "dual_objective_regret_vs_metric_cagrad": 360.4801151756885
+    },
+    "bm_raco_kappa_1.5": {
+      "weighted_directional_improvement": 279.65786636463315,
+      "worst_normalized_objective_improvement": -0.3929617201448756,
+      "mean_normalized_objective_improvement": 0.06956091552852935,
+      "preference_leakage": 1.4913440153108921,
+      "minimum_user_weight": 0.11019105220697172,
+      "actual_metric_correction_ratio": 0.4000000000000001,
+      "weighted_descent_failure_rate": 0.0,
+      "preference_leakage_p95": 1.5000000000000027,
+      "dual_objective_regret_vs_metric_cagrad": 271.6225761443641
+    },
+    "bm_raco_kappa_2": {
+      "weighted_directional_improvement": 254.52099877135313,
+      "worst_normalized_objective_improvement": -0.3791548830421338,
+      "mean_normalized_objective_improvement": 0.07454773469291304,
+      "preference_leakage": 1.9657327123101045,
+      "minimum_user_weight": 0.11019105220697172,
+      "actual_metric_correction_ratio": 0.4000000000000001,
+      "weighted_descent_failure_rate": 0.0,
+      "preference_leakage_p95": 2.000000000000002,
+      "dual_objective_regret_vs_metric_cagrad": 215.50394275413606
+    },
+    "bm_raco_kappa_4": {
+      "weighted_directional_improvement": 208.80601597599428,
+      "worst_normalized_objective_improvement": -0.34670707993106853,
+      "mean_normalized_objective_improvement": 0.07867065611837246,
+      "preference_leakage": 3.658998260180214,
+      "minimum_user_weight": 0.11019105220697172,
+      "actual_metric_correction_ratio": 0.4000000000000001,
+      "weighted_descent_failure_rate": 0.0,
+      "preference_leakage_p95": 3.949953118205877,
+      "dual_objective_regret_vs_metric_cagrad": 118.93880147010196
+    },
+    "pc_raco_rho_0.5": {
+      "weighted_directional_improvement": 267.4260426715919,
+      "worst_normalized_objective_improvement": -0.38819714352604406,
+      "mean_normalized_objective_improvement": 0.07463106360015609,
+      "preference_leakage": 8.049533610886392,
+      "minimum_user_weight": 0.11019105220697172,
+      "actual_metric_correction_ratio": 0.4000000000000001,
+      "selected_kappa": 8.049533610886414,
+      "dual_gap_reduction": 0.5000015702484978,
+      "relative_budget_bracket_width": 1.0331274832616324e-05,
+      "target_failed": 0.0,
+      "weighted_descent_failure_rate": 0.0,
+      "preference_leakage_p95": 29.223424516861243
+    },
+    "pc_raco_rho_0.9": {
+      "weighted_directional_improvement": 165.52318280335808,
+      "worst_normalized_objective_improvement": -0.3266404377367982,
+      "mean_normalized_objective_improvement": 0.0867829615360942,
+      "preference_leakage": 306.0767903737716,
+      "minimum_user_weight": 0.11019105220697172,
+      "actual_metric_correction_ratio": 0.4000000000000001,
+      "selected_kappa": 306.0767903737717,
+      "dual_gap_reduction": 0.9000042370215728,
+      "relative_budget_bracket_width": 9.661278135292712e-05,
+      "target_failed": 0.0,
+      "weighted_descent_failure_rate": 0.0,
+      "preference_leakage_p95": 1588.153681999581
+    }
+  },
+  "distributions": {
+    "weighted": {
+      "preference_leakage": {
+        "median": 1.0,
+        "p25": 1.0,
+        "p75": 1.0,
+        "p90": 1.0,
+        "p95": 1.0,
+        "max": 1.0
+      },
+      "worst_normalized_objective_improvement": {
+        "median": -0.4093613828640459,
+        "p25": -0.5321570689387434,
+        "p75": -0.31012939916499666,
+        "p90": -0.16394556963048804,
+        "p95": -0.05756188179626839,
+        "max": 0.20870854811344258
+      },
+      "minimum_user_weight": {
+        "median": 0.041251532747385515,
+        "p25": 0.008742368371916519,
+        "p75": 0.13779939526803556,
+        "p90": 0.37113269046511743,
+        "p95": 0.43535167019737414,
+        "max": 0.4994893308627721
+      }
+    },
+    "raco_euclidean_executed_by_p": {
+      "preference_leakage": {
+        "median": 5.296448743920254,
+        "p25": 3.02257813361072,
+        "p75": 13.979798286696466,
+        "p90": 50.508559019146425,
+        "p95": 150.06900271173507,
+        "max": 2011.3278429825873
+      },
+      "worst_normalized_objective_improvement": {
+        "median": -0.3334848165587099,
+        "p25": -0.4733940302853835,
+        "p75": -0.21315141601542995,
+        "p90": -0.09728138062219684,
+        "p95": 0.06994183561971382,
+        "max": 0.316158761558526
+      },
+      "minimum_user_weight": {
+        "median": 0.041251532747385515,
+        "p25": 0.008742368371916519,
+        "p75": 0.13779939526803556,
+        "p90": 0.37113269046511743,
+        "p95": 0.43535167019737414,
+        "max": 0.4994893308627721
+      }
+    },
+    "metric_cagrad": {
+      "preference_leakage": {
+        "median": 12.065071144724634,
+        "p25": 4.303421120889059,
+        "p75": 53.7594304137129,
+        "p90": 431.70668359260344,
+        "p95": 2114.6867110498865,
+        "max": 100000.69879123417
+      },
+      "worst_normalized_objective_improvement": {
+        "median": -0.2545050672979554,
+        "p25": -0.36925399701058037,
+        "p75": -0.14983929449400815,
+        "p90": -0.05748616534363021,
+        "p95": 0.10850069763655194,
+        "max": 0.3554251529624385
+      },
+      "minimum_user_weight": {
+        "median": 0.041251532747385515,
+        "p25": 0.008742368371916519,
+        "p75": 0.13779939526803556,
+        "p90": 0.37113269046511743,
+        "p95": 0.43535167019737414,
+        "max": 0.4994893308627721
+      }
+    },
+    "bm_raco_kappa_1": {
+      "preference_leakage": {
+        "median": 1.0,
+        "p25": 1.0,
+        "p75": 1.0,
+        "p90": 1.0,
+        "p95": 1.0000000000000002,
+        "max": 1.0000000000000002
+      },
+      "worst_normalized_objective_improvement": {
+        "median": -0.4093613828640458,
+        "p25": -0.5321570689387434,
+        "p75": -0.31012939916499666,
+        "p90": -0.163945569630488,
+        "p95": -0.05756188179626836,
+        "max": 0.20870854811344255
+      },
+      "minimum_user_weight": {
+        "median": 0.041251532747385515,
+        "p25": 0.008742368371916519,
+        "p75": 0.13779939526803556,
+        "p90": 0.37113269046511743,
+        "p95": 0.43535167019737414,
+        "max": 0.4994893308627721
+      }
+    },
+    "bm_raco_kappa_1.5": {
+      "preference_leakage": {
+        "median": 1.5,
+        "p25": 1.4999999999999998,
+        "p75": 1.5,
+        "p90": 1.5000000000000004,
+        "p95": 1.5000000000000009,
+        "max": 1.5000000000000386
+      },
+      "worst_normalized_objective_improvement": {
+        "median": -0.4078947375340674,
+        "p25": -0.5385123324541866,
+        "p75": -0.27835868844410444,
+        "p90": -0.16031954735300888,
+        "p95": 0.06713025422655428,
+        "max": 0.3554251529624385
+      },
+      "minimum_user_weight": {
+        "median": 0.041251532747385515,
+        "p25": 0.008742368371916519,
+        "p75": 0.13779939526803556,
+        "p90": 0.37113269046511743,
+        "p95": 0.43535167019737414,
+        "max": 0.4994893308627721
+      }
+    },
+    "bm_raco_kappa_2": {
+      "preference_leakage": {
+        "median": 1.9999999999999998,
+        "p25": 1.9999999999999996,
+        "p75": 2.0,
+        "p90": 2.0000000000000004,
+        "p95": 2.0000000000000004,
+        "max": 2.0000000000000484
+      },
+      "worst_normalized_objective_improvement": {
+        "median": -0.392549194712129,
+        "p25": -0.5339271617576962,
+        "p75": -0.26797265176541285,
+        "p90": -0.12435370899157513,
+        "p95": 0.08473157115134024,
+        "max": 0.3554251529624385
+      },
+      "minimum_user_weight": {
+        "median": 0.041251532747385515,
+        "p25": 0.008742368371916519,
+        "p75": 0.13779939526803556,
+        "p90": 0.37113269046511743,
+        "p95": 0.43535167019737414,
+        "max": 0.4994893308627721
+      }
+    },
+    "bm_raco_kappa_4": {
+      "preference_leakage": {
+        "median": 3.9999999999999996,
+        "p25": 3.999999999999998,
+        "p75": 4.0,
+        "p90": 4.0,
+        "p95": 4.000000000000001,
+        "max": 4.000000000000081
+      },
+      "worst_normalized_objective_improvement": {
+        "median": -0.36384596543430175,
+        "p25": -0.4920712184872605,
+        "p75": -0.21756484475881172,
+        "p90": -0.07421729286050138,
+        "p95": 0.10850069763655194,
+        "max": 0.3554251529624385
+      },
+      "minimum_user_weight": {
+        "median": 0.041251532747385515,
+        "p25": 0.008742368371916519,
+        "p75": 0.13779939526803556,
+        "p90": 0.37113269046511743,
+        "p95": 0.43535167019737414,
+        "max": 0.4994893308627721
+      }
+    },
+    "pc_raco_rho_0.5": {
+      "preference_leakage": {
+        "median": 1.8769295004013613,
+        "p25": 1.4099483173810605,
+        "p75": 3.4599251736141796,
+        "p90": 11.729843497987412,
+        "p95": 37.25389194233498,
+        "max": 176.4101095964609
+      },
+      "worst_normalized_objective_improvement": {
+        "median": -0.3964774440163806,
+        "p25": -0.5292707428338059,
+        "p75": -0.28829078884770043,
+        "p90": -0.14104822384914203,
+        "p95": 0.0084373076710074,
+        "max": 0.25844366139767855
+      },
+      "minimum_user_weight": {
+        "median": 0.041251532747385515,
+        "p25": 0.008742368371916519,
+        "p75": 0.13779939526803556,
+        "p90": 0.37113269046511743,
+        "p95": 0.43535167019737414,
+        "max": 0.4994893308627721
+      },
+      "selected_kappa": {
+        "median": 1.8769295004013613,
+        "p25": 1.4099483173810607,
+        "p75": 3.4599251736141805,
+        "p90": 11.729843497987412,
+        "p95": 37.25389194233498,
+        "max": 176.41010959646513
+      },
+      "dual_gap_reduction": {
+        "median": 0.5000000581378057,
+        "p25": 0.5000000250195366,
+        "p75": 0.5000001449399825,
+        "p90": 0.5000003693685529,
+        "p95": 0.5000033219356714,
+        "max": 0.5000994122241619
+      },
+      "relative_budget_bracket_width": {
+        "median": 1.63744888953045e-07,
+        "p25": 9.12154717932121e-08,
+        "p75": 3.16562454520969e-07,
+        "p90": 1.844977228750804e-06,
+        "p95": 3.43866766003304e-05,
+        "max": 0.0004785562940503724
+      }
+    },
+    "pc_raco_rho_0.9": {
+      "preference_leakage": {
+        "median": 4.888166924540349,
+        "p25": 2.5822544966977135,
+        "p75": 12.263797849463293,
+        "p90": 115.45311858366284,
+        "p95": 492.88022429475325,
+        "max": 44028.98808166413
+      },
+      "worst_normalized_objective_improvement": {
+        "median": -0.3458527891119931,
+        "p25": -0.47047058821657717,
+        "p75": -0.23701460352157175,
+        "p90": -0.09192838872545765,
+        "p95": 0.10315985387397564,
+        "max": 0.32391723188428423
+      },
+      "minimum_user_weight": {
+        "median": 0.041251532747385515,
+        "p25": 0.008742368371916519,
+        "p75": 0.13779939526803556,
+        "p90": 0.37113269046511743,
+        "p95": 0.43535167019737414,
+        "max": 0.4994893308627721
+      },
+      "selected_kappa": {
+        "median": 4.888166924540349,
+        "p25": 2.5822544966977135,
+        "p75": 12.263797849463295,
+        "p90": 115.45311858366284,
+        "p95": 492.8802242947533,
+        "max": 44028.98808166414
+      },
+      "dual_gap_reduction": {
+        "median": 0.9000000302805718,
+        "p25": 0.9000000112191792,
+        "p75": 0.9000000742442302,
+        "p90": 0.9000010620220905,
+        "p95": 0.9000069010096481,
+        "max": 0.9003306303466123
+      },
+      "relative_budget_bracket_width": {
+        "median": 1.774112096770223e-07,
+        "p25": 8.969020510979514e-08,
+        "p75": 4.415177755515208e-07,
+        "p90": 2.448249364296755e-05,
+        "p95": 0.0002120578498735425,
+        "max": 0.0043384393601708605
+      }
+    }
+  },
+  "numerical_checks": {
+    "solver_calls": 9350,
+    "solver_failures": 0,
+    "max_projected_kkt_residual": 2.0999368782603972e-05,
+    "max_relative_objective_gap_bound": 1.6164321001545437e-05,
+    "cap_violations": 0,
+    "metric_trust_ratio_violations": 0
+  },
+  "elapsed_seconds": 36.52427170902956
+}
