@@ -37,7 +37,7 @@ Allowed after preflight succeeds:
 Forbidden:
 
 - Any mutation to `https://api.zotero.org`.
-- `ZoteroSyncClient`, `paperclean promotion apply`, `zotero_sync.py`, `apply_zotero_bundle.py`.
+- `ZoteroSyncClient`, `paperclean promotion apply`, `zotero_sync.py`, and any retired Web bundle executor.
 - Zotero Connector imports as an automated fallback.
 - UI automation, Zotero Run JavaScript and direct writes to `zotero.sqlite`.
 - File-upload endpoints, `stored_file`, `imported_file` and `imported_url`.

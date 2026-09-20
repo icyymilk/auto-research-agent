@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-09-20
+
+- Research Workbench Zotero 写入策略收敛为 `LOCAL_ONLY`：仅允许 Zotero 10+ loopback Local API；本地 writer 未经真实 E2E 时 fail closed。
+- 明确本地 key 的唯一文件位置、权限和变量名；PDF 仅允许持久目录中的 `linked_file`。
+- 删除已被插件替代的旧 `.claude/skills/zotero-ops`，以及只走 Web API 的一次性 bundle 写入脚本和专属测试；历史设计与验收文档保留。
+
 ## 2026-09-16
 
 - Research Workbench Plugin 升级为 v0.4.0：新增薄 MCP stdio adapter，暴露 PaperClean capabilities/health 与深读批次 preview/apply/verify。

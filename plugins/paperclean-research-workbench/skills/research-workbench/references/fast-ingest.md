@@ -18,7 +18,7 @@ Use a new preview only when inputs or target changed, a conflict was resolved, o
 
 ## Fail-closed rules
 
-- Never call `https://api.zotero.org`, `ZoteroSyncClient`, `paperclean promotion apply`, `zotero_sync.py`, or `apply_zotero_bundle.py`.
+- Never call `https://api.zotero.org`, `ZoteroSyncClient`, `paperclean promotion apply`, `zotero_sync.py`, or any retired Web bundle executor.
 - Never use Connector import, Zotero GUI automation, Run JavaScript, SQLite writes or a remote API as a fallback. They do not satisfy the exact-key/version/receipt contract.
 - Zotero `<10`, missing `Zotero-Server-ID`, missing `ZOTERO_LOCAL_API_KEY`, denied authorization, `401`, `412`, `428`, or a changed server ID means stop and verify zero side effects.
 - Local object versions are a separate namespace. Never compare them with previously captured Web API versions.

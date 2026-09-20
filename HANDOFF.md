@@ -9,6 +9,7 @@
 - 新增只读 `local_zotero_preflight.py --require-write-ready`。当前 Zotero 9.0.6，缺 server ID/本地 key，且本地 writer 未经真实 E2E；预检退出码 2，所以后续 Zotero apply 零写入阻断。
 - 唯一凭据文件为 `/Users/cyx/Downloads/GIT仓库/PaperClean/.env`，权限已收紧为 `0600`。本地 key 名为 `ZOTERO_LOCAL_API_KEY`；旧 `ZOTERO_API_KEY` 是远端 key，LOCAL_ONLY 流程不读取、不使用。
 - 若 Zotero Desktop 开启数据同步，本地写入的元数据仍可能由 Zotero 随后同步到云端；`linked_file` PDF 文件本体不上传。
+- 删除已被当前插件替代的 `.claude/skills/zotero-ops/`，以及只走 Web API 的一次性 `scripts/apply_zotero_bundle.py` 和专属测试。通用历史 `zotero_sync`/`promotion` 仍有库内调用者，保留但由 LOCAL_ONLY Skill 明确禁止。
 
 ## 2026-09-16 深读来源与 MCP v0.4.0
 
@@ -256,7 +257,7 @@
   - `config/enhance.yaml`（9 条增强规则 enabled 开关 + 两个安全参数）：逐条规则 patch 覆盖默认，缺省回落默认。`enhancer.py` 新增 `DEFAULT_ENHANCE_CONFIG` / `load_enhance_config`；`enhance_records(records, config=None)` 纯默认不读文件，旧调用不变。
   - `config/topic_map.yaml` 沿用已有 `load_topic_map`；`build()` 新增 `config_dir` 参数，`main()` 新增 `--config-dir`（默认 config）。
 - 面板只写 config/、build 输出目录与 Vault，绝不写真实 Zotero；改配置后必须重新 build 才生效（预览不落盘）。
-- 沉淀 Claude Code skill `.claude/skills/zotero-ops/SKILL.md`（`/zotero-ops` 调用），含命令配方、三个配置文件 schema、标准工作流（改配置→预览→build→sync→看 Vault）与禁区。
+- 当时沉淀 Claude Code skill `.claude/skills/zotero-ops/SKILL.md`（`/zotero-ops` 调用）；该入口现已被 `paperclean-research-workbench` 替代并删除，仅保留本段历史记录。
 - 新依赖 flask（pyproject.toml + environment.yml 已加；已执行 `pip install -e .`）。
 - 决策见 `docs/decisions.jsonl` D035。全量测试 128 passed；真实 CSV build 回归与现状完全一致（184 条 / 368 warnings）；面板真实启动后 /、/api/config、/api/preview/keywords、/api/summary 均 200。
 
@@ -668,7 +669,7 @@ fact / management / warnings / field_sources / decisions / ai_suggestions
 - 已建立版本分支 `codex/raco-dual-classification-pdf-v1`。
 - 21 篇 RACO 语料均同时属于“强化学习”和“多目标优化问题”；新集合内 missing 0、extra 0。
 - 20 份缺失 PDF 已固定 arXiv `vN` 并导入 Zotero Desktop 本机管理附件，RACO 复用已有 v2；20/20 新副本 SHA-256 一致。
-- Zotero Web API 上传因 300 MB 文件配额已满返回 413；现已支持 `apply_zotero_bundle.py --attachment-mode linked`，可一次性创建准确父子关系并引用已验证的本地 PDF。元数据可同步，但文件本体在配额释放/升级或配置 WebDAV 前只保证当前 Mac 可用。
+- 历史上 Zotero Web API 上传因 300 MB 文件配额已满返回 413，曾由 `apply_zotero_bundle.py --attachment-mode linked` 处理；该远端执行脚本现已删除，不是当前入口。
 - 图谱复验为 45 skip，add/update/move/conflict/stale 全 0；现有 38 条边已按 RACO 综述的五层方法逻辑组织。
 - 新增 bundle 回归后全量测试 `310 passed, 5 warnings`；warning 为已知 SWIG DeprecationWarning。
 - 详细证据见 `docs/reports/2026-09-01-raco-dual-classification-pdf-acceptance.md`。

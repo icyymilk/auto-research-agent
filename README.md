@@ -54,7 +54,7 @@ Zotero 本地 API / Zotero CSV / YAML / 单篇 PDF
 | 2 | 2026-08-01/02 | Obsidian 增量同步：manifest、human 区保护、conflict/stale、原子替换；发布 v1.0.0 | ✅ 已完成 |
 | 3 | 2026-08-02 | Pyzotero 本地 API 只读接入、ZotLit frontmatter、annotation 聚合、标题文件名安全迁移 | ✅ 已完成 |
 | 4 | 2026-08-02/03 | 单篇 PDF + DeepSeek Flash 深度分析：全文/公式/图表证据、五维评分、成本审计 | ✅ 已完成 |
-| 5 | 2026-08-07 | Flask 交互面板、配置数据化（关键词词表/增强策略/主题映射）、zotero-ops Skill、关键词子核图谱 | ✅ 已完成 |
+| 5 | 2026-08-07 | Flask 交互面板、配置数据化（关键词词表/增强策略/主题映射）、关键词子核图谱；旧 zotero-ops Skill 后由插件替代并删除 | ✅ 已完成 |
 | 6 | 2026-08-14 | AI 字段增强：DeepSeek 批量推断（主题/标签/关键词/缺失摘要/年份/元数据候选/聚类描述/重要性）、置信度门禁、图谱节点重要性着色、Zotero 写回 ai-generated 标注 | ✅ 已完成 |
 | 7 | 2026-08-15 | Research Cockpit MVP 验证后抽离为独立 ResearchOrchestrator；PaperClean 仅作为未来 adapter | ✅ 已解耦 |
 | 8 | 2026-09-01 | 总编排收敛为 Codex 日常对话 + Plugin/Skill；ResearchOrchestrator 冻结为历史原型 | ✅ Plugin v1 |
@@ -221,7 +221,7 @@ src/zotero_lit/
 tests/                        # 按模块分层测试（最新 214 passed）
 config/                       # topic_map / enhance / keywords 配置
 examples/                     # good / bad 样例输入
-.claude/skills/zotero-ops/    # Claude Code 操作系统 skill
+plugins/paperclean-research-workbench/  # 当前 Codex Plugin / Skill / MCP 入口
 ```
 
 ---

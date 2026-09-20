@@ -35,7 +35,7 @@ For a full-paper reading workflow, keep the versioned Markdown and original figu
 6. For an ambiguous write, read back the exact key before any retry.
 7. Verify only affected item keys, attachment parents and card paths.
 
-This user's Zotero write mode is **LOCAL_ONLY**. The only permitted automated mutation transport is Zotero 10+ Local API at `http://127.0.0.1:23119/api/`, library `users/0`. Never call `api.zotero.org`, `ZoteroSyncClient`, `paperclean promotion apply`, `apply_zotero_bundle.py`, Connector imports, GUI automation or Run JavaScript for this workflow. Never fall back to a remote or interactive path.
+This user's Zotero write mode is **LOCAL_ONLY**. The only permitted automated mutation transport is Zotero 10+ Local API at `http://127.0.0.1:23119/api/`, library `users/0`. Never call `api.zotero.org`, `ZoteroSyncClient`, `paperclean promotion apply`, any retired Web bundle executor, Connector imports, GUI automation or Run JavaScript for this workflow. Never fall back to a remote or interactive path.
 
 Run `python3 scripts/local_zotero_preflight.py --require-write-ready` from this skill directory before building an apply plan. An unimplemented/unvalidated local writer, Zotero below version 10, a missing `Zotero-Server-ID`, an unavailable local API, or a missing local authorization key is `LOCAL_WRITE_UNSUPPORTED`: stop with zero mutations. The currently installed Zotero 9.0.6 and the absence of a real-E2E-validated local writer mean this automated workflow is currently read-only; upgrading Zotero alone is not enough.
 

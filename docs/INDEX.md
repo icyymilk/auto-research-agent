@@ -25,7 +25,7 @@
 19. [阶段 4 PDF 与 DeepSeek 分析计划](plans/2026-08-02-openai-paper-analysis-phase-4.md)
 20. [阶段 4 DeepSeek Flash 验收](reports/2026-08-02-phase-4-deepseek-acceptance.md)
 21. [系统交互面板 + 沉淀操作系统 Skill 计划](plans/2026-08-07-control-panel-and-zotero-ops-skill.md)
-22. [zotero-ops Skill](../.claude/skills/zotero-ops/SKILL.md) — `/zotero-ops` 操作系统的命令配方、配置 schema 与禁区
+22. 旧 zotero-ops Skill（已由 `paperclean-research-workbench` Plugin 替代并删除；设计历史见上一项）
 23. [AI 字段增强计划](plans/2026-08-14-ai-field-enhancement.md) — DeepSeek 批量推断 + 置信度写回 + 图谱重要性着色
 24. [封存 CSV 主工作流切 key 计划](plans/2026-08-14-csv-archive-key-workflow.md) — 我的文库.csv 封存 archives/，build --local 走 Zotero Local API，tags 写回合并
 25. [AI 科研操作系统架构与既有实践调研](research/2026-08-14-ai-research-operating-system-landscape.md) — 从论文发现、证据综合、知识图谱、Idea、实验到写作的整体蓝图，以及 Semantic Scholar、ASReview、Elicit、ORKG、PaperQA2、STORM、ResearchAgent、AI Scientist 等实践解剖
@@ -153,7 +153,7 @@
 | [src/zotero_lit/panel.py](../src/zotero_lit/panel.py) | Flask 交互面板（配置四 tab 含 AI 增强/预览/build/sync/ai-enhance/summary API），console script `zotero-lit-panel` | 已新增 |
 | [src/zotero_lit/panel_html.py](../src/zotero_lit/panel_html.py) | 面板单页前端（HTML+CSS+JS 字符串） | 已新增 |
 | [src/zotero_lit/agent_api/](../src/zotero_lit/agent_api/) | Agent Facade：Pydantic v2 契约 + OperationEnvelope + capabilities/health/schema/library/identity/promotion/receipts/cli，console script `paperclean`（D046） | 已新增 |
-| [.claude/skills/zotero-ops/SKILL.md](../.claude/skills/zotero-ops/SKILL.md) | Claude Code 操作系统 skill（`/zotero-ops`）：命令配方、配置 schema、标准工作流、禁区 | 已新增 |
+| `plugins/paperclean-research-workbench/` | 当前 Codex Plugin / Skill / MCP 入口；替代旧 `.claude/skills/zotero-ops` | 当前入口 |
 | [examples/good/minimal.yaml](../examples/good/minimal.yaml) | 成功样例输入 | 已创建 |
 | [examples/bad/invalid-doi.yaml](../examples/bad/invalid-doi.yaml) | 失败样例输入, 用于复现 invalid DOI / missing PDF | 已创建 |
 | [examples/good/crossref-known.yaml](../examples/good/crossref-known.yaml) | 已知 Crossref DOI 样例, 用于小规模 external resolver 测试 | 已创建 |

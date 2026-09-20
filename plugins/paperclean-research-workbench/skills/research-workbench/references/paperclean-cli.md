@@ -43,15 +43,9 @@ Load `<curation-dir>/latest.json` and its referenced immutable version before pr
 
 ## Apply and verify
 
-`paperclean promotion apply` currently uses the Zotero Web API and is forbidden in LOCAL_ONLY mode. The following commands are documentation of the old remote route and must not be executed for this user:
+`paperclean promotion apply` currently uses the Zotero Web API and is forbidden in LOCAL_ONLY mode. Do not construct or execute the old remote apply/finalize commands for this user. `promotion verify` may only be used as read-only diagnosis when it cannot trigger a write and its target is explicit.
 
-```bash
-paperclean promotion apply --plan <resolved-plan.json> --authorization <authorization.json> --rollback-out <rollback.json> --out <receipt.json>
-paperclean promotion verify --plan <resolved-plan.json>
-paperclean promotion finalize --plan <resolved-plan.json> --authorization <authorization.json> --apply-receipt <receipt.json>
-```
-
-Until a Zotero 10+ Local API writer has been implemented and passed a real isolated E2E, preview and read-only resolution are allowed but automated apply is blocked. Do not substitute Connector imports, GUI automation, Run JavaScript, direct SQLite writes, `ZoteroSyncClient`, `zotero_sync.py` or `apply_zotero_bundle.py`.
+Until a Zotero 10+ Local API writer has been implemented and passed a real isolated E2E, preview and read-only resolution are allowed but automated apply is blocked. Do not substitute Connector imports, GUI automation, Run JavaScript, direct SQLite writes, `ZoteroSyncClient`, `zotero_sync.py` or any retired Web bundle executor.
 
 When the local writer is available, validate every update field against the existing item's real `itemType`; use the preflight server ID and local versions for write preconditions, then verify exact keys against the same server ID. Never reuse Web API versions.
 
