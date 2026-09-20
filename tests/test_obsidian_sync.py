@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from zotero_lit.model import NormalizedRecord
-from zotero_lit.obsidian import plan_obsidian_sync, sync_obsidian_vault
+from zotero_lit.obsidian import plan_obsidian_sync, sync_obsidian_cards, sync_obsidian_vault
 from zotero_lit.obsidian_sync import main
 
 
@@ -79,6 +79,41 @@ def test_dry_run_does_not_write_and_apply_creates_manifest(tmp_path: Path):
         "conflict": 0,
         "stale": 0,
     }
+
+
+def test_targeted_card_sync_does_not_regenerate_aggregate_pages(tmp_path: Path):
+    vault = tmp_path / "Vault"
+    records = [_record(), _record(zotero_key="EFGH5678", title="Second Paper")]
+    sync_obsidian_vault(records, vault, apply=True)
+    aggregate_before = {
+        path.relative_to(vault).as_posix(): path.read_bytes()
+        for path in vault.rglob("*")
+        if path.is_file()
+        and not path.relative_to(vault).as_posix().startswith("10 文献/")
+        and path.relative_to(vault).as_posix() != ".zotero-lit/manifest.json"
+    }
+
+    changed = _record()
+    changed.fact["abstract_note"] = "A newly verified abstract."
+    plan = sync_obsidian_cards([changed], vault, apply=True)
+
+    aggregate_after = {
+        path.relative_to(vault).as_posix(): path.read_bytes()
+        for path in vault.rglob("*")
+        if path.is_file()
+        and not path.relative_to(vault).as_posix().startswith("10 文献/")
+        and path.relative_to(vault).as_posix() != ".zotero-lit/manifest.json"
+    }
+    assert plan.counts == {
+        "add": 0,
+        "move": 0,
+        "update": 1,
+        "skip": 0,
+        "conflict": 0,
+        "stale": 0,
+    }
+    assert aggregate_after == aggregate_before
+    assert "A newly verified abstract." in _paper(vault).read_text(encoding="utf-8")
 
 
 def test_update_preserves_human_region(tmp_path: Path):

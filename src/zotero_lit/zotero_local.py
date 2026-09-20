@@ -42,6 +42,7 @@ def fetch_local_records(
     library_type: str = "user",
     collection: str | None = None,
     limit: int | None = None,
+    item_keys: list[str] | tuple[str, ...] | None = None,
     client: ZoteroReadClient | None = None,
 ) -> LocalFetchResult:
     if limit is not None and limit < 1:
@@ -52,6 +53,7 @@ def fetch_local_records(
             library_type=library_type,
             collection=collection,
             limit=limit,
+            item_keys=item_keys,
             client=client,
         )
     except (KeyboardInterrupt, SystemExit):
@@ -66,10 +68,11 @@ def _fetch_local_records(
     library_type: str,
     collection: str | None,
     limit: int | None,
+    item_keys: list[str] | tuple[str, ...] | None,
     client: ZoteroReadClient | None,
 ) -> LocalFetchResult:
     zotero = client or _make_local_client(library_id, library_type)
-    top_items = _fetch_top_items(zotero, collection, limit)
+    top_items = _fetch_top_items(zotero, collection, limit, item_keys)
 
     collection_names = _collection_names(zotero)
     prepared_items: list[
@@ -153,23 +156,33 @@ def _fetch_local_records(
         note_count += len(notes)
         annotation_count += len(annotations)
 
-    return LocalFetchResult(
-        records=records,
-        summary={
-            "items": len(records),
-            "attachments": attachment_count,
-            "notes": note_count,
-            "annotations": annotation_count,
-            "collection": collection,
-        },
-    )
+    summary: dict[str, int | str | None] = {
+        "items": len(records),
+        "attachments": attachment_count,
+        "notes": note_count,
+        "annotations": annotation_count,
+        "collection": collection,
+    }
+    if item_keys:
+        summary["requested_keys"] = len(item_keys)
+    return LocalFetchResult(records=records, summary=summary)
 
 
 def _fetch_top_items(
     client: ZoteroReadClient,
     collection: str | None,
     limit: int | None,
+    item_keys: list[str] | tuple[str, ...] | None,
 ) -> list[dict[str, Any]]:
+    if item_keys:
+        if collection is not None or limit is not None:
+            raise ValueError("item_keys cannot be combined with collection or limit")
+        items: list[dict[str, Any]] = []
+        unique_keys = list(dict.fromkeys(str(key) for key in item_keys if str(key)))
+        for start in range(0, len(unique_keys), 50):
+            query = client.items(itemKey=",".join(unique_keys[start : start + 50]))
+            items.extend(client.everything(query))
+        return items
     if limit is None:
         query = client.collection_items_top(collection) if collection else client.top()
         return list(client.everything(query))

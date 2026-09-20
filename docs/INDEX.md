@@ -1,6 +1,6 @@
 # 文档索引
 
-日期: 2026-09-07
+日期: 2026-09-16
 
 ## 推荐阅读顺序
 
@@ -61,6 +61,10 @@
 55. [课题仓库拆分设计](plans/2026-09-07-research-topic-repository-separation-design.md) — 两仓边界、迁移策略、失败回退和非目标
 56. [课题仓库拆分实施计划](plans/2026-09-07-research-topic-repository-separation.md) — 候选树、实验复验、图谱校验、文档回写和双仓提交
 57. [课题仓库拆分验收](reports/2026-09-07-research-topic-repository-separation-acceptance.md) — ResearchTopics 初始提交、PaperClean 边界收缩、实验/图谱/回归证据
+58. [Research Workbench fast ingest v0.3.0 实施计划](plans/2026-09-08-fast-literature-ingest-skill.md) — 对抗审计、最小安全内核、容错批次与 exact-card 同步
+59. [Research Workbench fast ingest v0.3.0 验收](reports/2026-09-08-fast-literature-ingest-skill-acceptance.md) — 39 项定向测试、Skill/契约校验及既有真实批次边界
+60. [深读权威来源与 MCP v0.4.0 实施计划](plans/2026-09-16-deep-reading-source-and-mcp.md) — ResearchTopics 权威正文、Obsidian 安全投影和薄 MCP 工具边界
+61. [深读权威来源与 MCP v0.4.0 验收](reports/2026-09-16-deep-reading-mcp-acceptance.md) — 真实批次 preview/apply/verify、5 项 MCP 工具与插件校验证据
 
 ## 项目定义类文档
 

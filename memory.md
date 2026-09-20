@@ -115,6 +115,9 @@
 | D040 | superseded | Research Cockpit vertical slice 曾集成在 PaperClean 内，已被 D041 的独立工程边界替代 |
 | D041 | superseded by D053 | ResearchOrchestrator 的仓库隔离仍是历史事实，但它不再是生产工作流依赖 |
 | D053 | active | 用户与 Codex 日常对话承担总编排；科研方法以 Skill 沉淀并由 Plugin 打包，PaperClean 是唯一 Zotero/Obsidian 确定性执行层；不新增独立总状态机 |
+| D056 | superseded by D057 | 批量文献收录采用一次 preview、一次 apply、一次定向 verify；完整 JSON 落盘、对话只读摘要；默认尝试合法开放 PDF，失败逐项报告；第二次完整 dry-run 仅用于异常恢复或专门幂等性验收 |
+| D057 | superseded by D058 | 历史 fast-ingest 安全内核；其 Web/stored 后自动切 linked 路由已被 LOCAL_ONLY 零远端回退约束取代 |
+| D058 | active | `research-workbench` Zotero mutation 改为 LOCAL_ONLY：仅 Zotero 10+ loopback Local API，禁止 Web/Connector/GUI/回退；当前 Zotero 9.0.6 且本地 writer 未经真实 E2E，apply 必须 `LOCAL_WRITE_UNSUPPORTED` 零写入；唯一凭据文件为仓库根 `.env` 0600，本地 key 为 `ZOTERO_LOCAL_API_KEY` |
 | D054 | active | Vault 的人可读科研内容按 `10_专题/<专题>` 组织，图谱保持机器关系层；受管综述可用安全 `vault_path` 落到专题目录 |
 | D042 | active | 废弃 JSON Canvas 路线：不再生成 90 地图/*.canvas；Obsidian 关系图谱配色写 .obsidian/graph.json colorGroups（分层 + importance：home 黄/topic 紫/keyword 青/paper importance≥5 红 ≥4 橙 ≥3 绿，query 顺序即匹配优先级）；apply 时删除 manifest 追踪过的废弃 canvas（未追踪个人 canvas 保留）；graph.json 是 Obsidian 应用配置，不做 manifest 追踪 |
 | D043 | active | Obsidian 关系图谱重构：AI 新增 parent_topic 聚合主主题（写 management.parent_topics）+ 细分 topics 两层；修复 AI topics 键名兼容 bug（topic/name/label，原 74% 标签被丢弃致 172/184 文献无主题）；AI_ENHANCE_VERSION 2 强制重跑；20 主题 生成主/细 MOC 层次（子主题/所属主主题区块）；首页完全退出图谱（无 wikilink）；主题间链接多信号评分（共享细分/共享文献/标题词，排除父子对） |

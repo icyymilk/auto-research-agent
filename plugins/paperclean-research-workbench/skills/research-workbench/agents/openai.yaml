@@ -1,7 +1,7 @@
 interface:
   display_name: "PaperClean Research Workbench"
-  short_description: "在 Codex 日常对话中安全整理科研文献与知识图谱"
-  default_prompt: "使用 $research-workbench 检索、去重并整理这批论文，自动保存整理版本。"
+  short_description: "精简收录论文、开放 PDF 与阅读卡同步"
+  default_prompt: "使用 $research-workbench 查重并收录这批论文；Zotero 只允许本地写入，禁止远端回退；完整证据落盘，只汇报计数和失败项。"
 
 policy:
   allow_implicit_invocation: true

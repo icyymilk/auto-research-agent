@@ -59,6 +59,7 @@ class SyncPlan:
     artifact_counts: dict[str, int | str]
     manifest: dict[str, Any]
     knowledge_graph_enabled: bool = False
+    update_graph_config: bool = True
     applied: bool = False
 
     @property
@@ -119,6 +120,28 @@ def plan_knowledge_graph_sync(
     )
 
 
+def plan_obsidian_card_sync(
+    records: list[NormalizedRecord],
+    vault_dir: str | Path,
+) -> SyncPlan:
+    """Plan only exact paper cards; never regenerate aggregate Vault pages."""
+    vault = Path(vault_dir)
+    desired_files, _ = render_obsidian_vault(records)
+    paper_files = {
+        path: content
+        for path, content in desired_files.items()
+        if path.parts and path.parts[0] == PAPERS_DIR
+    }
+    return _plan_generated_files(
+        vault,
+        paper_files,
+        {"papers": len(paper_files)},
+        knowledge_graph_enabled=False,
+        report_stale=False,
+        update_graph_config=False,
+    )
+
+
 def _plan_generated_files(
     vault: Path,
     desired_files: dict[Path, str],
@@ -126,6 +149,8 @@ def _plan_generated_files(
     *,
     knowledge_graph_enabled: bool,
     stale_prefix: str | None = None,
+    report_stale: bool = True,
+    update_graph_config: bool = True,
 ) -> SyncPlan:
     old_manifest = _load_manifest(vault)
     old_entries = old_manifest.get("files", {})
@@ -218,13 +243,14 @@ def _plan_generated_files(
         if action.action != "conflict" and action.managed_hash:
             next_entries[path_key] = {"managed_hash": action.managed_hash}
 
-    stale_keys = set(old_entries) - desired_keys
-    if stale_prefix is not None:
-        stale_keys = {path for path in stale_keys if path.startswith(stale_prefix)}
-    for path_key in sorted(stale_keys, key=str.casefold):
-        if path_key in claimed_sources:
-            continue
-        actions.append(SyncAction(path_key, "stale", "no_longer_generated"))
+    if report_stale:
+        stale_keys = set(old_entries) - desired_keys
+        if stale_prefix is not None:
+            stale_keys = {path for path in stale_keys if path.startswith(stale_prefix)}
+        for path_key in sorted(stale_keys, key=str.casefold):
+            if path_key in claimed_sources:
+                continue
+            actions.append(SyncAction(path_key, "stale", "no_longer_generated"))
 
     manifest = {
         "version": MANIFEST_VERSION,
@@ -236,6 +262,7 @@ def _plan_generated_files(
         artifact_counts,
         manifest,
         knowledge_graph_enabled=knowledge_graph_enabled,
+        update_graph_config=update_graph_config,
     )
 
 
@@ -255,6 +282,16 @@ def sync_obsidian_vault(
         cluster_descriptions=cluster_descriptions,
         knowledge_graph=knowledge_graph,
     )
+    return _apply_sync_plan(plan) if apply else plan
+
+
+def sync_obsidian_cards(
+    records: list[NormalizedRecord],
+    vault_dir: str | Path,
+    *,
+    apply: bool = False,
+) -> SyncPlan:
+    plan = plan_obsidian_card_sync(records, vault_dir)
     return _apply_sync_plan(plan) if apply else plan
 
 
@@ -284,12 +321,13 @@ def _apply_sync_plan(plan: SyncPlan) -> SyncPlan:
             (plan.vault / action.source_path).unlink()
         elif action.action == "stale" and _is_abandoned_canvas(action.path):
             _safe_unlink(plan.vault / action.path)
-    _write_graph_color_config(
-        plan.vault,
-        build_graph_color_groups(
-            include_knowledge_graph=plan.knowledge_graph_enabled
-        ),
-    )
+    if plan.update_graph_config:
+        _write_graph_color_config(
+            plan.vault,
+            build_graph_color_groups(
+                include_knowledge_graph=plan.knowledge_graph_enabled
+            ),
+        )
     _atomic_write(
         plan.vault / MANIFEST_PATH,
         json.dumps(plan.manifest, ensure_ascii=False, indent=2) + "\n",

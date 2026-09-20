@@ -17,6 +17,7 @@ dependencies = [
   "pypdf>=5,<7",
   "pymupdf>=1.25,<2",
   "flask>=3,<4",
+  "mcp>=2,<3",
 ]
 
 [project.scripts]

@@ -1,25 +1,15 @@
 {
-  "schema_version": "paperclean.research-workbench-policy.v1",
-  "supervisor": "codex-conversation",
-  "executor": "paperclean-cli",
-  "durable_state": [
-    "zotero",
-    "obsidian",
-    "curation-version"
-  ],
-  "not_runtime_dependencies": [
-    "research-orchestrator",
-    "langgraph"
-  ],
+  "schema_version": "paperclean.research-workbench-policy.v3",
+  "executor": "paperclean-local-zotero",
+  "durable_state": ["zotero", "obsidian"],
+  "optional_state": ["curation-version: only for organization or graph changes"],
   "safe_auto_actions": [
     "create_item",
     "reuse_item",
     "add_collection_membership",
-    "add_tags",
     "associate_verified_pdf",
     "fill_empty_fact",
-    "update_obsidian_generated",
-    "archive_curation_version"
+    "update_target_cards"
   ],
   "protected_actions": [
     "overwrite_nonempty_zotero_fact",
@@ -28,11 +18,49 @@
     "force_merge_unresolved_identity",
     "retry_ambiguous_write_without_verify"
   ],
-  "mutation_sequence": [
-    "preview",
-    "policy_validate",
-    "apply",
-    "verify",
-    "archive_version"
-  ]
+  "mutation_sequence": ["preview", "policy_validate", "logical_apply", "targeted_verify"],
+  "zotero_mutation": {
+    "write_mode": "LOCAL_ONLY",
+    "transport": "local_http_api_only",
+    "local_api_base": "http://127.0.0.1:23119/api",
+    "local_user_library": "users/0",
+    "minimum_zotero_major": 10,
+    "local_writer_status": "blocked_pending_implementation_and_real_e2e",
+    "require_server_id": true,
+    "credential_file": "/Users/cyx/Downloads/GIT仓库/PaperClean/.env",
+    "credential_file_mode": "0600",
+    "credential_env": "ZOTERO_LOCAL_API_KEY",
+    "legacy_web_credential_env": "ZOTERO_API_KEY",
+    "web_api_write": "forbidden",
+    "remote_fallback": "forbidden",
+    "connector_fallback": "forbidden",
+    "gui_fallback": "forbidden"
+  },
+  "fast_ingest": {
+    "zotero_library": "users/0",
+    "require_local_write_preflight": true,
+    "preview_runs": 1,
+    "second_full_dry_run": "exception_only",
+    "scope": "exact_candidate_ids_or_zotero_keys",
+    "vault_mode": "target_cards_only",
+    "title_format": "【YEAR VENUE】Original Title",
+    "unverified_venue_label": "arXiv",
+    "moo_collection": {
+      "name": "多目标优化问题",
+      "resolve_key_before_apply": true,
+      "current_key": "BGF4D8T9"
+    },
+    "attachment_mode": "linked_file_only",
+    "file_upload_endpoint": "forbidden",
+    "zotero_storage_upload": "forbidden",
+    "linked_pdf_root": "/Users/cyx/Documents/ZoteroLinkedPapers/<batch>/",
+    "pdf_status": [
+      "present",
+      "attached_linked",
+      "downloaded_unattached",
+      "unavailable",
+      "failed"
+    ],
+    "conversation_output": "compact_summary_and_failures"
+  }
 }

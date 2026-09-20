@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "paperclean": {
+      "command": "./scripts/start-paperclean-mcp",
+      "args": [],
+      "startup_timeout_sec": 20,
+      "tool_timeout_sec": 3600
+    }
+  }
+}

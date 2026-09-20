@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-09-16
+
+- Research Workbench Plugin 升级为 v0.4.0：新增薄 MCP stdio adapter，暴露 PaperClean capabilities/health 与深读批次 preview/apply/verify。
+- ResearchTopics 深读目录成为版本化权威来源；Obsidian 只接收受管投影，artifact hash 绑定写入并保留 human 区。
+- Skill 明确补齐 Zotero 发表状态、会议／期刊和年份；未确认正式发表时保留预印本状态；PDF 默认使用本地持久链接，不上传 Zotero Storage。
+
+## 2026-09-08
+
+- Research Workbench Plugin 升级为 v0.3.0：经独立对抗审计后，将批量收录收敛为一次 preview、一个逻辑 apply 阶段和一次按受影响 key 的定向 verify。
+- bundle apply 改为逐项容错并持续写 receipt checkpoint；默认输出紧凑摘要，单项失败不再令整批无回执中止。
+- 新增 exact-card Obsidian 同步；按 `--item-key` 批量读取目标条目时不规划全库聚合页、stale 或 graph config。
+- PDF 状态统一为六类；优先复用任意现有 PDF，`auto` 模式在首次 storage quota 错误后自动转持久目录 linked attachment。
+- 精简 research-workbench、fast-ingest 与旧 zotero-ops 的重复规则；定向回归为 `39 passed, 5 warnings`。
+
 ## 2026-09-07
 
 - 将 Agent 信用分配与多目标对齐的综述、Idea、推导、实验、评审和研究图谱迁往独立 `ResearchTopics` 仓库。

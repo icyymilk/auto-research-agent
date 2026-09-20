@@ -13,6 +13,14 @@ paperclean capabilities
 paperclean health --vault <vault-path> --library-id 0 --library-type user
 ```
 
+For this user's personal library, `0` is the Zotero Desktop Local API library and every automated mutation is local-only. Before a mutation, run the skill-local preflight:
+
+```bash
+python3 scripts/local_zotero_preflight.py --require-write-ready
+```
+
+The command must report `local_write_ready=true`. It fails closed on Zotero `<10`, missing local server identity, unavailable Local API, insecure credential-file permissions or missing `ZOTERO_LOCAL_API_KEY`.
+
 ## Read and resolve identity
 
 ```bash
@@ -35,7 +43,7 @@ Load `<curation-dir>/latest.json` and its referenced immutable version before pr
 
 ## Apply and verify
 
-Current production writes retain PaperClean's existing authorization arguments until safe auto-apply receives separate real-data acceptance:
+`paperclean promotion apply` currently uses the Zotero Web API and is forbidden in LOCAL_ONLY mode. The following commands are documentation of the old remote route and must not be executed for this user:
 
 ```bash
 paperclean promotion apply --plan <resolved-plan.json> --authorization <authorization.json> --rollback-out <rollback.json> --out <receipt.json>
@@ -43,7 +51,20 @@ paperclean promotion verify --plan <resolved-plan.json>
 paperclean promotion finalize --plan <resolved-plan.json> --authorization <authorization.json> --apply-receipt <receipt.json>
 ```
 
+Until a Zotero 10+ Local API writer has been implemented and passed a real isolated E2E, preview and read-only resolution are allowed but automated apply is blocked. Do not substitute Connector imports, GUI automation, Run JavaScript, direct SQLite writes, `ZoteroSyncClient`, `zotero_sync.py` or `apply_zotero_bundle.py`.
+
+When the local writer is available, validate every update field against the existing item's real `itemType`; use the preflight server ID and local versions for write preconditions, then verify exact keys against the same server ID. Never reuse Web API versions.
+
 Do not invent authorization or bypass CLI gates. A stale plan must be regenerated. If `side_effects_may_have_occurred` is true or a create response lacks a stable item key, verify before any retry. Vault writes continue through the existing PaperClean sync path and must preserve human sections.
+
+## Credential location
+
+- Persistent credential file: `/Users/cyx/Downloads/GIT仓库/PaperClean/.env` only.
+- Required mode: `0600`; the file is ignored by Git.
+- Local key variable: `ZOTERO_LOCAL_API_KEY`. It comes only from Zotero 10+ `POST /api/local/authorize` and is unrelated to zotero.org.
+- Legacy remote key variable: `ZOTERO_API_KEY`. It may remain in the same file for unrelated explicitly authorized remote work, but LOCAL_ONLY code must not load or use it.
+- Load `.env` by resolving the PaperClean repository root from code location. Do not depend on the current working directory.
+- Never put a key in CLI arguments, URLs, JSON plans, receipts, logs, exceptions or chat.
 
 ## Stop conditions
 

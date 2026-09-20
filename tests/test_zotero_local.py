@@ -31,6 +31,8 @@ class FakeZotero:
 
     def items(self, **kwargs):
         self.items_calls.append(kwargs)
+        if "itemKey" in kwargs:
+            return "keys-query"
         assert kwargs == {"itemType": "annotation"}
         return "annotations-query"
 
@@ -107,6 +109,10 @@ class FakeZotero:
                     }
                 },
             ],
+            "keys-query": [
+                _item("PAPER2", title="Zeta Paper"),
+                _item("PAPER1", title="Alpha Paper"),
+            ],
             "children:PAPER2": [],
         }[query]
 
@@ -171,6 +177,16 @@ def test_fetches_local_items_children_and_annotations_deterministically():
         {"name": "automatic-keyword", "source": "automatic"},
     ]
     assert [annotation["key"] for annotation in raw.data["annotations"]] == ["ANN1", "ANN2"]
+
+
+def test_fetches_exact_item_keys_in_one_batch():
+    client = FakeZotero()
+
+    result = fetch_local_records(client=client, item_keys=["PAPER2", "PAPER1"])
+
+    assert [record.data["zotero_key"] for record in result.records] == ["PAPER1", "PAPER2"]
+    assert client.items_calls[0] == {"itemKey": "PAPER2,PAPER1"}
+    assert result.summary["requested_keys"] == 2
 
 
 def test_zotero_record_normalizes_without_losing_roles_or_management_data():

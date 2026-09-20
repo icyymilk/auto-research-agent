@@ -98,6 +98,30 @@ def test_cli_reports_local_api_error_without_writing(tmp_path, capsys, monkeypat
     assert not vault.exists()
 
 
+def test_exact_card_receipt_keeps_stdout_compact(tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr(
+        "zotero_lit.zotero_obsidian_sync.fetch_local_records",
+        lambda **kwargs: _fetch_result(),
+    )
+    receipt = tmp_path / "exact-card.json"
+
+    assert main(
+        [
+            "--vault",
+            str(tmp_path / "Vault"),
+            "--item-key",
+            "LOCAL123",
+            "--receipt",
+            str(receipt),
+        ]
+    ) == 0
+    compact = json.loads(capsys.readouterr().out)
+    full = json.loads(receipt.read_text(encoding="utf-8"))
+    assert "actions" not in compact["obsidian"]
+    assert compact["obsidian"]["counts"] == full["obsidian"]["counts"]
+    assert full["obsidian"]["actions"]
+
+
 def test_cli_knowledge_graph_config_is_explicit_and_dry_run_only(
     tmp_path, capsys, monkeypatch
 ):

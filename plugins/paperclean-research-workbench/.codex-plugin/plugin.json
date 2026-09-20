@@ -1,22 +1,24 @@
 {
   "name": "paperclean-research-workbench",
-  "version": "0.1.0",
-  "description": "Use PaperClean safely from everyday Codex research conversations.",
+  "version": "0.4.0",
+  "description": "Curate local Zotero literature and project ResearchTopics deep readings into Obsidian.",
   "author": {
     "name": "PaperClean local project"
   },
   "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "PaperClean Research Workbench",
-    "shortDescription": "Research curation through everyday Codex conversations.",
-    "longDescription": "Find, deduplicate, organize and version research literature through Codex while PaperClean protects Zotero and Obsidian data.",
+    "shortDescription": "Curate Zotero and sync verified deep readings to Obsidian.",
+    "longDescription": "Deduplicate and ingest local Zotero literature, then project versioned ResearchTopics deep readings into Obsidian with preview, artifact-bound apply and targeted verification.",
     "developerName": "PaperClean local project",
     "category": "Education",
     "capabilities": ["Research", "Local library curation"],
     "defaultPrompt": [
-      "帮我检索并整理这个研究方向的论文。",
-      "检查新论文是否重复，然后更新 Zotero 和 Obsidian 整理方案。",
-      "参考上一次整理版本，调整当前文献分类和关系图谱。"
+      "把这批论文查重后收进 Zotero 和 Obsidian。",
+      "给这些 Zotero 条目补齐可验证的开放 PDF。",
+      "把 ResearchTopics 的深度阅读笔记安全同步到 Obsidian。",
+      "调整当前文献分类和关系图谱。"
     ]
   }
 }

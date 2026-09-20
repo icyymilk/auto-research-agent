@@ -6,16 +6,18 @@
 
 项目最初来自「Debug / Test / Diff 与人工判断」课程，现已升级为长期维护的产品项目；教学材料保留为工程实践资产，不再决定产品范围。
 
-**当前状态：** PaperClean 聚焦 Zotero/Obsidian 文献整理，并通过仓库内 `paperclean-research-workbench` Plugin 供 Codex 日常对话调用；具体课题综述、Idea、推导和实验已拆分到相邻 `ResearchTopics` 仓库；独立 ResearchOrchestrator 已冻结为历史原型 · 主工作流使用 **Zotero key 读入/写入**（Local API 读 + Web API 按 key 写）· 真实 Vault **168 篇笔记 / 6 主题 / 15 关键词子核**。
+**当前状态：** PaperClean 聚焦 Zotero/Obsidian 文献整理，并通过仓库内 `paperclean-research-workbench` Plugin v0.4.0 供 Codex 日常对话调用。用户已将该 Skill 的 Zotero 写入模式指定为 **LOCAL_ONLY**：禁止 Web API、Connector、GUI 及其他自动回退。当前本机 Zotero 9.0.6，且 PaperClean 尚无真实 E2E 验收的 Zotero 10+ 本地写客户端，因此 Zotero 自动 apply 必须以 `LOCAL_WRITE_UNSUPPORTED` 零写入退出。旧 Web API CLI 仅作历史实现，不得由 `research-workbench` 调用。
+
+Zotero 本地流程的唯一凭据文件是 `/Users/cyx/Downloads/GIT仓库/PaperClean/.env`（`0600`，Git 忽略）。本地 key 名为 `ZOTERO_LOCAL_API_KEY`；旧 `ZOTERO_API_KEY` 是 zotero.org 远端 key，LOCAL_ONLY 流程不读取、不使用。
 
 ---
 
 ## 1. 项目方向
 
 ```text
-Zotero 7 本地 API / Zotero CSV / YAML / 单篇 PDF
+Zotero 本地 API / Zotero CSV / YAML / 单篇 PDF
   → 保真规范化与 evidence
-  → Zotero-ready 输出（CSL JSON / Web API 写回）
+  → Zotero-ready 输出（CSL JSON / LOCAL_ONLY apply；当前写入阻断）
   → HTML 审查页
   → Obsidian 文献笔记、主题 MOC、关键词子核与带分色关系图谱
   → 单篇重点论文 PDF + DeepSeek 深度分析
@@ -25,9 +27,9 @@ Zotero 7 本地 API / Zotero CSV / YAML / 单篇 PDF
 
 - **缺失就是缺失**：AI 或程序不得编造 DOI、摘要、作者、PDF 等事实字段来消除 warning。
 - **建议永不覆盖事实**：suggestion、external candidate、模型分析只进 evidence，永不覆盖 `fact`。
-- **双重确认才写 Zotero**：真实写入必须 `--sync-zotero --confirm-write`；写回有回滚快照。
+- **Zotero 只允许本地写入**：写前必须通过 Skill 的 `local_zotero_preflight.py --require-write-ready`；任一本地门禁不满足时零写入退出，禁止改走 Web API。
 - **冲突整轮零写入**：Obsidian 同步遇到任意 conflict 阻止整轮 apply；stale 只报告不删除。
-- **默认不联网**：外部解析必须显式 `--resolve-external`，请求/响应日志进入 evidence。
+- **联网边界明确**：普通 build 默认不联网；用户明确要求“收录/保存论文”时，视为授权为该批论文解析和下载合法开放 PDF，但不得绕过付费墙，请求、最终 URL 与文件哈希进入 evidence。
 - **AI 推断只补缺、不覆盖已有事实**：AI 内容显式标注 `ai-generated`；写回 Zotero 走现有双重确认（`--confirm-write` / `--confirm-tags`）；AI 年份不写 Zotero date。
 
 ---
@@ -57,6 +59,7 @@ Zotero 7 本地 API / Zotero CSV / YAML / 单篇 PDF
 | 7 | 2026-08-15 | Research Cockpit MVP 验证后抽离为独立 ResearchOrchestrator；PaperClean 仅作为未来 adapter | ✅ 已解耦 |
 | 8 | 2026-09-01 | 总编排收敛为 Codex 日常对话 + Plugin/Skill；ResearchOrchestrator 冻结为历史原型 | ✅ Plugin v1 |
 | 9 | 2026-09-07 | 具体课题综述、Idea、推导、实验和研究图谱外置到 ResearchTopics | ✅ 已拆仓 |
+| 10 | 2026-09-08 | Research Workbench fast ingest：单次预览、容错批次、精确卡片同步、紧凑回执、开放 PDF 默认获取 | ✅ Skill v0.3.0 |
 
 **关键验收证据：**
 
@@ -87,6 +90,8 @@ conda run -n zotero-lit python -m pytest
 
 Research Cockpit、LangGraph 和 Candidate Pool 的独立工程保留为历史原型。当前由 Codex 日常对话直接调度可自动发现的科研 Skill；`paperclean-research-workbench` Plugin 复用版本化 CLI/JSON adapter 提供 `preview/apply/rollback/verify`，不引入第二套状态数据库。
 
+批量“收进 Zotero 和 Obsidian”走 fast ingest：完整 Diff/回执落盘，对话只显示计数；一次 preview 后进入一个逻辑 apply 阶段，写后按本批 Zotero keys 定向核验。Zotero apply 仅能在 Zotero 10+ Local API、server ID、本地 key 和已验收本地 writer 全部就绪后进行；当前只允许 preview/只读解析。PDF 只允许持久目录中的 `linked_file`，禁止 `auto`、stored/imported 附件和文件上传端点。
+
 ### 主工作流：Zotero key 读入 → 五类产物 + Obsidian Vault
 
 先启动 Zotero 7（并在「设置 → 高级」启用「允许此计算机上的其他应用程序与 Zotero 通信」）：
@@ -97,7 +102,7 @@ conda run -n zotero-lit python -m zotero_lit.build --local --out dist_real [--co
 # [--library-id 0] [--library-type user|group] [--collection <key>] [--limit N]
 ```
 
-写回 Zotero 用 `zotero_sync --update`（按 `zotero_key` PATCH，tags 与库内现有 tags 合并，`--confirm-write` / `--confirm-tags` 双重确认 + `--rollback` 回滚）。
+历史上的 `zotero_sync --update` 是 Web API 写回，在当前 `research-workbench` LOCAL_ONLY 流程中禁止使用。
 
 ### 归档 CSV 回归基线（已封存，仅回归）
 

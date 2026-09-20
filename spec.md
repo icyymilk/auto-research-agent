@@ -2,6 +2,8 @@
 
 日期:2026-08-02
 
+> 2026-09-20 现行用户约束：`research-workbench` 的 Zotero mutation 为 `LOCAL_ONLY`，仅允许 Zotero 10+ loopback Local API；Web API、Connector、GUI 和任何自动回退均禁止。当前 Zotero 9.0.6 且本地 writer 未经真实 E2E，因此只读/preview 可用，apply 必须零写入阻断。下文 Web API 写入内容只描述历史能力，不覆盖这一现行约束。
+
 ## 1. 项目目标
 
 构建一个本地优先的 Zotero 与 Obsidian 科研知识系统。系统接收文献基础元数据和 PDF 原文，输出三类结果：
@@ -22,6 +24,7 @@ Debug、Test、Diff 与人工判断继续作为产品质量原则，但不再限
 - 当前目标是个人、本地科研使用，不为商业化、SaaS 或多租户优化；许可证类型不作为本地集成的前置淘汰条件，但来源、版本、许可证和明确义务必须记录。未来若公开分发或商业化，重新进行依赖与许可证审查。
 - 用户与 Codex 的日常对话是唯一高层编排入口；科研方法以 Skill 提供，Plugin 负责打包 Skill、PaperClean CLI/MCP adapter 与可选 UI。系统不再依赖独立 ResearchOrchestrator 或 LangGraph 总状态机。
 - PaperClean 不承载对话规划，只提供版本化 CLI/JSON（必要时增加薄 MCP）和确定性副作用执行；Zotero、Obsidian 与不可变 CurationVersion 是跨会话事实和整理状态。
+- 论文全文深读正文及原图以 ResearchTopics `topics/<topic>/literature/zotero-deep-readings/<date>/` 为版本化来源；PaperClean 通过 artifact-hash 绑定的 preview/apply/verify 将其投影到 Obsidian generated 区并保留 human 区。薄 MCP 可以暴露该稳定操作，但不得复制科研正文为新的事实数据库。
 - Agent 可以自动选择和串联模块，并在 D052 边界内自主处理疑似重复和低风险整理；不得覆盖非空 Zotero 事实、Obsidian human 区、永久删除资料，或把未经验证的 Idea/实验结论写成事实。
 - 具体课题的综述、Idea、数学推导、实验代码/结果、独立评审和经审查研究图谱必须位于外部 `ResearchTopics` 仓库或其它明确的课题模块，不再进入 PaperClean 产品仓库。
 - PaperClean 可通过显式 CLI 路径读取外部课题图谱，但不得 import 课题实验代码、共享实验依赖，或将课题状态复制到 PaperClean 数据模型。
@@ -197,9 +200,10 @@ evidence:
 - **MVP 路径**:生成 Zotero 可导入的 CSL JSON / BibTeX / RDF 中至少一种格式,并保留附件路径。
 - **增强路径**:通过 Zotero Web API 创建 item、collection 和 attachment。
 
-PDF 附件写入必须使用版本化 bundle：以父条目身份、不可变的 arXiv `vN`
-和内容哈希作为幂等依据，先检查已有子附件，再创建/上传，写后重读父子
-关系和文件哈希。Zotero 文件同步配额不足时，允许经具体 Diff 批准后回落为
+PDF 附件写入必须使用版本化 bundle：以父条目身份、不可变的 arXiv `vN`（若适用）、
+来源 URL 和内容哈希作为幂等依据，先检查已有子附件，再创建/上传，写后重读父子
+关系和文件哈希。批量收录默认尝试合法开放版本：已有附件 → arXiv → 用户提供链接 →
+出版社/Crossref/OpenAlex/Semantic Scholar 开放链接；不得绕过访问控制。Zotero 文件同步配额不足时，允许经具体 Diff 批准后回落为
 Zotero Desktop 本机管理副本，但 receipt 必须显式区分“本机可用”和“云文件已同步”，
 不得把前者误报为后者。
 
@@ -308,7 +312,7 @@ raw input
 - 真实写入需要 `ZOTERO_LIBRARY_ID` / `ZOTERO_API_KEY` 或等价 CLI 参数。
 - API key 不能进入写入日志或 plan 明文。
 - PR / CLI 输出必须保留 request/response 日志,但敏感 header 脱敏。
-- 当前只创建 Zotero item;PDF attachment 上传、collection key 映射和去重合并后置。
+- 普通 `zotero_sync` 仍以 item 字段写回为主；collection/PDF 使用已验收的版本化 bundle 或等价受管执行器，不在 item payload 中伪造本地附件路径。
 
 ## 7.1 增强与 LLM 建议边界
 
@@ -666,6 +670,14 @@ PaperClean 是上层 Agent 可信任的“文献基础设施 + 安全执行层�
 - **日常对话对接**：`paperclean-research-workbench` Plugin 的 Skill 负责选择操作并消费
   CLI JSON Envelope；`docs/orchestrator-adapter-handoff.md` 保留为历史接口证据，不再是
   生产总调度入口。
+- **批量收录 fast path（v0.3.0）**：用户要求“收录/保存”一批论文时，默认交付包含
+  确定性查重、父条目 create/reuse、collection membership、开放 PDF best-effort、
+  精确 key 范围的 Obsidian reading card 和定向写后核验。正常路径只运行一次 preview，
+  随后进入一个可由多个内部调用组成的逻辑 apply 阶段；批次逐项 checkpoint，单项失败不
+  丢失已完成回执。`--item-key` 只生成目标 reading cards，不规划全库首页、MOC、关键词页、
+  stale 或 graph config。apply 后批量重读受影响 key、附件父子关系和笔记 frontmatter，
+  不以第二次完整 dry-run代替 verify。只有输入/目标变化、冲突修复、写入结果不明确或专门
+  的幂等性验收才重新 preview。完整 JSON 落盘，对话只消费聚合计数和失败项。
 
 ## 9. 当前验收标准
 

@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+
+if [ -n "${PAPERCLEAN_PYTHON:-}" ]; then
+  exec "$PAPERCLEAN_PYTHON" -m zotero_lit.mcp_server
+fi
+
+if [ -x "/Users/cyx/miniforge3/envs/zotero-lit/bin/python" ]; then
+  exec "/Users/cyx/miniforge3/envs/zotero-lit/bin/python" -m zotero_lit.mcp_server
+fi
+
+exec python3 -m zotero_lit.mcp_server

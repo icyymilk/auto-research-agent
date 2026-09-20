@@ -8,7 +8,7 @@ from typing import Any
 from .classifier import classify_record, load_topic_map
 from .enhancer import enhance_records
 from .normalizer import normalize_record
-from .obsidian import sync_knowledge_graph_vault, sync_obsidian_vault
+from .obsidian import sync_knowledge_graph_vault, sync_obsidian_cards, sync_obsidian_vault
 from .obsidian.knowledge_graph import load_knowledge_graph_config
 from .paper_analysis import hydrate_cached_analyses
 from .validator import has_errors
@@ -22,6 +22,7 @@ def sync_local_library(
     library_type: str = "user",
     collection: str | None = None,
     limit: int | None = None,
+    item_keys: list[str] | None = None,
     apply: bool = False,
     knowledge_graph_config: str | Path | None = None,
 ) -> tuple[dict[str, Any], int]:
@@ -30,6 +31,7 @@ def sync_local_library(
         library_type=library_type,
         collection=collection,
         limit=limit,
+        item_keys=item_keys,
     )
     topic_map = load_topic_map()
     records = [
@@ -43,11 +45,15 @@ def sync_local_library(
         if knowledge_graph_config is not None
         else None
     )
-    plan = sync_obsidian_vault(
-        records,
-        vault,
-        apply=apply,
-        knowledge_graph=knowledge_graph,
+    plan = (
+        sync_obsidian_cards(records, vault, apply=apply)
+        if item_keys
+        else sync_obsidian_vault(
+            records,
+            vault,
+            apply=apply,
+            knowledge_graph=knowledge_graph,
+        )
     )
     error_records = sum(has_errors(record.warnings) for record in records)
     warning_count = sum(len(record.warnings) for record in records)
@@ -111,6 +117,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--collection", help="Optional Zotero collection key.")
     parser.add_argument("--limit", type=int, help="Optional maximum number of top-level items.")
     parser.add_argument(
+        "--item-key",
+        action="append",
+        dest="item_keys",
+        help="Refresh only this exact reading card; repeat for multiple Zotero keys.",
+    )
+    parser.add_argument(
         "--knowledge-graph-config",
         help="Optional reviewed YAML overlay for typed Obsidian knowledge graph nodes.",
     )
@@ -124,10 +136,22 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Apply the Obsidian plan. Default is dry-run.",
     )
+    parser.add_argument(
+        "--receipt",
+        type=Path,
+        help="Write the full JSON result here; stdout becomes a compact summary.",
+    )
+    parser.add_argument(
+        "--verbose-receipt",
+        action="store_true",
+        help="Print the full JSON even when --receipt is used.",
+    )
     args = parser.parse_args(argv)
 
     if args.knowledge_graph_only and not args.knowledge_graph_config:
         parser.error("--knowledge-graph-only requires --knowledge-graph-config")
+    if args.item_keys and (args.collection or args.limit or args.knowledge_graph_config):
+        parser.error("--item-key cannot be combined with --collection, --limit, or graph options")
 
     try:
         if args.knowledge_graph_only:
@@ -143,6 +167,7 @@ def main(argv: list[str] | None = None) -> int:
                 library_type=args.library_type,
                 collection=args.collection,
                 limit=args.limit,
+                item_keys=args.item_keys,
                 apply=args.apply,
                 knowledge_graph_config=args.knowledge_graph_config,
             )
@@ -168,7 +193,25 @@ def main(argv: list[str] | None = None) -> int:
             },
         }
         status = 4
-    print(json.dumps(output, ensure_ascii=False, indent=2))
+    if args.receipt:
+        args.receipt.parent.mkdir(parents=True, exist_ok=True)
+        args.receipt.write_text(
+            json.dumps(output, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+    if args.receipt and not args.verbose_receipt and "obsidian" in output:
+        rendered = {
+            "mode": output["mode"],
+            "source": output["source"],
+            "records": output.get("records"),
+            "obsidian": {
+                "counts": output["obsidian"]["counts"],
+                "applied": output["obsidian"].get("applied"),
+            },
+        }
+    else:
+        rendered = output
+    print(json.dumps(rendered, ensure_ascii=False, indent=2))
     return status
 
 

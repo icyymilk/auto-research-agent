@@ -1,6 +1,31 @@
 # 主会话交接文档
 
-日期: 2026-09-07
+日期: 2026-09-20
+
+## 2026-09-20 Zotero LOCAL_ONLY 写入纠正
+
+- 独立子 Agent 审核确认：现有 `promotion apply`、`ZoteroSyncClient` 和 bundle 脚本是 Web API 远端写入，不是本地写入。它们在 `research-workbench` 的 LOCAL_ONLY 模式下现已禁止。
+- Skill 契约升级为 v3：只允许 Zotero 10+ loopback Local API `users/0`；禁止 Web API、Connector、GUI、Run JavaScript、SQLite 及任何回退；PDF 只允许 `linked_file`。
+- 新增只读 `local_zotero_preflight.py --require-write-ready`。当前 Zotero 9.0.6，缺 server ID/本地 key，且本地 writer 未经真实 E2E；预检退出码 2，所以后续 Zotero apply 零写入阻断。
+- 唯一凭据文件为 `/Users/cyx/Downloads/GIT仓库/PaperClean/.env`，权限已收紧为 `0600`。本地 key 名为 `ZOTERO_LOCAL_API_KEY`；旧 `ZOTERO_API_KEY` 是远端 key，LOCAL_ONLY 流程不读取、不使用。
+- 若 Zotero Desktop 开启数据同步，本地写入的元数据仍可能由 Zotero 随后同步到云端；`linked_file` PDF 文件本体不上传。
+
+## 2026-09-16 深读来源与 MCP v0.4.0
+
+- ResearchTopics 的 `literature/zotero-deep-readings/<date>/` 现为全文核读与深读正文的权威来源，Obsidian 由 PaperClean 定向投影；2026-09-16 真实批次已核验 17 Markdown / 15 images。
+- 新增 artifact-hash 绑定的 deep-reading preview/apply/verify 和薄 MCP stdio adapter；MCP 共 5 个工具，不增加后台服务或第二套状态库。
+- research-workbench 与 paper-analyze Skill 已明确：Zotero 补齐已核实发表状态、venue/year；未确认会议写 preprint；PDF 使用本地持久链接，不上传 Zotero Storage。
+- Plugin 升级 v0.4.0，并以 `paperclean-research-workbench@personal` 安装启用；定向测试 5 passed，Plugin/Skill 校验通过。验收见 `docs/reports/2026-09-16-deep-reading-mcp-acceptance.md`。
+- 后续质量审计确认 9 月 16 日 15 篇全文范围笔记未达到 9 月 11 日深读基准，现标记 `needs-upgrade`。MCP/哈希验收只证明同步一致，不能替代 `paper-analyze` 的内容覆盖验收。
+
+## 2026-09-08 Research Workbench fast ingest v0.3.0
+
+- 独立子 agent 完成对抗性审计；v0.3.0 将规则收敛为七条最小安全内核：稳定身份、事实补空、人工作品保护、禁止永久删除、PDF 可追溯、模糊写入先精确重读、一次 preview/一个逻辑 apply/一次定向 verify。
+- 批次改为逐项容错并持续写 receipt checkpoint；单篇失败不再使整批无回执中止。对话默认只输出计数和失败项，完整响应仅按需查看。
+- `--item-key` 通过一次批量 Local API 读取只同步目标 reading cards；不触碰首页、MOC、关键词页、manifest stale 或 graph config，消除过滤记录截断全库聚合页的风险。
+- PDF 优先复用父条目上的任意现有 PDF。`--attachment-mode auto` 只尝试一次 stored upload；遇配额错误后清理失败壳条目，并把本批余项复制到 `--linked-root` 持久目录后创建 linked attachment。
+- `research-workbench` 主 Skill、fast-ingest 参考和旧 `zotero-ops` 入口已去重；契约升级 v2，状态名统一为 `present/attached_stored/attached_linked/downloaded_unattached/unavailable/failed`。
+- 定向验收 `39 passed, 5 warnings`，warning 均为既有 SWIG deprecation；未执行真实 Zotero/Vault 写入。先前 10 篇真实批次的 8 个链接仍指向当时的 `dist_moo_survey_import_20260908/pdfs`，本轮未擅自迁移。
 
 ## 2026-09-07 科研课题与 PaperClean 已拆仓
 
@@ -643,7 +668,7 @@ fact / management / warnings / field_sources / decisions / ai_suggestions
 - 已建立版本分支 `codex/raco-dual-classification-pdf-v1`。
 - 21 篇 RACO 语料均同时属于“强化学习”和“多目标优化问题”；新集合内 missing 0、extra 0。
 - 20 份缺失 PDF 已固定 arXiv `vN` 并导入 Zotero Desktop 本机管理附件，RACO 复用已有 v2；20/20 新副本 SHA-256 一致。
-- Zotero Web API 上传因 300 MB 文件配额已满返回 413；元数据可同步，但文件本体在配额释放/升级或配置 WebDAV 前只保证当前 Mac 可用。
+- Zotero Web API 上传因 300 MB 文件配额已满返回 413；现已支持 `apply_zotero_bundle.py --attachment-mode linked`，可一次性创建准确父子关系并引用已验证的本地 PDF。元数据可同步，但文件本体在配额释放/升级或配置 WebDAV 前只保证当前 Mac 可用。
 - 图谱复验为 45 skip，add/update/move/conflict/stale 全 0；现有 38 条边已按 RACO 综述的五层方法逻辑组织。
 - 新增 bundle 回归后全量测试 `310 passed, 5 warnings`；warning 为已知 SWIG DeprecationWarning。
 - 详细证据见 `docs/reports/2026-09-01-raco-dual-classification-pdf-acceptance.md`。
