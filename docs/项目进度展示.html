@@ -322,7 +322,7 @@
     <div class="grid">
       <div class="card"><div class="t">Obsidian 增量同步</div><p><code>obsidian/exporter.py + sync.py</code> — manifest 记录 managed 内容哈希；add/update/skip/conflict/stale 五类计划；人工区保护；冲突整轮零写入；stale 只报告不删除。</p></div>
       <div class="card"><div class="t">Zotero 本地只读</div><p><code>zotero_local.py</code> — Pyzotero 只读 adapter；读取 items / collections / attachments / child notes / annotations；annotation 按 attachment <code>parentItem</code> 建索引。</p></div>
-      <div class="card"><div class="t">Zotero Web API 写回</div><p><code>zotero_sync.py</code> — create 与按 <code>zotero_key</code> 批量 PATCH 更新；写前快照 <code>zotero.rollback.json</code>，支持 <code>--rollback</code> 恢复；双重确认门槛。</p></div>
+      <div class="card"><div class="t">Zotero 本地导入</div><p><code>local_ingest.py + paperclean-bridge</code> — 本地去重、标题与集合整理、linked PDF；preview/hash/apply/exact-key verify，无 API key 和文件上传。</p></div>
       <div class="card"><div class="t">单篇深度分析</div><p><code>paper_analyze.py</code> — 本地 PDF 全文/图表证据 + DeepSeek OpenAI-compatible JSON 分析；Pydantic schema + 五维评分门禁；私有分析缓存。</p></div>
     </div>
   </section>

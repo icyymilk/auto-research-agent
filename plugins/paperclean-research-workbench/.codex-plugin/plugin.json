@@ -1,6 +1,6 @@
 {
   "name": "paperclean-research-workbench",
-  "version": "0.4.0",
+  "version": "0.5.1",
   "description": "Curate local Zotero literature and project ResearchTopics deep readings into Obsidian.",
   "author": {
     "name": "PaperClean local project"

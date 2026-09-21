@@ -1,6 +1,6 @@
 # 文档索引
 
-日期: 2026-09-16
+日期: 2026-09-20
 
 ## 推荐阅读顺序
 
@@ -65,6 +65,8 @@
 59. [Research Workbench fast ingest v0.3.0 验收](reports/2026-09-08-fast-literature-ingest-skill-acceptance.md) — 39 项定向测试、Skill/契约校验及既有真实批次边界
 60. [深读权威来源与 MCP v0.4.0 实施计划](plans/2026-09-16-deep-reading-source-and-mcp.md) — ResearchTopics 权威正文、Obsidian 安全投影和薄 MCP 工具边界
 61. [深读权威来源与 MCP v0.4.0 验收](reports/2026-09-16-deep-reading-mcp-acceptance.md) — 真实批次 preview/apply/verify、5 项 MCP 工具与插件校验证据
+62. [本地 Zotero 导入重写计划](plans/2026-09-20-local-zotero-ingest-rewrite.md) — 窄权限 bridge、linked PDF、exact-key verify 和旧写入栈退役
+63. [本地 Zotero 导入重写验收](reports/2026-09-21-local-zotero-ingest-rewrite-acceptance.md) — Zotero 10.0.3 冷重启、真实 linked PDF、精确 key 核验与幂等性证据
 
 ## 项目定义类文档
 
@@ -142,8 +144,9 @@
 | [src/zotero_lit/build.py](../src/zotero_lit/build.py) | 本地 CLI pipeline 入口 | 已创建 |
 | [src/zotero_lit/render_html.py](../src/zotero_lit/render_html.py) | HTML evidence dashboard, 支持 warning 筛选、creator 类型、CSV mapping 展示 | 已增强 |
 | [src/zotero_lit/resolver.py](../src/zotero_lit/resolver.py) | External resolver, 支持显式 Crossref DOI 查询和 request/response 日志 | 已新增 |
-| [src/zotero_lit/exporters/zotero_api.py](../src/zotero_lit/exporters/zotero_api.py) | Zotero Web API item payload 映射 | 已新增 |
-| [src/zotero_lit/zotero_sync.py](../src/zotero_lit/zotero_sync.py) | Zotero sync dry-run/write + 按 Key 更新写回 + 回滚 CLI | 已新增 |
+| [src/zotero_lit/local_ingest.py](../src/zotero_lit/local_ingest.py) | Zotero 本地导入唯一 CLI：preview/apply/verify | 已新增 |
+| [zotero-plugin/paperclean-bridge/](../zotero-plugin/paperclean-bridge/) | Zotero 窄权限 loopback 导入扩展 | 已新增 |
+| [scripts/build_zotero_bridge.py](../scripts/build_zotero_bridge.py) | 确定性构建本地 XPI | 已新增 |
 | [src/zotero_lit/obsidian/exporter.py](../src/zotero_lit/obsidian/exporter.py) | Obsidian Markdown、主题 MOC、关键词子核、去重与关系图谱分层导出；build_graph_color_groups() 图谱配色（canvas 已废弃） | 已新增 |
 | [src/zotero_lit/obsidian/sync.py](../src/zotero_lit/obsidian/sync.py) | manifest、同步规划、人工区合并、冲突与原子写入 | 已新增 |
 | [src/zotero_lit/obsidian/knowledge_graph.py](../src/zotero_lit/obsidian/knowledge_graph.py) | 审查后语义图谱 YAML loader、路径边界与实体/关系契约 | 已新增 |
@@ -152,7 +155,7 @@
 | [src/zotero_lit/zotero_obsidian_sync.py](../src/zotero_lit/zotero_obsidian_sync.py) | Zotero 7 Local API → Obsidian 默认 dry-run CLI | 已新增 |
 | [src/zotero_lit/panel.py](../src/zotero_lit/panel.py) | Flask 交互面板（配置四 tab 含 AI 增强/预览/build/sync/ai-enhance/summary API），console script `zotero-lit-panel` | 已新增 |
 | [src/zotero_lit/panel_html.py](../src/zotero_lit/panel_html.py) | 面板单页前端（HTML+CSS+JS 字符串） | 已新增 |
-| [src/zotero_lit/agent_api/](../src/zotero_lit/agent_api/) | Agent Facade：Pydantic v2 契约 + OperationEnvelope + capabilities/health/schema/library/identity/promotion/receipts/cli，console script `paperclean`（D046） | 已新增 |
+| [src/zotero_lit/agent_api/](../src/zotero_lit/agent_api/) | 只读 Agent Facade：capabilities/health/schema/library/identity | 已精简 |
 | `plugins/paperclean-research-workbench/` | 当前 Codex Plugin / Skill / MCP 入口；替代旧 `.claude/skills/zotero-ops` | 当前入口 |
 | [examples/good/minimal.yaml](../examples/good/minimal.yaml) | 成功样例输入 | 已创建 |
 | [examples/bad/invalid-doi.yaml](../examples/bad/invalid-doi.yaml) | 失败样例输入, 用于复现 invalid DOI / missing PDF | 已创建 |
@@ -219,10 +222,10 @@ dist_real/
 - HTML evidence dashboard 能展示 warning filters、creator types、CSV column mapping、row format warnings。
 - External resolver 默认关闭;显式开启时 request/response 日志进入 evidence,候选结果进入 `external_candidates`。
 - 小规模联网测试已验证 Crossref 成功候选和 Crossref 404 响应日志;arXiv DOI 需要后续 fallback resolver。
-- Zotero sync 默认 dry-run 生成写入计划;真实写入必须 `--sync-zotero --confirm-write`。
-- Zotero 写回（`--update`）按 zotero_key 批量 PATCH 更新同一条目（不新建重复项），只写回增强字段 + 整理 tags；写回前落盘 `zotero.rollback.json`，`--rollback` 恢复。
+- 历史 Web API `zotero_sync` 写回已由 D059 退役并删除，旧计划/验收仅作历史证据。
+- 当前唯一 Zotero 写入路径为 `paperclean-local-ingest` + 本机 bridge；写入前绑定 plan hash，写后按 parent/attachment keys 定向核验。
 - AI 字段增强（D036）默认关闭；`--ai-enhance` 付费调用 DeepSeek、`--ai-enhance-reuse` 读缓存零 API；AI 推断只补缺不覆盖事实，AI 摘要/元数据候选不写 fact，importance 驱动 Obsidian 图谱节点着色；写回 Zotero 带 `ai-generated` / `ai:<field>` 标注并走现有双重确认，AI 年份不写 date。
-- 主工作流切 key（D037）：`build --local` 走 Zotero 7 Local API 读入跑全流水线产出 `records.normalized.json`，Web API `zotero_sync --update` 按 `zotero_key` 写回；tags 写回与库内现有 tags 合并（`merge_zotero_tags`）绝不整体替换；`我的文库.csv` 封存 `archives/` 仅回归。
+- 主工作流（D059）：`build --local` 只读库，`paperclean-local-ingest` 完成本地去重入库与 linked PDF；`我的文库.csv` 封存 `archives/` 仅回归。
 - Obsidian exporter 只使用可信事实和已确认主题，生成内容具有确定性。
 - Obsidian 关系图谱配色（D042）：build_graph_color_groups() 生成分层 + importance 的 colorGroups，apply 时合并写 `.obsidian/graph.json`（query 顺序即匹配优先级，用户分组保留在后），并删除 manifest 追踪过的废弃 `90 地图/*.canvas`。
 - 真实 Vault 默认 dry-run；manifest 管理增量更新，conflict 零写入，stale 不删除。

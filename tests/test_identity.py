@@ -75,6 +75,18 @@ def test_matches_by_title_and_first_author_family() -> None:
     assert resolution.evidence[0]["signal"] == "title_first_author"
 
 
+def test_title_match_ignores_managed_year_venue_prefix() -> None:
+    records = [_zotero_record("KEYP", title="【2024 NeurIPS】 Pareto Alignment", family="Chen")]
+    candidate = _candidate(
+        "c1",
+        title="Pareto Alignment",
+        creators=[{"family": "Chen", "given": "A"}],
+    )
+    resolution = resolve_candidates([candidate], records)[0]
+    assert resolution.library_status == "in_library"
+    assert resolution.matched_zotero_key == "KEYP"
+
+
 def test_not_in_library_when_no_match() -> None:
     resolution = resolve_candidates([_candidate("c1", title="Brand New", doi="10.9/new")], [])[0]
     assert resolution.library_status == "not_in_library"

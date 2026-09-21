@@ -10,7 +10,7 @@ import json
 from typing import Any
 from uuid import uuid4
 
-from .contracts import AgentWarning, OperationEnvelope, OperationReceipt, SideEffects
+from .contracts import AgentWarning, OperationEnvelope, SideEffects
 from .errors import AgentError, to_typed_error
 
 
@@ -50,7 +50,6 @@ def envelope_succeeded(
     artifacts: list[str] | None = None,
     result: Any = None,
     warnings: list[AgentWarning] | None = None,
-    receipt: OperationReceipt | None = None,
 ) -> OperationEnvelope:
     return OperationEnvelope(
         operation=operation,
@@ -63,7 +62,6 @@ def envelope_succeeded(
         result=result,
         warnings=warnings or [],
         errors=[],
-        receipt=receipt,
     )
 
 
@@ -78,7 +76,6 @@ def envelope_partial(
     result: Any = None,
     warnings: list[AgentWarning] | None = None,
     errors: list[Any] | None = None,
-    receipt: OperationReceipt | None = None,
 ) -> OperationEnvelope:
     return OperationEnvelope(
         operation=operation,
@@ -91,7 +88,6 @@ def envelope_partial(
         result=result,
         warnings=warnings or [],
         errors=errors or [],
-        receipt=receipt,
     )
 
 
@@ -115,5 +111,4 @@ def envelope_failed(
         result=None,
         warnings=warnings or [],
         errors=[to_typed_error(error)],
-        receipt=None,
     )

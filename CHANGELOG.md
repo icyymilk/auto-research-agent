@@ -1,10 +1,17 @@
 # Changelog
 
+## 2026-09-21
+
+- PaperClean Local Bridge 1.0.1 扩展并实测 Zotero 10.0.3 兼容性；manifest 使用精确的 `10.0.*` 上限和 HTTPS loopback update URL。
+- 完成真实本地 linked-PDF 验收：复用 MOA 父条目 `NU3987TP`，新建附件 `TF6WQD54`，精确路径/SHA-256 核验通过，重启后幂等 preview 为 `skip`。
+- Research Workbench Plugin 升级为 v0.5.1，要求插件安装后必须重启 Zotero 并重跑 status，遇到 Zotero 大版本升级时禁止绕过兼容检查。
+
 ## 2026-09-20
 
-- Research Workbench Zotero 写入策略收敛为 `LOCAL_ONLY`：仅允许 Zotero 10+ loopback Local API；本地 writer 未经真实 E2E 时 fail closed。
-- 明确本地 key 的唯一文件位置、权限和变量名；PDF 仅允许持久目录中的 `linked_file`。
-- 删除已被插件替代的旧 `.claude/skills/zotero-ops`，以及只走 Web API 的一次性 bundle 写入脚本和专属测试；历史设计与验收文档保留。
+- 新增 `paperclean-local-ingest`：本地库读取、DOI/arXiv/标题+首作者去重、标题前缀、集合归类、linked PDF 校验、artifact-hash 绑定和 exact-key verify。
+- 新增窄权限 Zotero 7–10 本地扩展，只暴露 `/ping`、`/ingest`、`/verify`，使用 `Zotero.Attachments.linkFromFile`，无通用 eval、删除端点或外网请求。
+- Zotero 导入无 API key；旧 `ZOTERO_API_KEY`/`ZOTERO_LOCAL_API_KEY` 明确忽略。Research Workbench Plugin 升级为 v0.5.0。
+- 删除远程 Web API writer 及 promotion/authorization/curation 写入栈；Agent Facade 收缩为只读诊断。精简 README 和 HANDOFF，历史设计/验收仍保留在 Git 与 docs。
 
 ## 2026-09-16
 

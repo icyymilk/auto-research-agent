@@ -297,7 +297,12 @@ def _bibliographic_data(
             for creator in data.get("creators", [])
             if creator.get("creatorType") == "author"
         ],
-        "publication_title": data.get("publicationTitle"),
+        "publication_title": (
+            data.get("publicationTitle")
+            or data.get("proceedingsTitle")
+            or data.get("conferenceName")
+            or data.get("repository")
+        ),
         "isbn": data.get("ISBN"),
         "issn": data.get("ISSN"),
         "doi": data.get("DOI"),

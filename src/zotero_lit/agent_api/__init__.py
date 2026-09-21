@@ -6,8 +6,6 @@ from .contracts import (
     SCHEMA_ENVELOPE,
     SCHEMA_HEALTH,
     SCHEMA_IDENTITY_RESOLUTION,
-    SCHEMA_PROMOTION_PLAN,
-    SCHEMA_RECEIPT,
 )
 from .errors import AgentError, ErrorCode
 
@@ -18,8 +16,6 @@ __all__ = [
     "SCHEMA_ENVELOPE",
     "SCHEMA_CANONICAL_PAPER",
     "SCHEMA_IDENTITY_RESOLUTION",
-    "SCHEMA_PROMOTION_PLAN",
-    "SCHEMA_RECEIPT",
     "SCHEMA_CAPABILITIES",
     "SCHEMA_HEALTH",
 ]

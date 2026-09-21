@@ -189,6 +189,26 @@ def test_fetches_exact_item_keys_in_one_batch():
     assert result.summary["requested_keys"] == 2
 
 
+def test_maps_item_type_specific_venue_fields() -> None:
+    class ConferenceFake(FakeZotero):
+        def everything(self, query):
+            if query == "top-query":
+                item = _item("CONF1", title="Conference Paper")
+                item["data"].pop("publicationTitle", None)
+                item["data"]["itemType"] = "conferencePaper"
+                item["data"]["proceedingsTitle"] = "ICLR"
+                return [item]
+            if query == "children:CONF1":
+                return []
+            if query == "annotations-query":
+                return []
+            return super().everything(query)
+
+    result = fetch_local_records(client=ConferenceFake())
+
+    assert result.records[0].data["publication_title"] == "ICLR"
+
+
 def test_zotero_record_normalizes_without_losing_roles_or_management_data():
     raw = fetch_local_records(client=FakeZotero(), collection="COLL1", limit=1).records[0]
 

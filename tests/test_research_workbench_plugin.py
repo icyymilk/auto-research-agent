@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import importlib.util
 from pathlib import Path
 
 import yaml
@@ -15,7 +14,7 @@ def test_plugin_exposes_skill_and_thin_mcp_adapter() -> None:
     manifest = json.loads((PLUGIN_ROOT / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8"))
 
     assert manifest["name"] == "paperclean-research-workbench"
-    assert manifest["version"] == "0.4.0"
+    assert manifest["version"] == "0.5.1"
     assert manifest["skills"] == "./skills/"
     assert (SKILL_ROOT / "SKILL.md").is_file()
     assert manifest["mcpServers"] == "./.mcp.json"
@@ -30,24 +29,27 @@ def test_workflow_contract_keeps_minimal_safety_and_exact_card_scope() -> None:
         (SKILL_ROOT / "references" / "workflow-contract.json").read_text(encoding="utf-8")
     )
 
-    assert contract["executor"] == "paperclean-local-zotero"
-    assert contract["durable_state"] == ["zotero", "obsidian"]
+    assert contract["executor"] == "paperclean-local-ingest"
+    assert contract["durable_state"] == ["zotero", "researchtopics", "obsidian"]
     assert "fill_empty_fact" in contract["safe_auto_actions"]
     assert "overwrite_nonempty_zotero_fact" in contract["protected_actions"]
     assert "overwrite_obsidian_human_content" in contract["protected_actions"]
     assert "permanently_delete_research_asset" in contract["protected_actions"]
     assert contract["mutation_sequence"] == ["preview", "policy_validate", "logical_apply", "targeted_verify"]
     mutation = contract["zotero_mutation"]
-    assert mutation["write_mode"] == "LOCAL_ONLY"
-    assert mutation["transport"] == "local_http_api_only"
-    assert mutation["local_api_base"] == "http://127.0.0.1:23119/api"
+    assert mutation["write_mode"] == "LOCAL_BRIDGE"
+    assert mutation["read_base"] == "http://127.0.0.1:23119/api"
+    assert mutation["write_endpoint"] == "http://127.0.0.1:23119/paperclean-bridge/ingest"
     assert mutation["local_user_library"] == "users/0"
-    assert mutation["minimum_zotero_major"] == 10
-    assert mutation["local_writer_status"] == "blocked_pending_implementation_and_real_e2e"
-    assert mutation["require_server_id"] is True
-    assert mutation["credential_env"] == "ZOTERO_LOCAL_API_KEY"
+    assert 9 in mutation["supported_zotero_major"]
+    assert 10 in mutation["supported_zotero_major"]
+    assert mutation["credential_required"] is False
+    assert mutation["credential_file"] is None
+    assert mutation["credential_env"] is None
+    assert mutation["ignored_legacy_env"] == ["ZOTERO_API_KEY", "ZOTERO_LOCAL_API_KEY"]
     assert mutation["web_api_write"] == "forbidden"
     assert mutation["remote_fallback"] == "forbidden"
+    assert mutation["generic_connector_write"] == "forbidden"
     assert contract["fast_ingest"]["preview_runs"] == 1
     assert contract["fast_ingest"]["second_full_dry_run"] == "exception_only"
     assert contract["fast_ingest"]["vault_mode"] == "target_cards_only"
@@ -62,7 +64,7 @@ def test_fast_ingest_reference_is_discoverable() -> None:
     assert "references/local-only-zotero.md" in skill
     assert (SKILL_ROOT / "references" / "fast-ingest.md").is_file()
     assert (SKILL_ROOT / "references" / "local-only-zotero.md").is_file()
-    assert (SKILL_ROOT / "scripts" / "local_zotero_preflight.py").is_file()
+    assert "paperclean-local-ingest status" in skill
 
 
 def test_skill_is_implicitly_discoverable() -> None:
@@ -72,19 +74,11 @@ def test_skill_is_implicitly_discoverable() -> None:
     assert "$research-workbench" in config["interface"]["default_prompt"]
 
 
-def test_local_preflight_detects_only_nonempty_key_names_without_exposing_values(tmp_path: Path) -> None:
-    script = SKILL_ROOT / "scripts" / "local_zotero_preflight.py"
-    spec = importlib.util.spec_from_file_location("local_zotero_preflight", script)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    env_file = tmp_path / ".env"
-    env_file.write_text(
-        "ZOTERO_LOCAL_API_KEY=\nZOTERO_API_KEY=web-secret-must-not-be-returned\n",
-        encoding="utf-8",
-    )
+def test_skill_makes_no_key_and_no_remote_write_unambiguous() -> None:
+    skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
+    local = (SKILL_ROOT / "references" / "local-only-zotero.md").read_text(encoding="utf-8")
 
-    names = module.nonempty_env_names(env_file)
-
-    assert names == {"ZOTERO_API_KEY"}
-    assert "web-secret-must-not-be-returned" not in repr(names)
+    assert "needs **no Zotero API key**" in skill
+    assert "There is **no key to find, create, copy or load**" in local
+    assert "paperclean-bridge/ingest" in skill
+    assert "Never call `api.zotero.org`" in skill

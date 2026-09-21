@@ -1,0 +1,15 @@
+{
+  "manifest_version": 2,
+  "name": "PaperClean Local Bridge",
+  "version": "1.0.1",
+  "description": "Narrow local-only Zotero ingest bridge for PaperClean.",
+  "author": "PaperClean",
+  "applications": {
+    "zotero": {
+      "id": "paperclean-local-bridge@paperclean.local",
+      "update_url": "https://127.0.0.1:23119/paperclean-bridge/updates.json",
+      "strict_min_version": "7.0",
+      "strict_max_version": "10.0.*"
+    }
+  }
+}

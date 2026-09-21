@@ -263,30 +263,28 @@ dist/ 或 dist_real/
   summary.json
 ```
 
-生成 Zotero Web API 写入计划,默认不写真实文库:
+Zotero 本地导入先构建并安装 bridge：
 
 ```bash
-python -m zotero_lit.zotero_sync dist_real/records.normalized.json \
-  --library-id "$ZOTERO_LIBRARY_ID" \
-  --out dist_real/zotero.write_plan.json
+python scripts/build_zotero_bridge.py --out /tmp/paperclean-local-bridge.xpi
+# 在 Zotero 「工具 → 插件」中从文件安装，重启后：
+paperclean-local-ingest status
 ```
 
-真实写入 Zotero 必须显式确认:
+批次写入固定为 preview → apply → verify：
 
 ```bash
-python -m zotero_lit.zotero_sync dist_real/records.normalized.json \
-  --library-id "$ZOTERO_LIBRARY_ID" \
-  --api-key "$ZOTERO_API_KEY" \
-  --out dist_real/zotero.write_plan.json \
-  --sync-zotero \
-  --confirm-write
+paperclean-local-ingest preview --input batch.json --out plan.json
+paperclean-local-ingest apply --plan plan.json \
+  --approved-hash <artifact_hash> --out receipt.json
+paperclean-local-ingest verify --plan plan.json --receipt receipt.json --out verify.json
 ```
 
 注意:
 
-- 不要把 `ZOTERO_API_KEY` 写进仓库文件。
-- dry-run plan 可审查 item payload、warnings 和目标 library。
-- 当前只创建 Zotero item, 不上传 PDF attachment, 不自动创建 collection。
+- Zotero 导入不需要 API key，不使用 zotero.org Web API。
+- PDF 必须在 `/Users/cyx/Documents/ZoteroLinkedPapers` 中，以 `linked_file` 关联。
+- 集合必须已存在且名称唯一；默认为 `多目标优化问题`。
 
 本地验证命令:
 
@@ -332,29 +330,9 @@ export LLM_MODEL="..."
 
 ## 10. Zotero 接入所需配置
 
-当前已实现 Zotero Web API dry-run/write CLI。推荐使用环境变量:
+Zotero 只需开启「允许此计算机上的其他应用程序与 Zotero 通信」，并安装本仓库构建的 `paperclean-local-bridge.xpi`。无 Zotero key 配置。
 
-```bash
-export ZOTERO_API_KEY="..."
-export ZOTERO_LIBRARY_ID="..."
-export ZOTERO_LIBRARY_TYPE="users"
-```
-
-默认只生成写入计划:
-
-```bash
-python -m zotero_lit.zotero_sync dist_real/records.normalized.json \
-  --out dist_real/zotero.write_plan.json
-```
-
-真实写入必须带显式确认参数:
-
-```bash
-python -m zotero_lit.zotero_sync dist_real/records.normalized.json \
-  --out dist_real/zotero.write_plan.json \
-  --sync-zotero \
-  --confirm-write
-```
+Zotero 导入不读取任何环境变量。批次 JSON 的 `linked_root` 必须显式位于 `/Users/cyx/Documents/ZoteroLinkedPapers`之下；`ZOTERO_API_KEY`、`ZOTERO_LOCAL_API_KEY`、`ZOTERO_LIBRARY_ID` 均不被导入器读取。
 
 禁止默认执行以下动作:
 

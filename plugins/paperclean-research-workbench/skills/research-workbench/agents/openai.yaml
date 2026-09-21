@@ -1,7 +1,7 @@
 interface:
   display_name: "PaperClean Research Workbench"
   short_description: "精简收录论文、开放 PDF 与阅读卡同步"
-  default_prompt: "使用 $research-workbench 查重并收录这批论文；Zotero 只允许本地写入，禁止远端回退；完整证据落盘，只汇报计数和失败项。"
+  default_prompt: "使用 $research-workbench 经 paperclean-local-ingest 查重并收录这批论文；只调用 Zotero Desktop 本地 bridge，不需任何 Zotero API key；PDF 只建 linked_file，完整证据落盘，只汇报计数和失败项。"
 
 policy:
   allow_implicit_invocation: true

@@ -5,16 +5,9 @@ from zotero_lit.agent_api.capabilities import build_capabilities
 from zotero_lit.agent_api.contracts import (
     SCHEMA_CAPABILITIES,
     SCHEMA_CANONICAL_PAPER,
-    SCHEMA_AI_DUPLICATE_DECISION,
-    SCHEMA_CURATION_POLICY,
-    SCHEMA_CURATION_VERSION,
     SCHEMA_ENVELOPE,
     SCHEMA_HEALTH,
     SCHEMA_IDENTITY_RESOLUTION,
-    SCHEMA_PROMOTION_PLAN,
-    SCHEMA_PROMOTION_BUNDLE_RECEIPT,
-    SCHEMA_RECEIPT,
-    SCHEMA_WRITE_AUTHORIZATION,
     contract_schemas,
 )
 from zotero_lit.agent_api.envelope import artifact_hash, envelope_failed, envelope_succeeded
@@ -69,13 +62,6 @@ def test_envelope_succeeded_shape() -> None:
     assert env.operation_id.startswith("op-")
 
 
-def test_contract_schemas_include_write_authorization_and_bundle_receipt() -> None:
-    schemas = contract_schemas()
-
-    assert SCHEMA_WRITE_AUTHORIZATION in schemas
-    assert SCHEMA_PROMOTION_BUNDLE_RECEIPT in schemas
-
-
 def test_envelope_failed_shape() -> None:
     error = AgentError(ErrorCode.ZOTERO_UNAVAILABLE, "local api down")
     fail = envelope_failed(operation="identity.resolve", error=error)
@@ -84,7 +70,6 @@ def test_envelope_failed_shape() -> None:
     assert len(fail.errors) == 1
     assert fail.errors[0].code == "ZOTERO_UNAVAILABLE"
     assert fail.errors[0].retryable is True
-    assert fail.receipt is None
     assert fail.artifact_hash is None
 
 
@@ -175,14 +160,14 @@ def test_capabilities_listing() -> None:
         "schema",
         "library.status",
         "identity.resolve",
-        "promotion.preview",
-        "promotion.apply",
-        "promotion.verify",
+        "local-ingest.preview",
+        "local-ingest.apply",
+        "local-ingest.verify",
     } <= set(ops)
-    assert ops["promotion.preview"].write_mode == "preview"
-    assert ops["promotion.apply"].available is True
-    assert ops["promotion.apply"].write_mode == "applied"
-    assert report.write_mode == "read_only"
+    assert ops["local-ingest.preview"].write_mode == "preview"
+    assert ops["local-ingest.apply"].available is True
+    assert ops["local-ingest.apply"].write_mode == "applied"
+    assert report.write_mode == "applied"
     assert report.schema_versions["envelope"] == SCHEMA_ENVELOPE
     assert report.software_versions["zotero-lit"]
 
@@ -192,18 +177,10 @@ def test_contract_schemas_exported() -> None:
     assert set(schemas) == {
         SCHEMA_ENVELOPE,
         SCHEMA_CANONICAL_PAPER,
-        SCHEMA_AI_DUPLICATE_DECISION,
-        SCHEMA_CURATION_POLICY,
-        SCHEMA_CURATION_VERSION,
         SCHEMA_IDENTITY_RESOLUTION,
-        SCHEMA_PROMOTION_PLAN,
-        SCHEMA_PROMOTION_BUNDLE_RECEIPT,
-        SCHEMA_RECEIPT,
-        SCHEMA_WRITE_AUTHORIZATION,
         SCHEMA_CAPABILITIES,
         SCHEMA_HEALTH,
     }
     env_schema = schemas[SCHEMA_ENVELOPE]
     assert "properties" in env_schema
     assert "result" in env_schema["properties"]
-    assert schemas[SCHEMA_PROMOTION_PLAN]["properties"]["artifact_hash"]

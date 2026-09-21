@@ -5,8 +5,8 @@ import json
 from zotero_lit.agent_api.cli import main
 from zotero_lit.agent_api.health import (
     _probe_deepseek,
+    _probe_local_bridge,
     _probe_vault,
-    _probe_web_api_config,
     _probe_zotero_local,
     run_health,
 )
@@ -15,6 +15,11 @@ from zotero_lit.agent_api.health import (
 class _FakeClient:
     def top(self, limit: int = 1):
         return []
+
+
+class _FakeBridge:
+    def ping(self):
+        return {"bridgeVersion": "0.1.0", "zoteroVersion": "9.0.6"}
 
 
 def test_probe_vault(tmp_path, monkeypatch) -> None:
@@ -30,14 +35,11 @@ def test_probe_deepseek(monkeypatch) -> None:
     assert _probe_deepseek().status == "warning"
 
 
-def test_probe_web_api_config(monkeypatch) -> None:
-    monkeypatch.setenv("ZOTERO_API_KEY", "k")
-    monkeypatch.setenv("ZOTERO_LIBRARY_ID", "0")
-    assert _probe_web_api_config().status == "ok"
-    monkeypatch.delenv("ZOTERO_LIBRARY_ID")
-    check = _probe_web_api_config()
-    assert check.status == "warning"
-    assert "ZOTERO_LIBRARY_ID" in check.detail
+def test_probe_local_bridge(monkeypatch) -> None:
+    monkeypatch.setattr("zotero_lit.agent_api.health.LocalIngestBridgeClient", _FakeBridge)
+    check = _probe_local_bridge()
+    assert check.status == "ok"
+    assert "no API key" in check.detail
 
 
 def test_probe_zotero_local(monkeypatch) -> None:
@@ -53,20 +55,18 @@ def test_probe_zotero_local(monkeypatch) -> None:
 
 def test_run_health_overall_ok(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr("zotero_lit.agent_api.health._make_local_client", lambda *a, **k: _FakeClient())
-    monkeypatch.setenv("ZOTERO_API_KEY", "k")
-    monkeypatch.setenv("ZOTERO_LIBRARY_ID", "0")
+    monkeypatch.setattr("zotero_lit.agent_api.health.LocalIngestBridgeClient", _FakeBridge)
     monkeypatch.setenv("DEEPSEEK_API_KEY", "d")
     report = run_health(vault=str(tmp_path))
     assert report.overall == "ok"
     assert len(report.checks) == 4
     assert all(check.status == "ok" for check in report.checks)
-    assert report.write_mode == "read_only"
+    assert report.write_mode == "applied"
 
 
 def test_run_health_degraded_when_no_vault(monkeypatch) -> None:
     monkeypatch.setattr("zotero_lit.agent_api.health._make_local_client", lambda *a, **k: _FakeClient())
-    monkeypatch.setenv("ZOTERO_API_KEY", "k")
-    monkeypatch.setenv("ZOTERO_LIBRARY_ID", "0")
+    monkeypatch.setattr("zotero_lit.agent_api.health.LocalIngestBridgeClient", _FakeBridge)
     monkeypatch.setenv("DEEPSEEK_API_KEY", "d")
     report = run_health(vault=None)
     assert report.overall == "degraded"
@@ -78,8 +78,7 @@ def test_run_health_error_when_local_api_down(monkeypatch) -> None:
         raise RuntimeError("refused")
 
     monkeypatch.setattr("zotero_lit.agent_api.health._make_local_client", bad)
-    monkeypatch.setenv("ZOTERO_API_KEY", "k")
-    monkeypatch.setenv("ZOTERO_LIBRARY_ID", "0")
+    monkeypatch.setattr("zotero_lit.agent_api.health.LocalIngestBridgeClient", _FakeBridge)
     monkeypatch.setenv("DEEPSEEK_API_KEY", "d")
     report = run_health(vault="/tmp")
     assert report.overall == "error"
@@ -87,8 +86,7 @@ def test_run_health_error_when_local_api_down(monkeypatch) -> None:
 
 def test_cli_health_ok(capsys, monkeypatch, tmp_path) -> None:
     monkeypatch.setattr("zotero_lit.agent_api.health._make_local_client", lambda *a, **k: _FakeClient())
-    monkeypatch.setenv("ZOTERO_API_KEY", "k")
-    monkeypatch.setenv("ZOTERO_LIBRARY_ID", "0")
+    monkeypatch.setattr("zotero_lit.agent_api.health.LocalIngestBridgeClient", _FakeBridge)
     monkeypatch.setenv("DEEPSEEK_API_KEY", "d")
     assert main(["health", "--vault", str(tmp_path)]) == 0
     env = json.loads(capsys.readouterr().out)

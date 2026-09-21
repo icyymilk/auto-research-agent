@@ -1,65 +1,24 @@
 # PaperClean CLI
 
-Read this reference only when a request needs PaperClean library state or mutation.
+## Zotero mutation
 
-## Entry and output
-
-Prefer the installed command `paperclean`. In a PaperClean source checkout, use `python -m zotero_lit.agent_api` when the console script is unavailable. Every operation writes one JSON `OperationEnvelope` to stdout. Parse `status`, `result`, `warnings`, `errors`, `side_effects` and `artifacts`; do not infer success from prose or process logs.
-
-Probe before choosing a workflow:
+Use only `paperclean-local-ingest` for import, collection membership, title-prefix updates and local linked PDFs:
 
 ```bash
-paperclean capabilities
-paperclean health --vault <vault-path> --library-id 0 --library-type user
+paperclean-local-ingest status
+paperclean-local-ingest preview --input <input.json> --out <plan.json>
+paperclean-local-ingest apply --plan <plan.json> --approved-hash <artifact_hash> --out <receipt.json>
+paperclean-local-ingest verify --plan <plan.json> --receipt <receipt.json> --out <verify.json>
 ```
 
-For this user's personal library, `0` is the Zotero Desktop Local API library and every automated mutation is local-only. Before a mutation, run the skill-local preflight:
+The command uses no Zotero API key. `status` must pass before preview. Apply recomputes the current plan and rejects a stale approval. Verify reads only the exact parent keys returned in the receipt.
 
-```bash
-python3 scripts/local_zotero_preflight.py --require-write-ready
-```
+Do not use the retired commands `zotero_sync.py`, `paperclean promotion apply`, `promotion finalize`, or any Web API key. `paperclean library status` and `paperclean identity resolve` remain read-only diagnostics, but they are not the import executor.
 
-The command must report `local_write_ready=true`. It fails closed on Zotero `<10`, missing local server identity, unavailable Local API, insecure credential-file permissions or missing `ZOTERO_LOCAL_API_KEY`.
+## Obsidian/deep reading
 
-## Read and resolve identity
-
-```bash
-paperclean library status --library-id 0 --library-type user [--collection <key>]
-paperclean identity resolve --input <candidates.json> --library-id 0 --library-type user [--collection <key>]
-```
-
-Use the canonical candidate contract returned by `paperclean schema --out <directory>` when constructing input. Exact DOI/arXiv/key matches require no AI judgment.
-
-## Preview and ambiguous decisions
-
-```bash
-paperclean promotion preview --input <candidates.json> --library-id 0 --library-type user --vault <vault-path> --out <plan.json>
-paperclean curation resolve --plan <plan.json> --decisions <decisions.json> --archive <curation-dir> --out <resolved-plan.json>
-```
-
-Generate decisions only for `conflict` items and cover them exactly once. `reuse_existing` must select a Zotero key listed in the conflict evidence; otherwise use `create_new`. Preserve confidence, rationale, evidence, model identity and timestamp.
-
-Load `<curation-dir>/latest.json` and its referenced immutable version before proposing a later organization. Never rewrite an existing `versions/vNNNN.json`.
-
-## Apply and verify
-
-`paperclean promotion apply` currently uses the Zotero Web API and is forbidden in LOCAL_ONLY mode. Do not construct or execute the old remote apply/finalize commands for this user. `promotion verify` may only be used as read-only diagnosis when it cannot trigger a write and its target is explicit.
-
-Until a Zotero 10+ Local API writer has been implemented and passed a real isolated E2E, preview and read-only resolution are allowed but automated apply is blocked. Do not substitute Connector imports, GUI automation, Run JavaScript, direct SQLite writes, `ZoteroSyncClient`, `zotero_sync.py` or any retired Web bundle executor.
-
-When the local writer is available, validate every update field against the existing item's real `itemType`; use the preflight server ID and local versions for write preconditions, then verify exact keys against the same server ID. Never reuse Web API versions.
-
-Do not invent authorization or bypass CLI gates. A stale plan must be regenerated. If `side_effects_may_have_occurred` is true or a create response lacks a stable item key, verify before any retry. Vault writes continue through the existing PaperClean sync path and must preserve human sections.
-
-## Credential location
-
-- Persistent credential file: `/Users/cyx/Downloads/GIT仓库/PaperClean/.env` only.
-- Required mode: `0600`; the file is ignored by Git.
-- Local key variable: `ZOTERO_LOCAL_API_KEY`. It comes only from Zotero 10+ `POST /api/local/authorize` and is unrelated to zotero.org.
-- Legacy remote key variable: `ZOTERO_API_KEY`. It may remain in the same file for unrelated explicitly authorized remote work, but LOCAL_ONLY code must not load or use it.
-- Load `.env` by resolving the PaperClean repository root from code location. Do not depend on the current working directory.
-- Never put a key in CLI arguments, URLs, JSON plans, receipts, logs, exceptions or chat.
+Zotero ingest and ResearchTopics-to-Obsidian projection are separate side effects. Complete and verify Zotero first, then use PaperClean's deep-reading preview/apply/verify tools for the exact source directory and Vault target. A Vault conflict must not be hidden or treated as a Zotero rollback.
 
 ## Stop conditions
 
-Leave the item unchanged when the library target differs, the current Diff differs from the authorized artifact, the identity cannot be resolved safely, a protected field would be overwritten, the Vault reports a human-content conflict, or verification is inconclusive. Continue independent safe items when the executor supports partial progress; otherwise fail the batch without mutation.
+Do not mutate when status fails, collection resolution is not unique, identity is ambiguous, the PDF is invalid or outside the linked root, a non-empty fact would be overwritten, the plan hash is stale, or exact-key verification is inconclusive.

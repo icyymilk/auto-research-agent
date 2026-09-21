@@ -616,7 +616,8 @@ def _paper_identity_suffix(record: NormalizedRecord) -> str:
 def _normalized_title_key(title: Any) -> str:
     # 保留 Unicode 字母数字（含中文/西里尔等），否则中文标题全部坍缩成空串，
     # 结合同姓首作者会被 _same_identity 误判为重复而丢笔记。
-    return re.sub(r"\s+", " ", re.sub(r"[^\w]+", " ", str(title or "").lower())).strip()
+    value = re.sub(r"^\s*【\d{4}\s+[^\u3011]+】\s*", "", str(title or ""))
+    return re.sub(r"\s+", " ", re.sub(r"[^\w]+", " ", value.lower())).strip()
 
 
 def _record_canonical_rank(record: NormalizedRecord) -> int:
