@@ -16,8 +16,9 @@ Zotero 若自身开启了数据同步，本地修改的元数据可能之后由 
 
 ```text
 批次 JSON
-  → preview：读本地库，按 DOI → arXiv → 去前缀标题+首作者去重
+  → ingest：内部生成计划并按 DOI → arXiv → 去前缀标题+首作者去重
   → policy：校验集合、标题格式、PDF 根目录/魔数/哈希
+  → 写前重读：计划变化则零写入拒绝
   → apply：仅调用本地窄权限 bridge
   → verify：按本批 parent/attachment keys 定向核验
 ```
@@ -60,22 +61,15 @@ conda run -n zotero-lit paperclean-local-ingest status
 }
 ```
 
-### 3. Preview → Apply → Verify
+### 3. 一条命令入库
 
 ```bash
-conda run -n zotero-lit paperclean-local-ingest preview \
-  --input batch.json --out plan.json
-
-conda run -n zotero-lit paperclean-local-ingest apply \
-  --plan plan.json \
-  --approved-hash <plan.json 中的 artifact_hash> \
-  --out receipt.json
-
-conda run -n zotero-lit paperclean-local-ingest verify \
-  --plan plan.json --receipt receipt.json --out verify.json
+conda run -n zotero-lit paperclean-local-ingest ingest --input batch.json
 ```
 
-apply 会重算当前计划并核对 hash，防止 preview 后文库或输入变化。冲突项保持零写入并标记 `conflict`；批内其他独立安全项可继续。
+命令内部仍会生成 plan、写前重读文库、绑定 artifact hash、执行 apply，并按精确 keys verify；默认只打印计数、冲突和证据目录。需要固定证据根目录时增加 `--artifacts /path/to/artifacts`，每次运行会在其中创建独立子目录。
+
+显式 `status / preview / apply / verify` 仍保留给故障诊断、冲突处理和审计，不再是日常入库必经的人工步骤。冲突项保持零写入并标记 `conflict`；批内其他独立安全项可继续。
 
 ## 其他主入口
 

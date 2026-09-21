@@ -160,11 +160,13 @@ def test_capabilities_listing() -> None:
         "schema",
         "library.status",
         "identity.resolve",
+        "local-ingest.ingest",
         "local-ingest.preview",
         "local-ingest.apply",
         "local-ingest.verify",
     } <= set(ops)
     assert ops["local-ingest.preview"].write_mode == "preview"
+    assert ops["local-ingest.ingest"].write_mode == "applied"
     assert ops["local-ingest.apply"].available is True
     assert ops["local-ingest.apply"].write_mode == "applied"
     assert report.write_mode == "applied"

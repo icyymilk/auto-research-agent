@@ -1,6 +1,6 @@
 {
   "name": "paperclean-research-workbench",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Curate local Zotero literature and project ResearchTopics deep readings into Obsidian.",
   "author": {
     "name": "PaperClean local project"
@@ -10,7 +10,7 @@
   "interface": {
     "displayName": "PaperClean Research Workbench",
     "shortDescription": "Curate Zotero and sync verified deep readings to Obsidian.",
-    "longDescription": "Deduplicate and ingest local Zotero literature, then project versioned ResearchTopics deep readings into Obsidian with preview, artifact-bound apply and targeted verification.",
+    "longDescription": "Deduplicate and ingest local Zotero literature with one command while retaining internal evidence and targeted verification, then project versioned ResearchTopics deep readings into Obsidian.",
     "developerName": "PaperClean local project",
     "category": "Education",
     "capabilities": ["Research", "Local library curation"],

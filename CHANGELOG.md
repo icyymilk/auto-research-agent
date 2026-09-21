@@ -2,6 +2,8 @@
 
 ## 2026-09-21
 
+- 新增 `paperclean-local-ingest ingest --input <batch.json>` 一键入口；内部保留计划、写前重读、apply 和 exact-key verify，默认只返回紧凑摘要与证据目录。
+- Research Workbench Plugin 升级为 v0.5.2；日常调用不再要求用户手工读取 plan、复制 artifact hash 或分别执行四条命令。
 - PaperClean Local Bridge 1.0.1 扩展并实测 Zotero 10.0.3 兼容性；manifest 使用精确的 `10.0.*` 上限和 HTTPS loopback update URL。
 - 完成真实本地 linked-PDF 验收：复用 MOA 父条目 `NU3987TP`，新建附件 `TF6WQD54`，精确路径/SHA-256 核验通过，重启后幂等 preview 为 `skip`。
 - Research Workbench Plugin 升级为 v0.5.1，要求插件安装后必须重启 Zotero 并重跑 status，遇到 Zotero 大版本升级时禁止绕过兼容检查。

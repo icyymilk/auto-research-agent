@@ -14,7 +14,7 @@ def test_plugin_exposes_skill_and_thin_mcp_adapter() -> None:
     manifest = json.loads((PLUGIN_ROOT / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8"))
 
     assert manifest["name"] == "paperclean-research-workbench"
-    assert manifest["version"] == "0.5.1"
+    assert manifest["version"] == "0.5.2"
     assert manifest["skills"] == "./skills/"
     assert (SKILL_ROOT / "SKILL.md").is_file()
     assert manifest["mcpServers"] == "./.mcp.json"
@@ -50,7 +50,10 @@ def test_workflow_contract_keeps_minimal_safety_and_exact_card_scope() -> None:
     assert mutation["web_api_write"] == "forbidden"
     assert mutation["remote_fallback"] == "forbidden"
     assert mutation["generic_connector_write"] == "forbidden"
-    assert contract["fast_ingest"]["preview_runs"] == 1
+    assert contract["fast_ingest"]["command"] == "paperclean-local-ingest ingest --input <input.json>"
+    assert contract["fast_ingest"]["user_visible_preview"] is False
+    assert contract["fast_ingest"]["internal_plan_artifacts"] == 1
+    assert contract["fast_ingest"]["write_time_rebuild"] is True
     assert contract["fast_ingest"]["second_full_dry_run"] == "exception_only"
     assert contract["fast_ingest"]["vault_mode"] == "target_cards_only"
     assert contract["fast_ingest"]["conversation_output"] == "compact_summary_and_failures"
@@ -64,7 +67,7 @@ def test_fast_ingest_reference_is_discoverable() -> None:
     assert "references/local-only-zotero.md" in skill
     assert (SKILL_ROOT / "references" / "fast-ingest.md").is_file()
     assert (SKILL_ROOT / "references" / "local-only-zotero.md").is_file()
-    assert "paperclean-local-ingest status" in skill
+    assert "paperclean-local-ingest ingest --input <batch.json>" in skill
 
 
 def test_skill_is_implicitly_discoverable() -> None:

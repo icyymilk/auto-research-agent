@@ -1,5 +1,5 @@
 {
-  "schema_version": "paperclean.research-workbench-policy.v4",
+  "schema_version": "paperclean.research-workbench-policy.v5",
   "executor": "paperclean-local-ingest",
   "durable_state": ["zotero", "researchtopics", "obsidian"],
   "safe_auto_actions": [
@@ -40,8 +40,11 @@
   },
   "fast_ingest": {
     "zotero_library": "users/0",
-    "status_command": "paperclean-local-ingest status",
-    "preview_runs": 1,
+    "command": "paperclean-local-ingest ingest --input <input.json>",
+    "user_visible_preview": false,
+    "internal_plan_artifacts": 1,
+    "write_time_rebuild": true,
+    "manual_commands": "conflict_stale_ambiguous_or_audit_only",
     "second_full_dry_run": "exception_only",
     "scope": "exact_candidate_ids_or_zotero_keys",
     "vault_mode": "target_cards_only",

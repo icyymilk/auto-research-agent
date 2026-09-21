@@ -1,6 +1,6 @@
 # 文档索引
 
-日期: 2026-09-20
+日期: 2026-09-21
 
 ## 推荐阅读顺序
 
@@ -67,6 +67,8 @@
 61. [深读权威来源与 MCP v0.4.0 验收](reports/2026-09-16-deep-reading-mcp-acceptance.md) — 真实批次 preview/apply/verify、5 项 MCP 工具与插件校验证据
 62. [本地 Zotero 导入重写计划](plans/2026-09-20-local-zotero-ingest-rewrite.md) — 窄权限 bridge、linked PDF、exact-key verify 和旧写入栈退役
 63. [本地 Zotero 导入重写验收](reports/2026-09-21-local-zotero-ingest-rewrite-acceptance.md) — Zotero 10.0.3 冷重启、真实 linked PDF、精确 key 核验与幂等性证据
+64. [Zotero 一键本地入库计划](plans/2026-09-21-one-command-local-ingest.md) — 将日常四条命令收敛为单一 ingest，内部保留计划、写前重读和定向核验
+65. [Zotero 一键本地入库验收](reports/2026-09-21-one-command-local-ingest-acceptance.md) — 真实 MOA skip 批次 8.57 秒完成，linked PDF 与 verify 1/1
 
 ## 项目定义类文档
 

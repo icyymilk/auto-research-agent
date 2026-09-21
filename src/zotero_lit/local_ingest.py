@@ -1,4 +1,4 @@
-"""Zotero Desktop 本地文献导入：preview → apply → targeted verify。
+"""Zotero Desktop 本地文献导入：一键 ingest，内部 plan → apply → verify。
 
 读取使用 Zotero 内置 Local API；写入只调用本机 PaperClean Bridge。
 本模块不读取 Zotero API key，不调用 zotero.org，PDF 只允许
@@ -10,6 +10,8 @@ import argparse
 import hashlib
 import json
 import re
+import tempfile
+import time
 from pathlib import Path
 from typing import Any, Literal, Protocol
 from urllib import error as urlerror
@@ -29,6 +31,7 @@ SCHEMA_INPUT = "paperclean.local-ingest-input.v1"
 SCHEMA_PLAN = "paperclean.local-ingest-plan.v1"
 SCHEMA_RECEIPT = "paperclean.local-ingest-receipt.v1"
 SCHEMA_VERIFY = "paperclean.local-ingest-verify.v1"
+SCHEMA_RUN = "paperclean.local-ingest-run.v1"
 BRIDGE_BASE = "http://127.0.0.1:23119/paperclean-bridge"
 DEFAULT_COLLECTION = "多目标优化问题"
 DEFAULT_LINKED_ROOT = Path("/Users/cyx/Documents/ZoteroLinkedPapers")
@@ -838,6 +841,104 @@ def verify_receipt(
     }
 
 
+def run_ingest(
+    request: IngestRequest,
+    *,
+    artifacts_root: str | Path | None = None,
+    plan_builder: Any | None = None,
+    apply_runner: Any | None = None,
+    verify_runner: Any | None = None,
+) -> dict[str, Any]:
+    """Run the safe local ingest workflow while keeping preview artifacts internal.
+
+    The ordinary path still performs the write-time rebuild inside ``apply_plan``.
+    Injected callables exist only to make orchestration behavior testable without a
+    live Zotero library.
+    """
+
+    started = time.monotonic()
+    builder = plan_builder or build_plan
+    applier = apply_runner or apply_plan
+    verifier = verify_runner or verify_receipt
+    base = Path(artifacts_root).expanduser().resolve() if artifacts_root else None
+    if base is not None:
+        base.mkdir(parents=True, exist_ok=True)
+    artifact_dir = Path(
+        tempfile.mkdtemp(
+            prefix="paperclean-local-ingest-",
+            dir=str(base) if base is not None else None,
+        )
+    ).resolve()
+    paths = {
+        "plan": artifact_dir / "plan.json",
+        "receipt": artifact_dir / "receipt.json",
+        "verify": artifact_dir / "verify.json",
+    }
+    try:
+        plan = builder(
+            request.papers,
+            collection_name=request.collection,
+            linked_root=request.linked_root,
+        )
+        _write_json(paths["plan"], plan)
+        receipt = applier(plan, approved_hash=str(plan["artifact_hash"]))
+        _write_json(paths["receipt"], receipt)
+        verification = verifier(plan, receipt)
+        _write_json(paths["verify"], verification)
+    except Exception as exc:
+        error_path = artifact_dir / "error.json"
+        _write_json(
+            error_path,
+            {
+                "schema_version": SCHEMA_RUN,
+                "status": "failed",
+                "write_mode": "LOCAL_BRIDGE",
+                "api_key_required": False,
+                "error": str(exc),
+                "artifacts": {
+                    name: str(path)
+                    for name, path in {**paths, "error": error_path}.items()
+                    if path.exists() or name == "error"
+                },
+            },
+        )
+        raise RuntimeError(f"{exc}; evidence: {error_path}") from exc
+
+    summary = dict(receipt.get("summary") or {})
+    results = list(receipt.get("results") or [])
+    receipt_issues = [
+        {
+            "paper_id": result.get("paper_id"),
+            "status": result.get("status"),
+            "reason": result.get("reason"),
+            "write_outcome": result.get("write_outcome"),
+        }
+        for result in results
+        if result.get("status") in ("conflict", "failed")
+    ]
+    verify_failures = list(verification.get("failures") or [])
+    status = "ok" if not receipt_issues and not verify_failures else "partial"
+    return {
+        "schema_version": SCHEMA_RUN,
+        "status": status,
+        "write_mode": "LOCAL_BRIDGE",
+        "api_key_required": False,
+        "library": plan.get("library"),
+        "collection": plan.get("collection"),
+        "summary": summary,
+        "linked_pdfs": sum(1 for result in results if result.get("attachment_key")),
+        "verify": {
+            "verified": verification.get("verified", 0),
+            "total": verification.get("total", 0),
+            "failures": verify_failures,
+        },
+        "issues": receipt_issues,
+        "artifact_hash": plan.get("artifact_hash"),
+        "artifacts": {name: str(path) for name, path in paths.items()},
+        "duration_seconds": round(time.monotonic() - started, 3),
+    }
+
+
 def _write_json(path: str | Path | None, payload: dict[str, Any]) -> None:
     if not path:
         return
@@ -849,6 +950,13 @@ def _write_json(path: str | Path | None, payload: dict[str, Any]) -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="paperclean-local-ingest")
     sub = parser.add_subparsers(dest="command", required=True)
+    ingest = sub.add_parser("ingest", help="一条命令完成内部计划、写入和精确核验")
+    ingest.add_argument("--input", required=True)
+    ingest.add_argument(
+        "--artifacts",
+        default=None,
+        help="证据根目录；默认使用系统临时目录，每次运行自动创建独立子目录",
+    )
     sub.add_parser("status", help="检查 Local API 和 PaperClean Bridge")
     preview = sub.add_parser("preview", help="去重并生成精确写入计划")
     preview.add_argument("--input", required=True)
@@ -867,7 +975,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
-        if args.command == "status":
+        if args.command == "ingest":
+            payload = run_ingest(load_input(args.input), artifacts_root=args.artifacts)
+        elif args.command == "status":
             bridge = LocalIngestBridgeClient().ping()
             records = load_normalized_records(library_id="0", library_type="user", limit=1)
             payload = {
@@ -896,6 +1006,8 @@ def main(argv: list[str] | None = None) -> int:
             payload = verify_receipt(plan, receipt)
             _write_json(args.out, payload)
         print(json.dumps(payload, ensure_ascii=False, indent=2))
+        if args.command == "ingest" and payload.get("status") != "ok":
+            return 6
         if args.command == "apply" and payload.get("summary", {}).get("failed"):
             return 6
         if args.command == "verify" and payload.get("failures"):

@@ -27,22 +27,21 @@ Create one JSON file:
 }
 ```
 
-`venue` must be verified. Omit it only for a preprint; the loader then uses `arXiv`. Put downloaded PDFs in the persistent linked root before preview.
+`venue` must be verified. Omit it only for a preprint; the loader then uses `arXiv`. Put downloaded PDFs in the persistent linked root before ingest.
 
-## One preview, one apply, one targeted verify
+## One command
 
 From `/Users/cyx/Downloads/GIT仓库/PaperClean`:
 
 ```bash
-paperclean-local-ingest status
-paperclean-local-ingest preview --input <input.json> --out <plan.json>
-paperclean-local-ingest apply --plan <plan.json> --approved-hash <artifact_hash> --out <receipt.json>
-paperclean-local-ingest verify --plan <plan.json> --receipt <receipt.json> --out <verify.json>
+paperclean-local-ingest ingest --input <input.json>
 ```
 
 If the console script is unavailable, replace `paperclean-local-ingest` with `conda run -n zotero-lit python -m zotero_lit.local_ingest`.
 
-Read the preview before apply. `conflict` items are skipped; safe independent items may proceed. Do not run a second full preview for routine verification. Re-preview only after input/target changes, conflict resolution, a stale hash or an ambiguous write.
+The command writes `plan.json`, `receipt.json` and `verify.json` into a unique temporary evidence directory and prints only a compact result. It internally rebuilds the plan immediately before apply; the user does not copy a hash or approve a routine low-risk batch. `conflict` items stay unchanged while independent safe items may proceed. A partial result exits non-zero and reports the exact evidence directory.
+
+Use explicit `status`, `preview`, `apply` and `verify` only to diagnose an unavailable bridge, resolve a conflict, inspect a stale plan or perform a requested audit. Never bypass the one-command failure by switching transports.
 
 ## PDF rules
 
@@ -56,4 +55,4 @@ PDF states are `present | attached_linked | downloaded_unattached | unavailable 
 
 ## Output
 
-Keep plan/receipt/verify JSON in an ignored task artifact. In chat report only counts and failed/ambiguous items. Never include API keys; this workflow has none.
+The one-command runner keeps plan/receipt/verify JSON in an isolated task artifact automatically. In chat report only counts, elapsed time, evidence directory and failed/ambiguous items. Never include API keys; this workflow has none.

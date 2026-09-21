@@ -25,7 +25,9 @@ The write path is `paperclean-local-ingest` plus the installed **PaperClean Loca
 
 This workflow needs **no Zotero API key**. It must not read `ZOTERO_API_KEY` or `ZOTERO_LOCAL_API_KEY`. An old key may exist in the ignored repository `.env`, but it is unrelated and forbidden here. Never call `api.zotero.org`, `/connector/saveItems`, the retired `ZoteroSyncClient`, `zotero_sync.py`, or `paperclean promotion apply`.
 
-Run `paperclean-local-ingest status` before preview. If Local API or bridge is unavailable, stop with zero writes. Do not fall back to Web API, generic Connector imports, GUI data entry, Run JavaScript, or direct SQLite writes.
+For an ordinary paper batch, run only `paperclean-local-ingest ingest --input <batch.json>`. It performs the local availability check, internal plan, policy validation, write-time library rebuild, apply and exact-key verify in one process. If Local API or bridge is unavailable, stop with zero writes. Do not fall back to Web API, generic Connector imports, GUI data entry, Run JavaScript, or direct SQLite writes.
+
+The explicit `status`, `preview`, `apply` and `verify` commands are advanced diagnostics for conflicts, stale plans and audits. Do not expose their plan/hash plumbing to the user during a normal successful ingest.
 
 ## Ingest invariants
 
@@ -34,7 +36,7 @@ Run `paperclean-local-ingest status` before preview. If Local API or bridge is u
 3. Titles are `【YEAR VENUE】Original Title`. Use a verified venue acronym; if no formal venue is verified, use `arXiv`. Replace an old prefix instead of stacking prefixes.
 4. Existing non-empty facts are fill-only. The one permitted presentation update is replacing the verified title prefix while preserving the original title text.
 5. PDFs must be valid local files under `/Users/cyx/Documents/ZoteroLinkedPapers/<batch>/` and are attached only through `Zotero.Attachments.linkFromFile`.
-6. Apply requires the exact preview `artifact_hash`. If the library, collection, candidate metadata or PDF hash changed, regenerate the preview.
+6. The one-command path keeps its preview internal, binds apply to its exact `artifact_hash`, and rebuilds the plan immediately before writing. If the library, collection, candidate metadata or PDF hash changed, it stops instead of reusing stale evidence.
 7. Verify only the parent and attachment keys returned by apply. Check title, collection key, `linkMode=linked_file`, absolute path and PDF hash before reporting success.
 
 Do not permanently delete or force-merge. Do not overwrite Obsidian human regions. Independent safe items may continue after another candidate conflicts; an ambiguous HTTP outcome must be verified by exact key before any retry.
@@ -45,7 +47,7 @@ Keep complete reading Markdown and original figures under the active ResearchTop
 
 ## Report
 
-Report target library/collection, created/reused/skipped/failed counts, linked PDF count, and `verify: passed/total`. State:
+Report target library/collection, created/reused/skipped/conflict/failed counts, linked PDF count, `verify: passed/total`, elapsed time and the evidence directory. State:
 
 - transport is local bridge;
 - no Zotero API key was used;

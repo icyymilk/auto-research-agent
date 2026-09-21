@@ -11,11 +11,15 @@ from zotero_lit.local_ingest import (
     BridgeError,
     BridgeRejected,
     IngestPaper,
+    IngestRequest,
     LocalIngestBridgeClient,
     apply_plan,
+    build_parser,
     build_plan,
     format_library_title,
     load_input,
+    main,
+    run_ingest,
     verify_receipt,
 )
 from zotero_lit.model import NormalizedRecord
@@ -464,6 +468,161 @@ def test_verify_includes_existing_skip_item(tmp_path: Path) -> None:
         "total": 1,
         "failures": [],
     }
+
+
+def test_one_command_ingest_writes_internal_evidence_and_compact_summary(tmp_path: Path) -> None:
+    request = IngestRequest(
+        linked_root="/Users/cyx/Documents/ZoteroLinkedPapers/test-batch",
+        papers=[_paper()],
+    )
+    applied: list[str] = []
+
+    def builder(papers, *, collection_name, linked_root):
+        return build_plan(
+            papers,
+            collection_name=collection_name,
+            linked_root=tmp_path,
+            records=[],
+            collections=[{"key": "COLL", "name": "多目标优化问题"}],
+        )
+
+    def applier(plan, *, approved_hash):
+        applied.append(approved_hash)
+        return apply_plan(
+            plan,
+            approved_hash=approved_hash,
+            bridge=FakeBridge(),
+            current_plan=plan,
+        )
+
+    def verifier(plan, receipt):
+        return {
+            "schema_version": "paperclean.local-ingest-verify.v1",
+            "verified": 1,
+            "total": 1,
+            "failures": [],
+        }
+
+    result = run_ingest(
+        request,
+        artifacts_root=tmp_path / "artifacts",
+        plan_builder=builder,
+        apply_runner=applier,
+        verify_runner=verifier,
+    )
+
+    assert result["schema_version"] == "paperclean.local-ingest-run.v1"
+    assert result["status"] == "ok"
+    assert result["summary"] == {
+        "created": 1,
+        "reused": 0,
+        "skipped": 0,
+        "conflicts": 0,
+        "failed": 0,
+    }
+    assert result["verify"] == {"verified": 1, "total": 1, "failures": []}
+    assert result["api_key_required"] is False
+    assert applied == [result["artifact_hash"]]
+    assert set(result["artifacts"]) == {"plan", "receipt", "verify"}
+    assert all(Path(path).is_file() for path in result["artifacts"].values())
+    assert Path(result["artifacts"]["plan"]).parent.parent == (tmp_path / "artifacts").resolve()
+
+
+def test_one_command_ingest_reports_conflicts_as_partial(tmp_path: Path) -> None:
+    request = IngestRequest(
+        linked_root="/Users/cyx/Documents/ZoteroLinkedPapers/test-batch",
+        papers=[_paper(doi="10.1000/different")],
+    )
+
+    def builder(papers, *, collection_name, linked_root):
+        return build_plan(
+            papers,
+            collection_name=collection_name,
+            linked_root=tmp_path,
+            records=[_record()],
+            collections=[{"key": "COLL", "name": "多目标优化问题"}],
+        )
+
+    def applier(plan, *, approved_hash):
+        return apply_plan(
+            plan,
+            approved_hash=approved_hash,
+            bridge=FakeBridge(),
+            current_plan=plan,
+        )
+
+    result = run_ingest(
+        request,
+        artifacts_root=tmp_path / "artifacts",
+        plan_builder=builder,
+        apply_runner=applier,
+        verify_runner=lambda plan, receipt: {
+            "schema_version": "paperclean.local-ingest-verify.v1",
+            "verified": 0,
+            "total": 0,
+            "failures": [],
+        },
+    )
+
+    assert result["status"] == "partial"
+    assert result["summary"]["conflicts"] == 1
+    assert result["issues"] == [
+        {
+            "paper_id": "paper-1",
+            "status": "conflict",
+            "reason": "matched item has a different DOI",
+            "write_outcome": None,
+        }
+    ]
+
+
+def test_parser_exposes_one_command_ingest_without_approval_hash() -> None:
+    args = build_parser().parse_args(["ingest", "--input", "papers.json"])
+
+    assert args.command == "ingest"
+    assert args.input == "papers.json"
+    assert args.artifacts is None
+    assert not hasattr(args, "approved_hash")
+
+
+def test_one_command_ingest_keeps_error_evidence(tmp_path: Path) -> None:
+    request = IngestRequest(
+        linked_root="/Users/cyx/Documents/ZoteroLinkedPapers/test-batch",
+        papers=[_paper()],
+    )
+
+    with pytest.raises(RuntimeError, match="evidence:"):
+        run_ingest(
+            request,
+            artifacts_root=tmp_path / "artifacts",
+            plan_builder=lambda *args, **kwargs: (_ for _ in ()).throw(ValueError("collection missing")),
+        )
+
+    errors = list((tmp_path / "artifacts").glob("*/error.json"))
+    assert len(errors) == 1
+    payload = json.loads(errors[0].read_text(encoding="utf-8"))
+    assert payload["status"] == "failed"
+    assert payload["error"] == "collection missing"
+
+
+def test_one_command_cli_returns_nonzero_for_partial_result(tmp_path: Path, monkeypatch, capsys) -> None:
+    source = tmp_path / "papers.json"
+    source.write_text(
+        json.dumps(
+            {
+                "linked_root": "/Users/cyx/Documents/ZoteroLinkedPapers/test-batch",
+                "papers": [{"paper_id": "a", "title": "A", "year": 2026}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(
+        "zotero_lit.local_ingest.run_ingest",
+        lambda request, artifacts_root=None: {"status": "partial", "summary": {"conflicts": 1}},
+    )
+
+    assert main(["ingest", "--input", str(source)]) == 6
+    assert json.loads(capsys.readouterr().out)["status"] == "partial"
 
 
 def test_loopback_client_bypasses_environment_proxy(monkeypatch) -> None:

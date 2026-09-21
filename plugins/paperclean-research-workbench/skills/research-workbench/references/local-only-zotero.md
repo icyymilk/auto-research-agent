@@ -13,7 +13,7 @@ PaperClean uses two loopback-only interfaces:
 
 The bridge runs inside Zotero Desktop and calls Zotero's own object APIs. It never edits `zotero.sqlite` directly. Its manifest currently supports Zotero 7–10; Zotero 10.0.3 is the live target.
 
-Run `paperclean-local-ingest status`. Continue only when it reports Local API and bridge `ok`, `write_mode=LOCAL_BRIDGE`, and `api_key_required=false`.
+The standard `paperclean-local-ingest ingest --input <batch.json>` path checks the Local API and bridge itself. Use `paperclean-local-ingest status` only for diagnosis; it must report Local API and bridge `ok`, `write_mode=LOCAL_BRIDGE`, and `api_key_required=false`.
 
 ## API-key rule for small-context agents
 
